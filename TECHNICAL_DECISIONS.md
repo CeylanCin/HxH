@@ -4,7 +4,7 @@ Long-term technical and design reference. Unlike `PROJECT_STATUS.md` (what exist
 
 - Roblox place: **Hxh proto** (placeId 112377685848522)
 - Language: Luau, built and tested directly in Roblox Studio through Roblox MCP
-- Last reviewed: 2026-10-23 (core technique lifecycle, Ten / Zetsu / Ren)
+- Last reviewed: 2026-10-23 (stabilization: H1, M1, L4; roadmap change: combat before Hatsu; combat proposal in `COMBAT_DESIGN.md`)
 
 ---
 
@@ -24,6 +24,7 @@ Long-term technical and design reference. Unlike `PROJECT_STATUS.md` (what exist
 12. **Every Nen character is an entity**: a `Player` or an NPC `Model` with a Humanoid. Services are keyed by entity, so NPCs follow the same rules.
 13. **Future stats feed shared services [Approval].** Stats must provide aura capacity, regen, output, control and stamina through one input per service. Many modules must not write `pool.Max` directly.
 14. **Never claim behaviour works because the code exists.** Status vocabulary: *Implemented · Tested-pass · Tested-fail · Untested · Planned*.
+15. **Permanent server loops go through `SafeLoop.Run`.** Each iteration is protected, so one runtime error cannot stop a loop for the server's lifetime (audit L4). Errors are logged with a throttle (`Config.Loops`).
 
 ---
 
@@ -32,7 +33,7 @@ Long-term technical and design reference. Unlike `PROJECT_STATUS.md` (what exist
 ### Shared (`ReplicatedStorage.Nen`)
 | Module | Purpose |
 |---|---|
-| `Config` | All tunable values: nodes, aura, meditation, exercises, forced awakening, mastery, **Development (temporary availability)**, techniques, **RenPressure**, combat, net, persistence |
+| `Config` | All tunable values: nodes, aura, meditation, exercises, forced awakening, mastery, Development (temporary availability), techniques (incl. presentation `Kanji`/`Translation`), RenPressure, combat, **Loops** (error-log throttle), net, **Input** (default keys, wheel modes, reserved keys), **Ui** (layout sizes, timings, all UI text), persistence |
 | `AwakeningStates` | State enum, the transition table, `CheckInvariants`, predicates |
 | `Mastery` | `Clamp`, `GetDisplay` (stars), `ApplyEfficiency` (cost reduction), **`Interpolate(base, mastered, percent)`** (0% → base, 100% → mastered; the configured mastered value is the floor or cap) |
 | `Signal` | Lightweight event |
@@ -51,21 +52,28 @@ Long-term technical and design reference. Unlike `PROJECT_STATUS.md` (what exist
 | `Persistence` | DataStore input/output | `Load`, `Save` |
 | `NenEntities` | Adding and removing entities | `Add, Remove, AddNpc` (**NPC Humanoid.Died now ends its techniques**) |
 | `EntityUtil`, `Net` | Helpers, remotes | unchanged |
+| `SafeLoop` | Nothing (stateless helper) | `Run(name, intervalSeconds, body)`: runs `body` forever on its own thread, each iteration in `xpcall`; throttled error log. Used by the aura tick, Ren pressure, exhaustion and autosave |
 | `NenServer` (Script) | Startup and wiring | Injects `TechniqueService.GetModifiers` into combat; makes hits interrupt activations; owner syncs `Profile`, `Aura`, `Techniques`, `TechniqueRejected`, `Pressure`; Studio-only `NenStudioDebug` |
 
 **Dependencies (acyclic):**
-- `TechniqueService` → NenProfiles, AuraService.
-- `RenPressure` → TechniqueService, NenProfiles, EntityUtil, Net.
+- `TechniqueService` → NenProfiles, AuraService, EntityUtil (alive check, 2026-10-23).
+- `RenPressure` → TechniqueService, NenProfiles, EntityUtil, Net, SafeLoop.
 - `CombatService` → EntityUtil only (modifiers are injected).
+- `SafeLoop` → Config only. `AuraService`, `AwakeningService` and `NenServer` also require it.
 
 ### Client (`StarterPlayer.StarterPlayerScripts.NenClient`)
 | Module | Purpose |
 |---|---|
-| `NenClient` | Builds the UI once; M key; Meditate button; notices; movement cancels meditation |
-| `ClientState` | Mirror of server state: `Profile`, `Aura`, `Techniques` (view), `Active`, `Pressure`, `Session`, `Challenge` |
-| `TechniqueBar` | **Data-driven technique buttons and keys**, built from the server's `Techniques` view |
-| `PressureFx` | **Renders only the server-authorised Ren pressure intensity** |
-| `AuraHud`, `MeditationUi`, `Views/*`, `Ui` | as before |
+| `NenClient` | Builds the UI once; Meditate/Wheel/Menu keys and buttons; notices; closes wheel and menu on death and when meditation starts; movement cancels meditation; hides Roblox's health bar |
+| `ClientState` | Mirror of server state: `Profile`, `Aura`, `Techniques` (view), `Active`, `Pressure`, `Session`, `Challenge`; `Stamina` reserved (nil) |
+| `Ui` | Palette, fonts (incl. `KanjiFont`), builders, text outline, `inputMode()` (Keyboard/Gamepad/Touch from the last input), `keyText()` |
+| `Bindings` | **Session-only** technique key bindings (defaults from `Config.Techniques[id].Key`), one key ↔ one technique, reserved keys, key capture |
+| `StatusHud` | Health, aura and stamina-placeholder bars (top left), emergency banner and vignette |
+| `TechniqueBar` | Data-driven kanji slots built from the server's `Techniques` view; shared `Press` (sends the request); `ComputeLayout` |
+| `TechniqueWheel` | Radial selector over the same view; Hold/Toggle modes; mouse, stick, d-pad and touch |
+| `Menu` + `MenuTabs/*` | Tab shell; a tab is a module in `MenuTabs` (`Id, Title, Order, Build`). Tabs: `Nen` (mastery % and stars, key binding), `Stats` (placeholder) |
+| `PressureFx` | Renders only the server-authorised Ren pressure intensity |
+| `MeditationUi`, `Views/*` | Unchanged |
 
 ---
 
@@ -86,7 +94,7 @@ Unchanged (see `AwakeningStates.CheckInvariants`). The development availability 
 ### 3.3 Technique definition (`Config.Techniques[id]`)
 ```lua
 {
-  DisplayName, Order, Key (presentation), Toggleable,
+  DisplayName, Kanji, Translation, Order, Key (presentation; default key), Toggleable,
   ActivationDelay, ActivationDelayMin,          -- seconds; mastery interpolates; Min > 0
   ActivationCost,                               -- charged once, at activation completion
   SustainPerSecond,                             -- AuraService drain while Active
@@ -131,6 +139,7 @@ UNAWAKENED ─▶ AWAKENING_TRAINING ─▶ NEN_AWAKENED (+Ten)
 ### 4.3 Aura resources
 - **Unchanged:** the separate resource concepts and the different kinds of cost.
 - **Depletion:** at 0 Current, every technique with `EndsOnDepletion ~= false` ends, and its activation is cancelled. **Zetsu is exempt.**
+- **Depletion is guaranteed within one tick (fix for audit H1, 2026-10-23).** Reads (`GetSnapshot`) settle a pool without publishing, so a read can bring Current to 0 between ticks. The tick now publishes any pool sitting at 0 whose `Depleted` has not fired yet, even if it looks idle. `Depleted` stays out of read paths (such as `Activate`), as the audit recommended.
 
 ### 4.4 Mastery [Approval]
 - **Unchanged:** a percent from 0 to 100 is the only stored value, and stars are derived.
@@ -146,14 +155,14 @@ Unchanged. Zetsu does **not** make anyone invisible or undetectable; concealment
 
 ### 4.7 Technique lifecycle [Approval]
 1. **Phases:** Inactive → **Activating** → **Active** → Inactive (+ cooldown). There is no separate "Deactivating" phase; ending is instant and transitions are modelled by the rules below.
-2. **Activate (request time):** check awakened, available, not already running (`AlreadyActive` / `AlreadyActivating`), not on cooldown, `RequiresActive` all Active, and Current ≥ cost (a check only, nothing spent). Then **end every conflicting technique immediately**, record `Activating` with a server completion time and a new **generation token**, and schedule completion.
-3. **Completion:** a no-op unless the record still exists with the same token and is still Activating. Re-check availability and `RequiresActive`. **Charge `ActivationCost` exactly once** (`AuraService.Spend`); if that fails, drop the activation and charge nothing. Then mark Active, apply the sustain drain and regen modifier, and fire `Changed`.
+2. **Activate (request time):** check **alive** (`NotAlive`, since 2026-10-23, audit M1), awakened, available, not already running (`AlreadyActive` / `AlreadyActivating`), not on cooldown, `RequiresActive` all Active, and Current ≥ cost (a check only, nothing spent). Then **end every conflicting technique immediately**, record `Activating` with a server completion time and a new **generation token**, and schedule completion.
+3. **Completion:** a no-op unless the record still exists with the same token and is still Activating. Re-check **alive** (`NotAlive`), availability and `RequiresActive`. **Charge `ActivationCost` exactly once** (`AuraService.Spend`); if that fails, drop the activation and charge nothing. Then mark Active, apply the sustain drain and regen modifier, and fire `Changed`.
 4. **No effect until Active.** `IsActive`, `GetModifiers`, Ren pressure and the forced-awakening check all ignore Activating techniques.
 5. **Ending (any reason):** remove the record. If it was Active: remove the drain and regen modifier, start the cooldown, bank mastery from active time, and start the **reopen period** if it `ClosesNodes`. Then end everything that `RequiresActive` it (cascade).
 6. **Exclusivity:** a `ClosesNodes` technique conflicts with every technique that does not close nodes. Explicit `ExclusiveWith` lists are symmetric. **The old technique ends when the new one *starts* activating**, so incompatible effects never overlap. Leaving Zetsu also ends its benefits at once, which matches "reopening nodes".
 7. **Leaving Zetsu:** when Zetsu (Active) ends for any reason, aura techniques cannot *complete* activation before `reopenAt = end + ReopenDelay(mastery)`. Completion time = `max(now + ActivationDelay, reopenAt)`. The reopen time belongs to the entity, so cancelling, re-requesting or spamming cannot shorten it.
 8. **Interruptions:**
-   - death (players and NPCs) → all end;
+   - death (players and NPCs) → all end, and nothing can start or complete while not alive (players during the respawn delay included);
    - leaving or entity removal → all end and timers are cleared;
    - depletion → per `EndsOnDepletion`;
    - leaving NEN_AWAKENED → all end;
@@ -181,7 +190,7 @@ Unchanged. Zetsu does **not** make anyone invisible or undetectable; concealment
 | Activation cost | 0 | 0 | 10 (−30% at 100%) |
 | Sustain | 0.5/s (−50% at 100%) | 0 | 4/s (−40% at 100%) |
 | Cooldown after ending | 1 s | 1 s | 2 s |
-| Requires active | — | — | Ten |
+| Requires active | — | — | — (since 2026-10-23; Ten is still the learning prerequisite) |
 | Ends on depletion | yes | **no** | yes |
 | Activation cancelled by hit | no | **yes** | no |
 | DamageTaken | 0.92 → 0.85 | 1.25 | 0.85 → 0.75 |
@@ -190,7 +199,11 @@ Unchanged. Zetsu does **not** make anyone invisible or undetectable; concealment
 | Aura regen | — | ×2 → ×3 | none |
 | Other | — | Closes nodes; leaving takes **2.5 → 1.2 s** to reopen | Pressure on characters without Nen |
 
-- **Ren stacks with Ten** (Ren requires Ten): Ten+Ren physical damage taken is 0.92×0.85 ≈ 0.78 at 0% and 0.85×0.75 ≈ 0.64 at 100%.
+- **Ren without Ten [Approval, owner decision 2026-10-23]:** Ren no longer requires Ten to be Active (`RequiresActive = {}`). Ren can be used alone, or together with Ten. Ending Ten no longer ends Ren. Ren still needs Ten to be *learned* (`Requires = {"Ten"}`, for real unlock progression).
+  - **Why:** owner decision; Ren is its own output technique.
+  - **Effect on stacking:** Ten + Ren still combine by multiplication, exactly as before (physical damage taken 0.92×0.85 ≈ 0.78 at 0% mastery, 0.85×0.75 ≈ 0.64 at 100%; aura damage taken 0.72 → 0.56). What is new is Ren alone: 0.85 damage taken and ×1.25 output, which is more protection than Ten alone (0.92) at a higher cost (10 + 4/s vs 0.5/s).
+  - **Open:** whether Ren alone should protect at all. Options are in PROJECT_STATUS §6; no values were changed.
+  - **Unaffected:** forced awakening checks only "Ren Active". Starting Ren from Zetsu now ends Zetsu and waits for the reopen delay, like any aura technique.
 - **Ten alone** gives modest protection: 8–15% physical, 15–25% aura.
 - **Deviation from the brief:** none. The requested delays (0.5 / 1.0 / 1.5 / 2.5 s) were used as given.
 
@@ -204,6 +217,33 @@ Unchanged. Zetsu does **not** make anyone invisible or undetectable; concealment
 - `Config.Development.AvailableWhenAwakened = { "Ten", "Zetsu", "Ren" }`.
 - `TechniqueService.IsAvailable` = NEN_AWAKENED **and** (unlocked **or** listed there).
 - Nothing is written to profiles, so removing an id restores the unlock requirement immediately. Real unlock progression replaces this list.
+
+### 4.12 Technique UI and input (2026-10-23)
+- **The client only displays and asks.**
+  - Slots, wheel and menu are built from the server's `Techniques` view, which lists available techniques with their phase, server timestamps and mastery. The `Kanji` and `Translation` presentation fields come from the shared Config.
+  - Every activation path (slot, bound key, wheel) goes through `TechniqueBar.Press`, which sends the existing `Technique {Id, Active}` request. `Active` is simply "the server says Inactive".
+  - The client never marks anything active.
+- **Mastery is shown only as earned stars** in the menu's Nen category (owner decision: the percent is never visible to players). Stars come from `Mastery.GetDisplay`; nothing is shown on slots.
+- **3D menu (owner reference video):** world-space SurfaceGui panels parented to the camera (client-only), placed every frame on a cylinder around the camera (`Config.Ui.Menu`: distance, arc, tilt, sway, swing-in), `AlwaysOnTop` so the world never hides them. A flat layout is available in Settings. Categories are modules in `MenuTabs` with `Build({ Sections, Main }, context)`.
+- **Player settings** live in the client `Settings` module (defaults `Config.Ui.Settings`), session-only like key bindings; menu colours apply through `Ui.Theme` and the `Theme` / `ThemeFill` attributes.
+- **Kanji font:** Gotham has no CJK glyphs. Roblox's automatic CJK fallback renders 纏 絶 練 (verified in Studio for 5 fonts). `Ui.KanjiFont` is the one place to change this. If a device ever shows empty boxes, switch to a font face that has the glyphs.
+- **Layout rules** (`Config.Ui`):
+  - Everything sits inside `CoreUISafeInsets`.
+  - Slots stay between 56 and 68 px: 56 keeps an 11 px+ outlined translation and a comfortable touch target.
+  - The bar uses at most 60% of the width (50% on touch), at most 2 rows, then scrolls sideways. The wheel lists everything anyway.
+  - Banner and notices sit below the status bars.
+  - Touch puts the side buttons right-middle, clear of the jump button.
+- **Input** (`Config.Input`):
+  - Defaults: wheel G / L1, menu N / D-pad Up, meditate M / Y. Tab, Escape, Enter, "/" and the backquote are never used: Roblox core and chat keys stay reserved.
+  - Key codes are physical positions; labels use `GetStringForKeyCode`, so AZERTY players see their own key names.
+  - Wheel modes: `WheelMode = "Hold"` (keyboard/gamepad), `TouchWheelMode = "Toggle"`. Both are implemented.
+- **Key bindings are session-only.** One key ↔ one technique; assigning a taken key moves it, with a notice. Reserved keys are refused. Backspace clears.
+  - **Saving them is deferred.** It needs:
+    - (1) a versioned schema with a migration step (audit M3);
+    - (2) a `Settings.Keybinds` section validated in `Normalize` against reserved keys and known technique ids;
+    - (3) a rate-limited remote that sends the whole binding map (never trusted for gameplay).
+- **Stamina bar is a placeholder.** It reads `ClientState.Stamina` (nil today → shown full, with no number). A future stamina service will sync a 0–1 value; the bar needs no other change.
+- **Menu tabs are modules.** Adding a tab means adding a module to `MenuTabs`. The menu shell is independent, so a future phone-style UI can live beside it. The wheel and menu never open during a meditation session or while dead, and they close on death and when a session starts.
 
 ---
 
@@ -225,7 +265,9 @@ Unchanged. Zetsu does **not** make anyone invisible or undetectable; concealment
   - `Transition` opens nodes one at a time.
 - **Data:** schema v2 `NodeProgress`, plus a `Region` field on `Config.Nodes`. New leg nodes get new ids.
 
-### 5.2 Combat, stats, talents, knockouts (roadmap steps 4–5, not implemented)
+### 5.2 Combat, stats, talents, knockouts (combat is now roadmap step 3; not implemented)
+**Combat proposal:** `COMBAT_DESIGN.md` (2026-10-23) covers M1 combos, M2, block and guard bar, the weave, hit detection, input, animations, test dummies, exploits and a 6-phase plan. It **awaits the owner's approval**. Nothing in it is a decision until approved; this section will record the approved parts.
+
 - **Hit pipeline:** validate → defensive reactions (talents, by priority) → modifiers (`GetModifiers`, stats) → apply → life-state outcome (alive / knocked out / dead / executed) → `HitResolved`. The modifier step already exists in its minimal form.
 - **Stats** feed `AuraService` (capacity, regen, output, control) and a future stamina service through one input each.
 - **Zetsu's stamina recovery** becomes a `StaminaRegenMultiplier` modifier, read by that stamina service.
@@ -276,6 +318,7 @@ Bump `SchemaVersion` and add ordered migration steps inside `Normalize`. Adding 
 - Node perception separate from Gyo.
 - The technique lifecycle rules (§4.7) and modifier conventions (§4.8).
 - The temporary development availability rule (§4.11).
+- Ren's independence from Ten (§4.9), and any rebalancing of Ren alone.
 - Any severe Ren-pressure effect (damage, movement, input).
 - The roadmap order (§9).
 - Saved schema or persisted ids; removing or renaming a technique id.
@@ -298,15 +341,26 @@ Bump `SchemaVersion` and add ordered migration steps inside `Normalize`. Adding 
 | 2026-10-23 | Ten-only client button replaced by a data-driven `TechniqueBar` | New techniques need no new UI code |
 | 2026-10-23 | Added `RenPressure` (server) and `PressureFx` (client) | Ren's presence felt by characters without Nen; owner-only, derived data |
 | 2026-10-23 | `HitResolved` gains `RawDamage`; `Damage` is post-modifier | Modifiers apply in the existing hit path |
+| 2026-10-23 | **Ren no longer requires Ten to be Active** (`RequiresActive = {}`); Ten stays the learning prerequisite | Owner decision. No other code assumed it; forced awakening unchanged. Ren-alone balance is an open decision |
+| 2026-10-23 | Technique UI rework: kanji slots, radial wheel, session key bindings, tabbed menu (Nen, Stats placeholder), soulslike status bars with a stamina placeholder | Owner brief; data-driven so new techniques need only Config; mastery only in the menu |
+| 2026-10-23 | `Config.Input` and `Config.Ui` hold every key, size, timing and UI text | Rule 8 (no magic numbers) applied to the client |
+| 2026-10-23 | Key bindings are session-only | Saving needs the versioned schema first (audit M3) |
+| 2026-10-23 | **Roadmap change [Approval, owner decision]: combat moves before the Hatsu framework** | Nen techniques need combat to be tested. Combat design proposal written (`COMBAT_DESIGN.md`); implementation waits for approval |
+| 2026-10-23 | Depletion fires from the aura tick even when a read already settled the pool to 0 (audit H1) | A read between ticks could skip `Depleted` and leave Ren Active at 0 aura forever |
+| 2026-10-23 | Techniques cannot start or complete while the entity is not alive (`NotAlive`, audit M1) | Techniques could start during the respawn delay and carry into the new life |
+| 2026-10-23 | Permanent server loops run through `SafeLoop` (audit L4); `Config.Loops.ErrorLogIntervalSeconds` | One error used to stop a loop permanently |
+| 2026-10-23 | Studio-only regression tests live in `tests/`, outside the Rojo tree | Repeatable evidence without shipping test code |
 | 2026-10-23 | Code is versioned in the private GitHub repo `CeylanCin/HxH`, using the Rojo layout (`src/shared`, `src/server`, `src/client`, `default.project.json`). Studio stays the editing environment; scripts are exported after each task | Owner request; gives history and backup without changing how the game is built |
 
 ---
 
 ## 9. Roadmap order [Approval]
-1. Audit and stabilise the existing Nen foundation. **(audit done; B1 fixed; B2 awaits a rule decision)**
-2. Complete the core Nen techniques. **(in progress: Ten, Zetsu, Ren done; Ken, Gyo + In, En next per plan)**
-3. Hatsu framework.
-4. Combat, integrating Nen techniques.
+1. Audit and stabilise the existing Nen foundation. **(audit done; B1, H1, M1, L4 fixed; B2/B3 decisions proposed in `COMBAT_DESIGN.md` §m)**
+2. Complete the core Nen techniques. **(Ten, Zetsu, Ren done; Ken, Gyo + In, En, Shu, Ko, Ryu remain)**
+3. **Combat, integrating Nen techniques.** **(moved before Hatsu on 2026-10-23 by the owner, because the Nen techniques need combat to be tested; design proposal awaiting approval)**
+4. Hatsu framework.
 5. Character stats and training.
+
+**Open (decision m-15 in `COMBAT_DESIGN.md`):** whether combat phases 1–4 come before the remaining core techniques (recommended: Ken's damage reduction is only testable with combat) or are interleaved with them.
 6. Expanded awakening and node progression.
 7. Further gameplay systems.

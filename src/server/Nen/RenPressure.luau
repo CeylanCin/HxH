@@ -18,6 +18,7 @@ local NenProfiles = require(script.Parent.NenProfiles)
 local TechniqueService = require(script.Parent.TechniqueService)
 local EntityUtil = require(script.Parent.EntityUtil)
 local Net = require(script.Parent.Net)
+local SafeLoop = require(script.Parent.SafeLoop)
 
 local RenPressure = {}
 
@@ -72,12 +73,7 @@ function RenPressure.Init()
 	Players.PlayerRemoving:Connect(function(player)
 		intensities[player] = nil
 	end)
-	task.spawn(function()
-		while true do
-			task.wait(Config.RenPressure.TickSeconds)
-			tick()
-		end
-	end)
+	SafeLoop.Run("RenPressure", Config.RenPressure.TickSeconds, tick)
 end
 
 return RenPressure

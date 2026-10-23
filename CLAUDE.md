@@ -34,8 +34,8 @@ The developer is a student; explain decisions briefly and clearly.
 ## Roadmap order (adjustable only with the developer's approval)
 1. Audit and stabilize the Nen foundation.
 2. Core Nen techniques (Ten, Zetsu, Ren, then Ken, Gyo, In, En, Shu, Ko, Ryu).
-3. Hatsu framework (custom abilities, categories, conditions, restrictions).
-4. Combat integrated with Nen techniques.
+3. Combat integrated with Nen techniques (moved before Hatsu on 2026-10-23 with the developer's approval: Nen techniques need combat to be tested).
+4. Hatsu framework (custom abilities, categories, conditions, restrictions).
 5. Character stats and training.
 6. Expanded awakening: hidden per-region node progression (arms, legs, chest, eyes), opened by meditation, target about an hour or more.
 7. Further systems: talent cards, knockout/execution, hunger, illness, cooking, farming, Nen colour.

@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Nen
 local Config = require(Shared.Config)
 local Signal = require(Shared.Signal)
+local SafeLoop = require(script.Parent.SafeLoop)
 
 local AuraService = {}
 AuraService.Changed = Signal.new() -- (entity, snapshot)
@@ -216,22 +217,24 @@ end
 
 function AuraService.Init()
 	local cfg = Config.Aura
-	task.spawn(function()
-		while true do
-			task.wait(cfg.TickSeconds)
-			local now = os.clock()
-			for entity, pool in pools do
-				local rate = netRate(pool)
-				local cap = effectiveMax(pool)
-				local moving = (rate > 0 and pool.Current < cap) or (rate < 0 and pool.Current > 0)
-				if moving then
-					settle(pool)
-					local atBound = pool.Current <= 0 or pool.Current >= cap
-					if atBound or now - pool.LastPublish >= cfg.SyncIntervalSeconds then
-						publish(entity, pool)
-					end
-				else
-					pool.LastSettle = now
+	SafeLoop.Run("AuraTick", cfg.TickSeconds, function()
+		local now = os.clock()
+		for entity, pool in pools do
+			local rate = netRate(pool)
+			local cap = effectiveMax(pool)
+			local moving = (rate > 0 and pool.Current < cap) or (rate < 0 and pool.Current > 0)
+			if moving then
+				settle(pool)
+				local atBound = pool.Current <= 0 or pool.Current >= cap
+				if atBound or now - pool.LastPublish >= cfg.SyncIntervalSeconds then
+					publish(entity, pool)
+				end
+			else
+				pool.LastSettle = now
+				-- A read (GetSnapshot) can settle a draining pool to 0 between ticks without
+				-- publishing; the pool then looks idle here. Publish so Depleted still fires (audit H1).
+				if pool.Current <= 0 and not pool.DepletedFired then
+					publish(entity, pool)
 				end
 			end
 		end

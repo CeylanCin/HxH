@@ -10,7 +10,7 @@ Written in Luau and developed in Roblox Studio (place **Hxh proto**).
 - **Techniques:** Ten, Zetsu and Ren on a shared activation lifecycle (activation delays, costs, cooldowns, exclusivity, Zetsu node reopening), with mastery-scaled effects.
 - **Ren pressure:** felt by nearby players who have not awakened Nen.
 - **Mastery:** a stored percent per technique, shown as white and gold stars.
-- **UI:** aura HUD, meditation minigames, data-driven technique bar.
+- **UI:** soulslike health/aura/stamina bars (stamina is a placeholder), kanji technique slots, a technique wheel, a tabbed menu (Nen mastery, Stats placeholder), session key bindings, meditation minigames.
 - **Saving:** a DataStore profile with validation and repair.
 
 See **[PROJECT_STATUS.md](PROJECT_STATUS.md)** for what is implemented and tested, and **[TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md)** for architecture, mechanics and design rules.
@@ -21,7 +21,9 @@ src/shared/Nen       -> ReplicatedStorage.Nen       (Config, state machine, mast
 src/server/Nen       -> ServerScriptService.Nen     (NenServer bootstrap + server services)
 src/client/NenClient -> StarterPlayer.StarterPlayerScripts.NenClient (client UI and input)
 default.project.json    Rojo project mapping the folders above onto the Studio hierarchy
+tests/                  Studio-only regression scripts (not in the Rojo tree, never shipped)
 ```
+Design documents: [COMBAT_DESIGN.md](COMBAT_DESIGN.md) (combat proposal, awaiting approval) and [AUDIT_REPORT.md](AUDIT_REPORT.md).
 File suffixes follow Rojo conventions: `*.server.luau` = Script, `*.client.luau` = LocalScript, `*.luau` = ModuleScript, `init.*` = the script that owns its folder, `*.model.json` = a non-script instance (e.g. a RemoteEvent).
 
 ## Working with the code
@@ -36,10 +38,14 @@ For live syncing into Studio, run `rojo serve` with the Rojo Studio plugin.
 **If you edit scripts directly in Studio**, re-export them to `src/` before committing so the repository stays in sync.
 
 ## Key controls (in game)
-| Key | Action |
-|---|---|
-| M | Meditate / stop |
-| Space | Release a pulse during node-opening meditation |
-| T / Z / R | Toggle Ten / Zetsu / Ren (once Nen is awakened) |
+Defaults live in `Config.Input` (key codes are physical positions; labels follow the player's keyboard layout).
 
-Touch devices use the on-screen buttons.
+| Key | Gamepad | Action |
+|---|---|---|
+| M | Y | Meditate / stop |
+| Space | A | Release a pulse during node-opening meditation |
+| T / Z / R | (wheel) | Toggle Ten / Zetsu / Ren once Nen is awakened (rebindable per session in the menu) |
+| G (hold, aim, release) | L1 (hold; stick or d-pad; release) | Technique wheel |
+| N | D-pad Up (B closes) | Menu |
+
+Touch devices use the on-screen slots and buttons.

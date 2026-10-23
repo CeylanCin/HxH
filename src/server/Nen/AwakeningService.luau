@@ -20,6 +20,7 @@ local MeditationService = require(script.Parent.MeditationService)
 local CombatService = require(script.Parent.CombatService)
 local Net = require(script.Parent.Net)
 local EntityUtil = require(script.Parent.EntityUtil)
+local SafeLoop = require(script.Parent.SafeLoop)
 
 local States = AwakeningStates.States
 local GRANTED = Config.Awakening.GrantedTechnique
@@ -245,12 +246,7 @@ function AwakeningService.Init()
 			AwakeningService.Refresh(entity)
 		end
 	end)
-	task.spawn(function()
-		while true do
-			task.wait(EXHAUSTION_TICK)
-			exhaustionTick()
-		end
-	end)
+	SafeLoop.Run("Exhaustion", EXHAUSTION_TICK, exhaustionTick)
 end
 
 return AwakeningService

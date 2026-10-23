@@ -13,6 +13,7 @@ local ClientState = {
 	Active = {}, -- [techniqueId] = true (Active phase only)
 	Techniques = nil, -- { Techniques = { {Id, Phase, CompletesAt, CooldownEndsAt, Mastery, Display, ...} }, Active, ReopenAt }
 	Pressure = 0, -- Ren pressure intensity 0..1 authorised by the server
+	Stamina = nil, -- 0..1 once a server stamina system exists; nil = HUD shows a visual placeholder
 	Session = nil, -- { Id, Exercise, Purpose, Progress }
 	Challenge = nil, -- { Id, Nonce, Delay, Window, Payload, ReceivedAt }
 	Changed = Signal.new(), -- (kind, payload)

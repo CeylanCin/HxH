@@ -20,6 +20,7 @@ local NenEntities = require(Nen.NenEntities)
 local Persistence = require(Nen.Persistence)
 local CombatService = require(Nen.CombatService)
 local RenPressure = require(Nen.RenPressure)
+local SafeLoop = require(Nen.SafeLoop)
 
 local loadStatus = {} -- [player] = "Loaded" | "New" | "Disabled" | "Failed"
 
@@ -183,12 +184,9 @@ for _, player in Players:GetPlayers() do
 	task.spawn(onPlayerAdded, player)
 end
 
-task.spawn(function()
-	while true do
-		task.wait(Config.Persistence.AutosaveSeconds)
-		for _, player in Players:GetPlayers() do
-			task.spawn(save, player)
-		end
+SafeLoop.Run("Autosave", Config.Persistence.AutosaveSeconds, function()
+	for _, player in Players:GetPlayers() do
+		task.spawn(save, player)
 	end
 end)
 

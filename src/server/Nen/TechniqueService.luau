@@ -26,6 +26,7 @@ local Mastery = require(Shared.Mastery)
 local Signal = require(Shared.Signal)
 local NenProfiles = require(script.Parent.NenProfiles)
 local AuraService = require(script.Parent.AuraService)
+local EntityUtil = require(script.Parent.EntityUtil)
 
 local TechniqueService = {}
 TechniqueService.Changed = Signal.new() -- (entity)
@@ -179,7 +180,9 @@ local function completeActivation(entity, techniqueId, token)
 	end
 	local definition = Config.Techniques[techniqueId]
 	local reason
-	if not TechniqueService.IsAvailable(entity, techniqueId) then
+	if not EntityUtil.IsAlive(entity) then
+		reason = "NotAlive"
+	elseif not TechniqueService.IsAvailable(entity, techniqueId) then
 		reason = "NotAvailable"
 	else
 		for _, required in definition.RequiresActive do
@@ -220,6 +223,9 @@ function TechniqueService.Activate(entity, techniqueId)
 	local definition = Config.Techniques[techniqueId]
 	if not definition then
 		return false, "UnknownTechnique"
+	end
+	if not EntityUtil.IsAlive(entity) then
+		return false, "NotAlive"
 	end
 	if not AwakeningStates.CanUseTechniques(NenProfiles.GetState(entity)) then
 		return false, "NotAwakened"

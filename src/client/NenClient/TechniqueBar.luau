@@ -1,152 +1,317 @@
 --[[
-	Data-driven technique bar. One button per technique the server reports as available, with its
-	default key from Config. Shows only server-reported phases (Ready / Activating with remaining
-	time / Active / Cooldown), mastery percent and stars. Pressing a button only sends a request.
+	Technique slots (bottom centre). One slot per technique the server reports as available, built
+	from the server's Techniques view plus presentation fields from Config (Kanji, Translation).
+	Shows only server-reported state: Ready / Activating (remaining time from server timestamps) /
+	Active / Cooldown, plus the Zetsu reopen transition. Mastery is shown in the menu, never here.
+	Pressing a slot or its bound key only sends a request.
+
+	Layout: slots shrink from SlotMaxSize to SlotMinSize to fit the available width, then wrap into
+	up to MaxRows rows; beyond that the bar scrolls horizontally (every technique is also on the
+	wheel), so any number of techniques fits without overflowing the screen.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Config = require(ReplicatedStorage:WaitForChild("Nen"):WaitForChild("Config"))
 local Ui = require(script.Parent.Ui)
+local Bindings = require(script.Parent.Bindings)
 
 local Colors = Ui.Colors
-local ZETSU_COLOR = Color3.fromRGB(150, 120, 220)
+local BAR = Config.Ui.Hotbar
+local TEXT = Config.Ui.Text
+local REOPEN_EPSILON = 0.05 -- seconds; activation longer than its delay means it waits for nodes to reopen
 
 local TechniqueBar = {}
 
-local function starText(count, color)
-	local full = math.floor(count)
-	local text = string.rep("★", full) .. (if count - full >= 0.5 then "½" else "")
-	if text == "" then
-		return ""
+-- Slot size and grid for count slots in availableWidth pixels. Columns is the visible column
+-- count; when the slots need more than MaxRows rows, Scroll is true and CanvasWidth is wider.
+function TechniqueBar.ComputeLayout(count, availableWidth)
+	local pad = BAR.SlotPadding
+	if count <= 0 then
+		return { Size = BAR.SlotMaxSize, Columns = 0, Rows = 0, Width = 0, Height = 0, CanvasWidth = 0, Scroll = false }
 	end
-	return string.format('<font color="#%s">%s</font>', color:ToHex(), text)
+	local size = math.clamp(math.floor((availableWidth - pad * (count - 1)) / count), BAR.SlotMinSize, BAR.SlotMaxSize)
+	local columns = math.clamp(math.floor((availableWidth + pad) / (size + pad)), 1, count)
+	local rows = math.ceil(count / columns)
+	local totalColumns = columns
+	local scroll = rows > BAR.MaxRows
+	if scroll then
+		rows = BAR.MaxRows
+		totalColumns = math.ceil(count / rows)
+	end
+	return {
+		Size = size,
+		Columns = columns,
+		Rows = rows,
+		Width = columns * size + (columns - 1) * pad,
+		Height = rows * size + (rows - 1) * pad,
+		CanvasWidth = totalColumns * size + (totalColumns - 1) * pad,
+		Scroll = scroll,
+	}
 end
 
-local function masteryText(item)
-	local display = item.Display
-	return string.format("%.1f%% %s%s", item.Mastery, starText(display.WhiteStars, Colors.Text), starText(display.GoldStars, Colors.Gold))
+function TechniqueBar.FindItem(state, techniqueId)
+	for _, item in (state.Techniques and state.Techniques.Techniques) or {} do
+		if item.Id == techniqueId then
+			return item
+		end
+	end
+	return nil
 end
 
-function TechniqueBar.new(container, state, request)
-	local widgets = {} -- [id] = { Button, Fill, Status, Mastery, Stroke }
-	local keyMap = {} -- [Enum.KeyCode] = id
+-- Asks the server to start an inactive technique, or to end / cancel a running one.
+function TechniqueBar.Press(state, request, techniqueId)
+	local item = TechniqueBar.FindItem(state, techniqueId)
+	if item then
+		request("Technique", { Id = techniqueId, Active = item.Phase == "Inactive" })
+	end
+end
 
+local function setIfChanged(instance, property, value)
+	if instance[property] ~= value then
+		instance[property] = value
+	end
+end
+
+local function buildSlot(parent, techniqueId, onPress)
+	local definition = Config.Techniques[techniqueId]
+	local slot = Ui.make("TextButton", {
+		Name = techniqueId,
+		AutoButtonColor = false,
+		BackgroundColor3 = Colors.Panel,
+		BackgroundTransparency = 0.15,
+		Text = "",
+		LayoutOrder = definition.Order or 99,
+		Parent = parent,
+	}, { Ui.corner(0, 8) })
+	local stroke = Ui.make("UIStroke", {
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Color = Colors.Ornament,
+		Thickness = 2,
+		Transparency = 0.4,
+		Parent = slot,
+	})
+	local progress = Ui.make("Frame", {
+		Name = "Progress",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.fromScale(1, 0),
+		BackgroundColor3 = Colors.Gold,
+		BackgroundTransparency = 0.55,
+		BorderSizePixel = 0,
+		ZIndex = 1,
+		Parent = slot,
+	}, { Ui.corner(0, 8) })
+	local shade = Ui.make("Frame", {
+		Name = "Cooldown",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.fromScale(1, 0),
+		BackgroundColor3 = Colors.Outline,
+		BackgroundTransparency = 0.4,
+		BorderSizePixel = 0,
+		ZIndex = 4,
+		Parent = slot,
+	}, { Ui.corner(0, 8) })
+	local kanji = Ui.make("TextLabel", {
+		Name = "Kanji",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.38),
+		Size = UDim2.new(1, -8, 0.56, 0),
+		BackgroundTransparency = 1,
+		Font = Ui.KanjiFont,
+		TextScaled = true,
+		TextColor3 = Colors.Text,
+		Text = definition.Kanji or definition.DisplayName,
+		ZIndex = 2,
+		Parent = slot,
+	})
+	Ui.textStroke(kanji, 1)
+	local label = Ui.label({
+		Name = "Translation",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -3),
+		Size = UDim2.new(1, -4, 0.26, 0),
+		Font = Ui.Font,
+		MinTextSize = BAR.LabelMinTextSize,
+		MaxTextSize = BAR.LabelMaxTextSize,
+		Text = definition.Translation or definition.DisplayName,
+		ZIndex = 3,
+		Parent = slot,
+	})
+	Ui.textStroke(label, 1.5)
+	local key = Ui.make("TextLabel", {
+		Name = "Key",
+		Position = UDim2.fromOffset(5, 2),
+		Size = UDim2.new(0.5, 0, 0, BAR.KeyTextSize + 2),
+		BackgroundTransparency = 1,
+		Font = Ui.Font,
+		TextSize = BAR.KeyTextSize,
+		TextColor3 = Colors.Gold,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "",
+		ZIndex = 5,
+		Parent = slot,
+	})
+	Ui.textStroke(key, 1)
+	local timer = Ui.make("TextLabel", {
+		Name = "Timer",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -5, 0, 2),
+		Size = UDim2.new(0.7, 0, 0, BAR.TimerTextSize + 2),
+		BackgroundTransparency = 1,
+		Font = Ui.Font,
+		TextSize = BAR.TimerTextSize,
+		TextColor3 = Colors.Text,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Text = "",
+		ZIndex = 5,
+		Parent = slot,
+	})
+	Ui.textStroke(timer, 1)
+	slot.Activated:Connect(function()
+		onPress(techniqueId)
+	end)
+	return { Slot = slot, Stroke = stroke, Progress = progress, Shade = shade, Kanji = kanji, Key = key, Timer = timer }
+end
+
+-- Applies one item's server-reported state to its slot.
+local function paint(widget, item, view, now, showKeys)
+	local definition = Config.Techniques[item.Id]
+	local phaseColor = if item.ClosesNodes then Colors.Zetsu else Colors.Aura
+	local reopenPending = not item.ClosesNodes and view.ReopenAt ~= nil and view.ReopenAt > now
+	local keyCode = showKeys and Bindings.Get(item.Id)
+	setIfChanged(widget.Key, "Text", if keyCode then Ui.keyText(keyCode) else "")
+
+	local strokeColor, strokeThickness, strokeTransparency = Colors.Ornament, 2, 0.4
+	local background = Colors.Panel
+	local kanjiColor = Colors.Text
+	local progress, progressColor, shade, timerText, timerColor = 0, Colors.Gold, 0, "", Colors.Text
+
+	if item.Phase == "Active" then
+		strokeColor, strokeThickness, strokeTransparency = phaseColor, 3, 0
+		background = Colors.Panel:Lerp(phaseColor, 0.35)
+	elseif item.Phase == "Activating" then
+		local total = math.max(item.CompletesAt - item.StartedAt, 1e-3)
+		local remaining = math.max(0, item.CompletesAt - now)
+		local waitingForNodes = total > (item.ActivationDelay or 0) + REOPEN_EPSILON
+		progressColor = if waitingForNodes then Colors.Zetsu else Colors.Gold
+		strokeColor, strokeTransparency = progressColor, 0
+		progress = 1 - remaining / total
+		timerText, timerColor = string.format("%.1fs", remaining), progressColor
+	elseif item.CooldownEndsAt and item.CooldownEndsAt > now then
+		local remaining = item.CooldownEndsAt - now
+		shade = math.clamp(remaining / math.max(definition.CooldownSeconds or remaining, 1e-3), 0, 1)
+		strokeTransparency = 0.7
+		kanjiColor = Colors.Muted
+		timerText = string.format("%.1fs", remaining)
+	elseif reopenPending then
+		kanjiColor = Colors.Zetsu
+		strokeColor = Colors.Zetsu
+	end
+
+	setIfChanged(widget.Stroke, "Color", strokeColor)
+	setIfChanged(widget.Stroke, "Thickness", strokeThickness)
+	setIfChanged(widget.Stroke, "Transparency", strokeTransparency)
+	setIfChanged(widget.Slot, "BackgroundColor3", background)
+	setIfChanged(widget.Kanji, "TextColor3", kanjiColor)
+	setIfChanged(widget.Progress, "Size", UDim2.fromScale(1, progress))
+	setIfChanged(widget.Progress, "BackgroundColor3", progressColor)
+	setIfChanged(widget.Shade, "Size", UDim2.fromScale(1, shade))
+	setIfChanged(widget.Timer, "Text", timerText)
+	setIfChanged(widget.Timer, "TextColor3", timerColor)
+end
+
+function TechniqueBar.new(gui, state, request)
+	local widgets = {} -- [id] = slot widget
+	local count = 0
+
+	local root = Ui.make("ScrollingFrame", {
+		Name = "TechniqueBar",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -BAR.BottomOffset),
+		Size = UDim2.fromOffset(0, 0),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		CanvasSize = UDim2.fromOffset(0, 0),
+		ScrollingDirection = Enum.ScrollingDirection.X,
+		ScrollBarThickness = BAR.ScrollBarThickness,
+		ScrollBarImageColor3 = Colors.Ornament,
+		HorizontalScrollBarInset = Enum.ScrollBarInset.ScrollBar,
+		Parent = gui,
+	})
+	local grid = Ui.make("UIGridLayout", {
+		CellSize = UDim2.fromOffset(BAR.SlotMaxSize, BAR.SlotMaxSize),
+		CellPadding = UDim2.fromOffset(BAR.SlotPadding, BAR.SlotPadding),
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Bottom,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = root,
+	})
+	-- Outside root so the grid layout never places it.
 	local hint = Ui.label({
 		Name = "TechniqueHint",
-		Size = UDim2.new(1, 0, 0, 34),
+		AnchorPoint = Vector2.new(0.5, 1),
 		BackgroundColor3 = Colors.Panel,
-		BackgroundTransparency = 0.2,
+		BackgroundTransparency = 0.25,
 		TextColor3 = Color3.fromRGB(205, 190, 245),
-		Font = Enum.Font.GothamMedium,
-		MaxTextSize = 13,
+		Font = Ui.FontMedium,
 		TextWrapped = true,
-		LayoutOrder = 0,
+		MinTextSize = BAR.LabelMinTextSize,
+		MaxTextSize = BAR.HintTextSize,
 		Visible = false,
 		Text = "",
-		Parent = container,
+		Parent = gui,
 	})
 	Ui.corner().Parent = hint
-	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), Parent = hint })
+	Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), Parent = hint })
 
-	local function findItem(id)
-		for _, item in (state.Techniques and state.Techniques.Techniques) or {} do
-			if item.Id == id then
-				return item
-			end
-		end
-		return nil
+	local function press(techniqueId)
+		TechniqueBar.Press(state, request, techniqueId)
 	end
 
-	local function press(id)
-		local item = findItem(id)
-		if item then
-			request("Technique", { Id = id, Active = item.Phase == "Inactive" })
-		end
+	local function layout()
+		local touch = Ui.inputMode() == "Touch"
+		local screen = gui.AbsoluteSize
+		local available = math.min(screen.X * (if touch then BAR.TouchWidthScale else BAR.WidthScale), BAR.MaxWidth)
+		local result = TechniqueBar.ComputeLayout(count, available)
+		grid.CellSize = UDim2.fromOffset(result.Size, result.Size)
+		-- Scrolling fills column by column so the extra slots extend sideways, not upwards.
+		grid.FillDirection = if result.Scroll then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal
+		grid.FillDirectionMaxCells = math.max(if result.Scroll then result.Rows else result.Columns, 1)
+		grid.HorizontalAlignment = if result.Scroll then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Center
+		local height = result.Height + (if result.Scroll then BAR.ScrollBarThickness else 0)
+		root.Size = UDim2.fromOffset(result.Width, height)
+		root.CanvasSize = UDim2.fromOffset(if result.Scroll then result.CanvasWidth else 0, 0)
+		local bottom = if touch then BAR.TouchBottomOffset else BAR.BottomOffset
+		root.Position = UDim2.new(0.5, 0, 1, -bottom)
+		hint.Position = UDim2.new(0.5, 0, 1, -bottom - height - 6)
+		hint.Size = UDim2.fromOffset(math.min(screen.X - 24, BAR.HintMaxWidth), BAR.HintTextSize * 2 + 10)
 	end
-
-	local function build(item)
-		local button = Ui.make("TextButton", {
-			Name = item.Id,
-			Size = UDim2.new(1, 0, 0, 50),
-			BackgroundColor3 = Colors.Track,
-			BackgroundTransparency = 0.1,
-			AutoButtonColor = true,
-			Text = "",
-			LayoutOrder = item.Order,
-			Parent = container,
-		}, { Ui.corner() })
-		local stroke = Ui.make("UIStroke", { Color = Colors.Panel, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = button })
-		local fill = Ui.make("Frame", {
-			Name = "Progress",
-			Size = UDim2.fromScale(0, 1),
-			BackgroundColor3 = Colors.Gold,
-			BackgroundTransparency = 0.7,
-			BorderSizePixel = 0,
-			Parent = button,
-		}, { Ui.corner() })
-		Ui.label({
-			Name = "Title",
-			Position = UDim2.fromOffset(8, 4),
-			Size = UDim2.new(0.55, -8, 0, 20),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Text = if item.Key then string.format("%s [%s]", item.DisplayName, item.Key) else item.DisplayName,
-			MaxTextSize = 16,
-			ZIndex = 2,
-			Parent = button,
-		})
-		local mastery = Ui.label({
-			Name = "Mastery",
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -6, 0, 4),
-			Size = UDim2.new(0.45, 0, 0, 20),
-			TextXAlignment = Enum.TextXAlignment.Right,
-			RichText = true,
-			MaxTextSize = 13,
-			Font = Enum.Font.Gotham,
-			ZIndex = 2,
-			Parent = button,
-		})
-		local status = Ui.label({
-			Name = "Status",
-			Position = UDim2.fromOffset(8, 26),
-			Size = UDim2.new(1, -16, 0, 18),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = Colors.Muted,
-			Font = Enum.Font.Gotham,
-			MaxTextSize = 13,
-			ZIndex = 2,
-			Parent = button,
-		})
-		button.Activated:Connect(function()
-			press(item.Id)
-		end)
-		return { Button = button, Fill = fill, Status = status, Mastery = mastery, Stroke = stroke }
-end
 
 	local function rebuild()
 		local items = (state.Techniques and state.Techniques.Techniques) or {}
 		local seen = {}
-		table.clear(keyMap)
 		for _, item in items do
-			seen[item.Id] = true
-			if not widgets[item.Id] then
-				widgets[item.Id] = build(item)
-			end
-			widgets[item.Id].Mastery.Text = masteryText(item)
-			local ok, keyCode = pcall(function()
-				return Enum.KeyCode[item.Key]
-			end)
-			if item.Key and ok then
-				keyMap[keyCode] = item.Id
+			if Config.Techniques[item.Id] then
+				seen[item.Id] = true
+				if not widgets[item.Id] then
+					widgets[item.Id] = buildSlot(root, item.Id, press)
+				end
 			end
 		end
+		count = 0
 		for id, widget in widgets do
-			if not seen[id] then
-				widget.Button:Destroy()
+			if seen[id] then
+				count += 1
+			else
+				widget.Slot:Destroy()
 				widgets[id] = nil
 			end
 		end
+		layout()
 	end
 
 	state.Changed:Connect(function(kind)
@@ -154,68 +319,51 @@ end
 			rebuild()
 		end
 	end)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	UserInputService.LastInputTypeChanged:Connect(layout)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
-		local id = not processed and keyMap[input.KeyCode]
-		if id then
-			press(id)
+		if processed or Bindings.IsCapturing() or input.UserInputType ~= Enum.UserInputType.Keyboard then
+			return
+		end
+		local techniqueId = Bindings.Find(input.KeyCode)
+		if techniqueId then
+			press(techniqueId)
 		end
 	end)
 
 	RunService.RenderStepped:Connect(function()
 		local view = state.Techniques
-		if not view or next(widgets) == nil then
-			hint.Visible = false
+		if not view or count == 0 then
+			setIfChanged(hint, "Visible", false)
 			return
 		end
 		local now = workspace:GetServerTimeNow()
+		local showKeys = Ui.inputMode() == "Keyboard"
 		local zetsuActive
 		for _, item in view.Techniques do
 			local widget = widgets[item.Id]
 			if widget then
-				local phaseColor = if item.ClosesNodes then ZETSU_COLOR else Colors.Aura
-				if item.Phase == "Active" then
-					widget.Status.Text = "ACTIVE"
-					widget.Status.TextColor3 = phaseColor
-					widget.Stroke.Color = phaseColor
-					widget.Fill.Size = UDim2.fromScale(0, 1)
-					if item.ClosesNodes then
-						zetsuActive = item
-					end
-				elseif item.Phase == "Activating" then
-					local total = math.max(item.CompletesAt - item.StartedAt, 1e-3)
-					local remaining = math.max(0, item.CompletesAt - now)
-					widget.Status.Text = string.format("Activating %.1fs", remaining)
-					widget.Status.TextColor3 = Colors.Gold
-					widget.Stroke.Color = Colors.Gold
-					widget.Fill.BackgroundColor3 = Colors.Gold
-					widget.Fill.Size = UDim2.fromScale(1 - remaining / total, 1)
-				elseif item.CooldownEndsAt and item.CooldownEndsAt > now then
-					widget.Status.Text = string.format("Cooldown %.1fs", item.CooldownEndsAt - now)
-					widget.Status.TextColor3 = Colors.Muted
-					widget.Stroke.Color = Colors.Panel
-					widget.Fill.Size = UDim2.fromScale(0, 1)
-				else
-					widget.Status.Text = string.format("Ready  (%.1fs)", item.ActivationDelay)
-					widget.Status.TextColor3 = Colors.Muted
-					widget.Stroke.Color = Colors.Panel
-					widget.Fill.Size = UDim2.fromScale(0, 1)
+				paint(widget, item, view, now, showKeys)
+				if item.ClosesNodes and item.Phase == "Active" then
+					zetsuActive = item
 				end
 			end
 		end
+		local hintText = nil
 		if view.ReopenAt and view.ReopenAt > now then
-			hint.Text = string.format("Reopening aura nodes... %.1fs", view.ReopenAt - now)
-			hint.Visible = true
+			hintText = string.format(TEXT.ReopenHint, view.ReopenAt - now)
 		elseif zetsuActive then
-			hint.Text = string.format("Zetsu: nodes closed. Aura techniques take %.1fs to reopen.", zetsuActive.ReopenDelay or 0)
-			hint.Visible = true
-		else
-			hint.Visible = false
+			hintText = string.format(TEXT.ZetsuHint, zetsuActive.ReopenDelay or 0)
+		end
+		setIfChanged(hint, "Visible", hintText ~= nil)
+		if hintText then
+			setIfChanged(hint, "Text", hintText)
 		end
 	end)
 
 	rebuild()
-	return { Hint = hint }
+	return { Root = root, Hint = hint, Press = press, Layout = layout }
 end
 
 return TechniqueBar

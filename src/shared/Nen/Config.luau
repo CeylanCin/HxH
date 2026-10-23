@@ -131,11 +131,15 @@ Config.Development = {
 	CancelActivationOnHit  a validated hit on the user cancels this technique's activation
 	Modifiers       { Field = { Base = at 0% mastery, Mastered = at 100% } }, multiplicative,
 	                1 = no change; combined across active techniques by multiplication
-	Key             default keyboard key (presentation only)
+	Key             default keyboard key (presentation only; players can rebind it per session)
+	Kanji, Translation, Description  slot and menu presentation (provisional wording)
 ]]
 Config.Techniques = {
 	Ten = {
 		DisplayName = "Ten",
+		Kanji = "纏",
+		Translation = "Envelop",
+		Description = "Keep your aura flowing around your body instead of letting it escape. A steady shield that softens incoming hits.",
 		Order = 1,
 		Key = "T",
 		Toggleable = true,
@@ -157,6 +161,9 @@ Config.Techniques = {
 	},
 	Zetsu = {
 		DisplayName = "Zetsu",
+		Kanji = "絶",
+		Translation = "Suppress",
+		Description = "Close every aura node. Your aura recovers much faster, but you are far more vulnerable while your nodes are shut.",
 		Order = 2,
 		Key = "Z",
 		Toggleable = true,
@@ -182,6 +189,9 @@ Config.Techniques = {
 	},
 	Ren = {
 		DisplayName = "Ren",
+		Kanji = "練",
+		Translation = "Temper",
+		Description = "Push out a far greater volume of aura. Your strikes hit harder and those without Nen feel its pressure, at a steep aura cost.",
 		Order = 3,
 		Key = "R",
 		Toggleable = true,
@@ -190,8 +200,8 @@ Config.Techniques = {
 		ActivationCost = 10,
 		SustainPerSecond = 4,
 		CooldownSeconds = 2,
-		Requires = { "Ten" },
-		RequiresActive = { "Ten" },
+		Requires = { "Ten" }, -- learning prerequisite only; Ren does not need Ten to be active
+		RequiresActive = {},
 		ExclusiveWith = {},
 		EndsOnDepletion = true,
 		CancelActivationOnHit = false,
@@ -217,9 +227,218 @@ Config.Combat = {
 	DuplicateHitWindowSeconds = 5,
 }
 
+-- Permanent server loops (SafeLoop): a failing iteration is logged at most once per interval.
+Config.Loops = {
+	ErrorLogIntervalSeconds = 10,
+}
+
 Config.Net = {
 	RequestsPerSecond = 12,
 	Burst = 20,
+}
+
+-- Default input bindings (client input only; the server never reads these). Keyboard values are
+-- Enum.KeyCode names, gamepad values are gamepad Enum.KeyCode names. Technique default keys live
+-- on each technique (Key) and can be rebound for the session from the menu.
+Config.Input = {
+	Meditate = { Keyboard = "M", Gamepad = "ButtonY" },
+	Wheel = { Keyboard = "G", Gamepad = "ButtonL1" },
+	Menu = { Keyboard = "N", Gamepad = "DPadUp" },
+	-- Keyboard/gamepad wheel mode is a player setting (Config.Ui.Settings.Defaults.WheelMode):
+	-- "Hold": hold the wheel key, aim, release to use. "Toggle": press to open, then click/confirm.
+	TouchWheelMode = "Toggle", -- touch always opens with the on-screen button
+	-- Keys a technique can never be bound to: movement, camera, chat and Roblox core keys.
+	-- The Meditate/Wheel/Menu keys above are reserved automatically.
+	ReservedKeys = {
+		"W", "A", "S", "D", "Space", "Up", "Down", "Left", "Right", "I", "O",
+		"Tab", "Escape", "Return", "KeypadEnter", "Slash", "Backquote", "Backspace",
+		"LeftShift", "RightShift", "LeftControl", "RightControl", "LeftAlt", "RightAlt",
+		"LeftSuper", "RightSuper", "F9", "F10", "F11", "F12", "Unknown",
+	},
+}
+
+-- Client layout and presentation (sizes in pixels unless named Scale).
+Config.Ui = {
+	Hud = {
+		Position = Vector2.new(16, 12), -- from the top-left of the safe area
+		BarSpacing = 6,
+		CapSize = 13,
+		ValueTextSize = 17,
+		MaxWidthScale = 0.45, -- bars never take more than this share of the screen width
+		TrailDelaySeconds = 0.6, -- the lost-value trail holds this long, then shrinks
+		TrailShrinkSeconds = 0.45,
+		-- Bars grow with their maximum, like long-trained characters in soulslikes.
+		Health = { Height = 18, BaseWidth = 190, WidthPerPoint = 1.5, MaxWidth = 520 },
+		Aura = { Height = 14, BaseWidth = 170, WidthPerPoint = 1.5, MaxWidth = 500 },
+		Stamina = { Height = 14, PlaceholderWidth = 320 }, -- no stamina system yet: visual only
+	},
+	Hotbar = {
+		SlotMaxSize = 68,
+		SlotMinSize = 56, -- keeps the translation legible and the slot a comfortable touch target
+		SlotPadding = 6,
+		MaxRows = 2, -- more techniques than fit in this many rows scroll sideways
+		ScrollBarThickness = 4,
+		WidthScale = 0.6,
+		TouchWidthScale = 0.5, -- leaves room for the thumbstick and jump button
+		MaxWidth = 760,
+		BottomOffset = 12,
+		TouchBottomOffset = 20,
+		LabelMinTextSize = 11,
+		LabelMaxTextSize = 14,
+		KeyTextSize = 12,
+		TimerTextSize = 12,
+		HintTextSize = 14,
+		HintMaxWidth = 420,
+	},
+	Controls = {
+		ButtonSize = Vector2.new(150, 36),
+		TouchButtonSize = Vector2.new(112, 40),
+		Padding = 6,
+		Margin = 16,
+		TextSize = 15,
+	},
+	Wheel = {
+		DiameterScale = 0.6, -- of the smaller screen side
+		MinDiameter = 220,
+		MaxDiameter = 440,
+		ItemScale = 0.26, -- item size as a share of the diameter
+		RadiusScale = 0.36,
+		MouseDeadzoneScale = 0.12, -- pointer closer to the centre than this selects nothing
+		StickDeadzone = 0.4,
+		BackdropTransparency = 0.55,
+		CenterTextSize = 16,
+	},
+	-- 3D menu (world-space panels in front of the camera, like a "dynamic 3D menu"): the panels sit
+	-- on a cylinder around the camera on the left of the screen, so they curve gently towards the
+	-- player, lean back slightly, sway with the mouse and swing in from the left when opened.
+	-- Panel sizes are canvas pixels; the whole arrangement is scaled to the screen.
+	Menu = {
+		Distance = 6, -- studs from the camera (AlwaysOnTop, so the world never hides the panels)
+		HeightFraction = 0.66, -- the tallest panel's share of the screen height
+		MaxScreenFraction = 0.92, -- the panels never span more of the screen width than this
+		EdgeMarginDegrees = 4, -- gap between the screen's left edge and the first panel
+		GapPixels = 22,
+		TiltDegrees = 4, -- panels lean back a little
+		SwayDegrees = 2.5, -- follows the mouse
+		SwaySmoothing = 8,
+		OpenSwingDegrees = 55, -- panels swing in from off-screen left
+		SlideSeconds = 0.35,
+		StaggerSeconds = 0.06,
+		Panels = {
+			{ Name = "Categories", Width = 240, Height = 380 },
+			{ Name = "Sections", Width = 280, Height = 380 },
+			{ Name = "Main", Width = 500, Height = 580 },
+		},
+		PanelTransparency = { Low = 0.45, Medium = 0.22, High = 0.06 },
+		Padding = 18,
+		RowHeight = 36,
+		DiamondSize = 11,
+		HeadingTextSize = 24,
+		BodyTextSize = 19,
+		SmallTextSize = 16,
+		StarSize = 22,
+		BindButtonWidth = 150,
+		OptionHeight = 40,
+		SwatchSize = 28,
+		ChoiceWidth = 84,
+	},
+	-- Player settings (session-only until profiles have a versioned Settings section).
+	Settings = {
+		MenuTextColors = {
+			{ Name = "White", Color = Color3.fromRGB(235, 240, 255) },
+			{ Name = "Parchment", Color = Color3.fromRGB(232, 214, 170) },
+			{ Name = "Aura", Color = Color3.fromRGB(150, 215, 255) },
+			{ Name = "Rose", Color = Color3.fromRGB(240, 165, 180) },
+			{ Name = "Jade", Color = Color3.fromRGB(145, 225, 180) },
+		},
+		MenuAccentColors = {
+			{ Name = "Gold", Color = Color3.fromRGB(255, 205, 90) },
+			{ Name = "Crimson", Color = Color3.fromRGB(235, 80, 90) },
+			{ Name = "Azure", Color = Color3.fromRGB(95, 170, 255) },
+			{ Name = "Violet", Color = Color3.fromRGB(175, 135, 245) },
+			{ Name = "Jade", Color = Color3.fromRGB(90, 210, 150) },
+		},
+		Defaults = {
+			MenuTextColor = 1,
+			MenuAccentColor = 1,
+			PanelOpacity = "Medium",
+			Curved3D = true,
+			MenuSway = true,
+			ShowBarValues = true,
+			WheelMode = "Hold",
+		},
+	},
+	NoticeSeconds = 4,
+	-- Top-centre messages sit below the status bars so they never cover them.
+	BannerTop = 82, -- forced-awakening emergency banner
+	NoticesTop = 134,
+	Text = {
+		ReopenHint = "Reopening aura nodes... %.1fs",
+		ZetsuHint = "Zetsu: nodes closed. Aura techniques take %.1fs to reopen.",
+		Meditate = "Meditate",
+		StopMeditation = "Stop",
+		Wheel = "Techniques",
+		Menu = "Menu",
+		WheelHoldHint = "Aim and release",
+		WheelToggleHint = "Choose a technique",
+		WheelEmpty = "No techniques available",
+		PhaseActive = "ACTIVE",
+		PhaseActivating = "Activating",
+		MenuTitle = "Menu",
+		TabNen = "Nen",
+		TabStats = "Stats",
+		TabSettings = "Settings",
+		SectionOverview = "Overview",
+		SectionInterface = "Interface",
+		SectionControls = "Controls",
+		SectionAudio = "Audio",
+		ComingSoon = "Coming soon",
+		SettingMenuText = "Menu text color",
+		SettingAccent = "Accent color",
+		SettingOpacity = "Panel opacity",
+		SettingCurved = "Curved 3D menu",
+		SettingSway = "Menu sway",
+		SettingBarValues = "Numbers on bars",
+		SettingWheelMode = "Technique wheel",
+		ChoiceOn = "On",
+		ChoiceOff = "Off",
+		ChoiceHold = "Hold",
+		ChoiceToggle = "Toggle",
+		ChoiceLow = "Low",
+		ChoiceMedium = "Medium",
+		ChoiceHigh = "High",
+		SettingsKeysHint = "Technique keys are changed in NEN > TECHNIQUES > Info.",
+		SettingsSessionNote = "Settings last for this session only.",
+		SectionTechniques = "Techniques",
+		SectionHatsu = "???", -- Hatsu, hidden until the Hatsu framework exists
+		InfoTitle = "Info",
+		NenEmpty = "You have not awakened Nen yet.",
+		StatsUnavailable = "Character stats are not available yet.",
+		StatsDetail = "This tab will list your trainable stats once the stats system exists.",
+		BindButton = "Key: %s",
+		BindNone = "none",
+		BindPrompt = "Press a key",
+		BindReserved = "%s is reserved and cannot be bound.",
+		BindReplaced = "%s moved from %s to %s.",
+		BindNeedsKeyboard = "Key bindings need a keyboard.",
+		BindSessionNote = "Key bindings last for this session only. While choosing a key, Backspace removes the binding.",
+		RequiresActive = "%s must be active first.",
+		LeakingTag = "LEAKING",
+		EmergencyExhausted = "AURA EXHAUSTED - your life is draining! Meditate now!",
+		EmergencyHolding = "Hold it in: pull each leaking node back into the flow.",
+		EmergencyLeaking = "Your aura is pouring out! Meditate to regain control.",
+		Rejections = {
+			InsufficientAura = "Not enough aura.",
+			Cooldown = "Not ready yet.",
+			NotAwakened = "You cannot use Nen right now.",
+			NotAlive = "You cannot use techniques right now.",
+			NotUnlocked = "You have not learned that technique.",
+			NotAvailable = "You cannot use that technique yet.",
+			AlreadyActivating = "Already activating.",
+			Interrupted = "Your concentration was broken.",
+		},
+		GamepadKeys = { ButtonY = "Y", ButtonL1 = "L1", DPadUp = "D-pad Up", ButtonA = "A", ButtonB = "B" },
+	},
 }
 
 Config.Persistence = {
