@@ -1,0 +1,23 @@
+{
+  "name": "HxH",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Nen": {
+        "$path": "src/shared/Nen"
+      }
+    },
+    "ServerScriptService": {
+      "Nen": {
+        "$path": "src/server/Nen"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "NenClient": {
+          "$path": "src/client/NenClient"
+        }
+      }
+    }
+  }
+}

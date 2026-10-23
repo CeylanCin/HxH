@@ -1,0 +1,17 @@
+# Machine-specific MCP tool configuration (local paths)
+.mcp.json
+
+# Roblox place/model binaries (the scripts in src/ are the versioned source)
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+*.lock
+
+# Tooling
+sourcemap.json
+.vscode/
+.idea/
+*.log
+Thumbs.db
+.DS_Store
