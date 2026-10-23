@@ -298,6 +298,7 @@ Bump `SchemaVersion` and add ordered migration steps inside `Normalize`. Adding 
 | 2026-10-23 | Ten-only client button replaced by a data-driven `TechniqueBar` | New techniques need no new UI code |
 | 2026-10-23 | Added `RenPressure` (server) and `PressureFx` (client) | Ren's presence felt by characters without Nen; owner-only, derived data |
 | 2026-10-23 | `HitResolved` gains `RawDamage`; `Damage` is post-modifier | Modifiers apply in the existing hit path |
+| 2026-10-23 | Code is versioned in the private GitHub repo `CeylanCin/HxH`, using the Rojo layout (`src/shared`, `src/server`, `src/client`, `default.project.json`). Studio stays the editing environment; scripts are exported after each task | Owner request; gives history and backup without changing how the game is built |
 
 ---
 

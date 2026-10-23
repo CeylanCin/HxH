@@ -3,7 +3,8 @@
 The living project report, updated after every implementation task. Design rules and the reasoning behind them live in `TECHNICAL_DECISIONS.md`.
 
 - Roblox place: **Hxh proto** (placeId 112377685848522)
-- Last updated: **2026-10-23**, after *Core technique lifecycle, Ten, Zetsu and Ren*
+- Repository: **https://github.com/CeylanCin/HxH** (private, branch `main`)
+- Last updated: **2026-10-23**, after *GitHub repository setup* (previous task: core technique lifecycle, Ten, Zetsu and Ren)
 - **Current milestone:** roadmap step 2, *Complete the core Nen techniques*. Ten, Zetsu and Ren are done.
 - **Next recommended task:** settle the open decisions in §6, then **Ken** (it completes the Ten/Ren/Ken defensive trio and introduces the Ren↔Ken handoff), then **Gyo + In** with a minimal aura-visibility layer.
 
@@ -181,7 +182,20 @@ All in Studio playtests through the live services (the `NenStudioDebug` hook), t
 
 ---
 
-## 8. Changes in the latest task (2026-10-23)
+## 8. Changes in the latest task (2026-10-23, GitHub repository)
+- **Created the private repository** https://github.com/CeylanCin/HxH and pushed `main`.
+- **Exported all 27 Studio scripts and the 2 RemoteEvents** into `src/` using the Rojo layout (`default.project.json`):
+  - `src/shared/Nen` ↔ `ReplicatedStorage.Nen`
+  - `src/server/Nen` ↔ `ServerScriptService.Nen`
+  - `src/client/NenClient` ↔ `StarterPlayerScripts.NenClient`
+- **Export verified:** every file matches its Studio source (byte length plus Adler-32 checksum, trailing newline ignored), 27/27.
+- **Added** `README.md`, `.gitignore` (excludes the machine-specific `.mcp.json` and place binaries) and `.gitattributes` (LF line endings).
+- **Commit identity:** `CeylanCin` with GitHub's private no-reply email (local repo config only).
+- **No game code was changed.**
+
+**Workflow from now on:** Studio is still where the code is edited and tested. After every task, re-export the changed scripts to `src/`, verify them, update these docs, then commit and push. The repository is not yet the place's source of truth: Rojo syncing is set up but not in use, and `rojo build` has not been tested.
+
+## 9. Changes in the previous task (2026-10-23, core techniques)
 - **Config:**
   - Added `Development.AvailableWhenAwakened`.
   - Rewrote `Techniques` (Ten, **Zetsu**, Ren) with activation delays and floors, `ClosesNodes` / `ReopenDelay`, `EndsOnDepletion`, `CancelActivationOnHit`, `Modifiers`, `Order`, `Key`.
