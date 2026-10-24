@@ -26,6 +26,11 @@ The developer is a student; explain decisions briefly and clearly.
 - Avoid speculative abstractions with no concrete planned use.
 - Preserve saved-data compatibility. If a data structure changes, write a migration and document it.
 
+## Animations
+- Read ANIMATION_GUIDE.md before touching any combat animation.
+- Never change gameplay timings to fit an animation; animations are stretched to the Config durations.
+- Poses live in Config.Combat.Animations (generated with tools/animation/genposes.py); hit effects live in Config.Ui.Combat.
+
 ## Scope discipline
 - Do only the task requested. Do not implement roadmap items early.
 - Do not silently change the roadmap order or any decision marked as requiring approval. If a conflict appears, stop and report it.

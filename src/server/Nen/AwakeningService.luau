@@ -190,9 +190,11 @@ local function forceAwaken(target)
 	end
 end
 
+-- Only an unblocked hit whose RAW damage (the move's own value, before modifiers) reaches the
+-- threshold qualifies (decision m-1), so the rule belongs to the move: M1s never qualify.
 local function onHitResolved(hit)
 	local cfg = Config.ForcedAwakening
-	if not hit.TargetAlive or hit.Damage < cfg.MinimumDamage then
+	if not hit.TargetAlive or hit.Outcome ~= "Hit" or hit.RawDamage < cfg.MinimumDamage then
 		return
 	end
 	if not AwakeningStates.CanOpenNodesNaturally(NenProfiles.GetState(hit.Target)) then

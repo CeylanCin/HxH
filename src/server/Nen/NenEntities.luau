@@ -8,13 +8,17 @@ local AuraService = require(script.Parent.AuraService)
 local TechniqueService = require(script.Parent.TechniqueService)
 local AwakeningService = require(script.Parent.AwakeningService)
 local CombatService = require(script.Parent.CombatService)
+local CombatState = require(script.Parent.CombatState)
+local MovementService = require(script.Parent.MovementService)
 
 local NenEntities = {}
 
 -- raw is loaded/authored profile data (validated by NenProfiles.Normalize). Returns data, repaired.
+-- Every Nen entity is also a combat entity.
 function NenEntities.Add(entity, raw)
 	local data, repaired = NenProfiles.Add(entity, raw)
 	AwakeningService.Refresh(entity)
+	CombatState.Add(entity)
 	return data, repaired
 end
 
@@ -23,6 +27,21 @@ function NenEntities.Remove(entity)
 	AuraService.Remove(entity)
 	NenProfiles.Remove(entity)
 	CombatService.ForgetEntity(entity)
+	CombatState.Remove(entity)
+	MovementService.Remove(entity)
+end
+
+-- Death of any entity: techniques end, the combat state becomes Dead and movement multipliers go.
+function NenEntities.OnDied(entity)
+	TechniqueService.DeactivateAll(entity, "Died")
+	CombatState.SetDead(entity)
+	MovementService.Reset(entity)
+end
+
+-- A new character (player respawn): Idle combat state and base movement on the new body.
+function NenEntities.OnCharacterAdded(entity)
+	CombatState.Reset(entity)
+	MovementService.Reset(entity)
 end
 
 -- NPC Nen users (trainers, enemies). Techniques end when the NPC dies; everything is cleaned up
@@ -32,7 +51,7 @@ function NenEntities.AddNpc(model, raw)
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		humanoid.Died:Connect(function()
-			TechniqueService.DeactivateAll(model, "Died")
+			NenEntities.OnDied(model)
 		end)
 	end
 	model.Destroying:Once(function()

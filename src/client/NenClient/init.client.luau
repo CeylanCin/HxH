@@ -4,8 +4,8 @@
 	only asks; every outcome arrives back from the server.
 
 	Input (defaults in Config.Input): Meditate M / gamepad Y, technique wheel G / L1, menu N /
-	d-pad up, technique keys from Bindings (session-only, defaults Config.Techniques[id].Key).
-	Touch uses the on-screen buttons and slots.
+	d-pad up, technique keys from Bindings (session-only, defaults Config.Techniques[id].Key),
+	M1 left click / R2 (CombatInput). Touch uses the on-screen buttons and slots.
 ]]
 
 local Players = game:GetService("Players")
@@ -26,6 +26,9 @@ local TechniqueBar = require(script.TechniqueBar)
 local TechniqueWheel = require(script.TechniqueWheel)
 local Menu = require(script.Menu)
 local PressureFx = require(script.PressureFx)
+local CombatInput = require(script.CombatInput)
+local CombatAnimator = require(script.CombatAnimator)
+local CombatFx = require(script.CombatFx)
 
 local Colors = Ui.Colors
 local TEXT = Config.Ui.Text
@@ -103,7 +106,7 @@ local function rejectionText(payload)
 	if required and Config.Techniques[required] then
 		return string.format(TEXT.RequiresActive, Config.Techniques[required].DisplayName)
 	end
-	return TEXT.Rejections[reason] or (tostring(payload.Id) .. ": " .. reason)
+	return TEXT.Rejections[reason] or (tostring(payload.Id or payload.Op) .. ": " .. reason)
 end
 
 -- Techniques: slots, wheel, menu ----------------------------------------------------------------
@@ -127,6 +130,18 @@ end
 local function canOpenOverlays()
 	return ClientState.Session == nil and isAlive()
 end
+
+-- Combat input stays silent over the wheel, the menu, key capture, meditation and death.
+-- Every combat character is animated locally from the public combat attributes.
+CombatAnimator.new()
+CombatInput.new(gui, {
+	Request = request,
+	CanAct = function()
+		return canOpenOverlays() and not wheel.IsOpen() and not menu.IsOpen() and not Bindings.IsCapturing()
+	end,
+	OnM1 = CombatAnimator.PredictM1,
+})
+CombatFx.new(CombatAnimator)
 
 -- Buttons (touch and mouse): bottom right on desktop, right middle on touch (clear of the jump
 -- button and thumbstick).
@@ -212,6 +227,12 @@ ClientState.Changed:Connect(function(kind, payload)
 		notify(payload.Text, payload.Tone)
 	elseif kind == "TechniqueRejected" then
 		notify(rejectionText(payload), "Info")
+	elseif kind == "CombatRejected" then
+		if payload.Op == "M1" then
+			CombatAnimator.CancelPrediction() -- rejected M1 presses stay silent (spam)
+		else
+			notify(rejectionText(payload), "Info")
+		end
 	elseif kind == "Profile" or kind == "Session" or kind == "Techniques" then
 		if kind == "Session" and ClientState.Session then
 			closeOverlays()

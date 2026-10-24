@@ -1,11 +1,12 @@
 --[[
-	Server-side hit resolution. There is no combat system yet; this is the single entry point
-	future attacks (server code only, never a remote) call to apply a hit. It validates the hit,
-	drops duplicates of the same attack, applies damage and announces the outcome on
-	HitResolved so systems such as forced awakening react to validated results only.
+	Server-side hit resolution: the single place damage is applied. Attacks (server code only,
+	never a remote; MeleeService today) call ReportHit. It validates the hit, drops duplicates of
+	the same attack, applies damage and announces the outcome on HitResolved so systems such as
+	forced awakening react to validated results only.
 
-	Future extension point: knockout / execution / defensive reactions (e.g. a Ken talent)
-	belong between validation and damage application here.
+	Pipeline: validate -> outgoing scale (stats hook) -> modifiers -> apply -> life-state outcome
+	-> HitResolved. Defensive reactions (block, weave, talents) are decided by the caller before
+	ReportHit; knockout / execution plug into the life-state step.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,28 +18,55 @@ local EntityUtil = require(script.Parent.EntityUtil)
 
 local CombatService = {}
 
--- (result) with Id, Attacker, Target, RawDamage, Damage (after modifiers), Kind, TargetAlive
+-- (result) with Id, Attacker, Target, RawDamage, Damage (after modifiers), Kind, Move, Outcome,
+-- LifeState, TargetAlive
 CombatService.HitResolved = Signal.new()
+
+-- Outcomes a caller may report. Phase 1 has unblocked hits only; "Blocked" and "GuardBreak"
+-- are added with blocking and M2.
+local OUTCOMES = { Hit = true }
 
 -- fn(entity) -> modifier table (TechniqueService.GetModifiers). Injected at startup so combat
 -- reads technique effects without depending on the technique system.
 local modifierSource = nil
 
+local NEUTRAL = setmetatable({}, {
+	__index = function()
+		return 1
+	end,
+})
+
 function CombatService.SetModifierSource(fn)
 	modifierSource = fn
+end
+
+-- The entity's combined modifiers (every field neutral at 1 when no source is set). Lets combat
+-- modules scale values such as guard damage without requiring the technique system.
+function CombatService.GetModifiers(entity)
+	if modifierSource then
+		return modifierSource(entity)
+	end
+	return NEUTRAL
 end
 
 -- Kind "Aura" hits use the target's AuraDamageTakenMultiplier; every other kind is physical and
 -- uses attacker PhysicalDamageMultiplier x target DamageTakenMultiplier.
 local function modifiedDamage(attacker, target, damage, kind)
-	if not modifierSource then
-		return damage
-	end
-	local targetModifiers = modifierSource(target)
+	local targetModifiers = CombatService.GetModifiers(target)
 	if kind == "Aura" then
 		return damage * targetModifiers.AuraDamageTakenMultiplier
 	end
-	return damage * modifierSource(attacker).PhysicalDamageMultiplier * targetModifiers.DamageTakenMultiplier
+	return damage * CombatService.GetModifiers(attacker).PhysicalDamageMultiplier * targetModifiers.DamageTakenMultiplier
+end
+
+-- Stats hook (roadmap step 5): character stats will scale outgoing damage here.
+local function outgoingScale(_attacker, _hit)
+	return 1
+end
+
+-- Life-state outcome after damage. Knockout and execution (roadmap step 7) plug in here.
+local function lifeState(target)
+	return if EntityUtil.IsAlive(target) then "Alive" else "Dead"
 end
 
 local recentAttacks = {} -- [attacker] = { [target] = { [attackId] = time } }
@@ -72,14 +100,20 @@ local function isDuplicate(attacker, target, attackId)
 	return false
 end
 
--- hit = { Attacker, Target, Damage, AttackId, Kind? }. AttackId identifies one swing/projectile
--- so a single attack can never resolve twice against the same target.
+-- hit = { Attacker, Target, Damage, AttackId, Kind?, Move?, Outcome? }. AttackId identifies one
+-- swing/projectile so a single attack can never resolve twice against the same target. Damage is
+-- the raw value for the reported Outcome (default "Hit").
 function CombatService.ReportHit(hit)
 	if type(hit) ~= "table" then
 		return false, "BadHit"
 	end
 	local attacker, target, damage = hit.Attacker, hit.Target, hit.Damage
-	if typeof(attacker) ~= "Instance" or typeof(target) ~= "Instance" or attacker == target then
+	if typeof(attacker) ~= "Instance" or typeof(target) ~= "Instance" then
+		return false, "BadParticipants"
+	end
+	-- Compared by character too: a Player and its own character model are the same fighter.
+	local attackerCharacter = EntityUtil.GetCharacter(attacker)
+	if attacker == target or (attackerCharacter ~= nil and attackerCharacter == EntityUtil.GetCharacter(target)) then
 		return false, "BadParticipants"
 	end
 	if type(damage) ~= "number" or damage ~= damage or damage < 0 or damage == math.huge then
@@ -87,6 +121,10 @@ function CombatService.ReportHit(hit)
 	end
 	if type(hit.AttackId) ~= "string" then
 		return false, "MissingAttackId"
+	end
+	local outcome = hit.Outcome or "Hit"
+	if not OUTCOMES[outcome] then
+		return false, "BadOutcome"
 	end
 	if not EntityUtil.IsAlive(attacker) or not EntityUtil.IsAlive(target) then
 		return false, "NotAlive"
@@ -103,8 +141,9 @@ function CombatService.ReportHit(hit)
 	end
 
 	local kind = hit.Kind or "Melee"
-	local finalDamage = modifiedDamage(attacker, target, damage, kind)
+	local finalDamage = modifiedDamage(attacker, target, damage * outgoingScale(attacker, hit), kind)
 	EntityUtil.GetHumanoid(target):TakeDamage(finalDamage)
+	local life = lifeState(target)
 	local result = {
 		Id = hit.AttackId,
 		Attacker = attacker,
@@ -112,7 +151,10 @@ function CombatService.ReportHit(hit)
 		RawDamage = damage,
 		Damage = finalDamage,
 		Kind = kind,
-		TargetAlive = EntityUtil.IsAlive(target),
+		Move = hit.Move,
+		Outcome = outcome,
+		LifeState = life,
+		TargetAlive = life == "Alive",
 	}
 	CombatService.HitResolved:Fire(result)
 	return true, result

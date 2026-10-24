@@ -29,6 +29,7 @@ local END_MESSAGES = {
 	Moved = "You moved and lost your focus.",
 	Died = "Your meditation was interrupted.",
 	ForcedAwakening = "Your meditation was shattered!",
+	Hit = "You were struck and lost your focus.",
 }
 
 local nodeLabels = {}

@@ -1,6 +1,6 @@
 # Combat Design Proposal (melee: M1, M2, block, weave)
 
-- **Status:** proposal only. **No combat code, remotes or UI exist yet.** Nothing here is implemented until the owner approves it.
+- **Status:** **approved by the owner on 2026-10-23** with the §m recommendations (recorded in `TECHNICAL_DECISIONS.md` §4.13). **Phase 1 is built** (see `PROJECT_STATUS.md`); phases 2–6 each wait for the owner's go-ahead. Where phase 1 differs from this text, `TECHNICAL_DECISIONS.md` §4.13 says so (finisher = HitStun + push until phase 3; hits sampled on Heartbeat only).
 - **Date:** 2026-10-23
 - **Roadmap:** combat now comes **before the Hatsu framework** (owner decision, recorded in `TECHNICAL_DECISIONS.md` §9).
 - **Grounded in:** the live place *Hxh proto* and `src/` (verified identical, 35 scripts), after the Part 0 stabilization fixes (H1, M1, L4).
@@ -448,6 +448,7 @@ With the Classic camera, **holding right mouse rotates the camera**. Binding M2 
 - **Who plays what:**
   - Each character's animations are played by whoever owns its `Animator`: the **player's own client** for player characters, which Roblox replicates to everyone, and the **server for NPCs**.
   - The owner client reads its own combat state from the public `CombatState` / `CombatMove` attributes, and plays the defender reactions (HitStun, GuardBroken, KnockedBack) when the server sets them.
+  - **As built (2026-10-24), this changed:** every client animates every combat character itself and stops replicated combat tracks on others. Runtime placeholder animations have the same content-hash id on every machine, so the owner/server split above would play them twice. See `TECHNICAL_DECISIONS.md` §4.14 and `ANIMATION_SLOTS.md`.
 - **Responsiveness:** the attacker's client starts its own attack animation **on press** (prediction of presentation only) when its mirrored state is Idle or WeaveCounter. If the server rejects the action (`CombatRejected`), the animation is stopped within one frame. Damage, state and hits are never predicted.
 - **Markers:** an optional `Impact` marker in attack animations times hit sparks and sounds on clients. If it is missing, the effect plays at `Startup` (from Config).
 - **Reference:** owner video *"[Mighty Omega] Advance Brawl Rework (+ Black Flash Aptitude?!)"* (XenoSrypt). I could read the title but not watch it. When you send frames or timestamps, I will match each slot's *poses* to them. The *durations* below stay whatever Config says.

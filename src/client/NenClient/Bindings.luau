@@ -40,7 +40,11 @@ for _, name in Config.Input.ReservedKeys do
 		reserved[keyCode] = true
 	end
 end
-for _, action in { Config.Input.Meditate, Config.Input.Wheel, Config.Input.Menu } do
+local reservedActions = { Config.Input.Meditate, Config.Input.Wheel, Config.Input.Menu }
+for _, action in Config.Input.Combat do
+	table.insert(reservedActions, action)
+end
+for _, action in reservedActions do
 	local keyCode = Bindings.KeyCode(action.Keyboard)
 	if keyCode then
 		reserved[keyCode] = true

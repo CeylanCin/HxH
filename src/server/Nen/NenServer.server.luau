@@ -19,6 +19,9 @@ local AwakeningService = require(Nen.AwakeningService)
 local NenEntities = require(Nen.NenEntities)
 local Persistence = require(Nen.Persistence)
 local CombatService = require(Nen.CombatService)
+local CombatState = require(Nen.CombatState)
+local MeleeService = require(Nen.MeleeService)
+local MovementService = require(Nen.MovementService)
 local RenPressure = require(Nen.RenPressure)
 local SafeLoop = require(Nen.SafeLoop)
 
@@ -58,9 +61,10 @@ end
 local function onCharacterAdded(player, character)
 	AwakeningService.OnCharacterAdded(player)
 	local humanoid = character:WaitForChild("Humanoid", 10)
-	if humanoid then
+	if humanoid and player.Character == character then
+		NenEntities.OnCharacterAdded(player)
 		humanoid.Died:Connect(function()
-			TechniqueService.DeactivateAll(player, "Died")
+			NenEntities.OnDied(player)
 		end)
 	end
 end
@@ -104,11 +108,16 @@ TechniqueService.Init()
 MeditationService.Init(Nen.Exercises)
 AwakeningService.Init()
 RenPressure.Init()
+MeleeService.Init()
 
--- Combat reads technique effects; a validated hit can interrupt fragile activations.
+-- Combat reads technique effects; a validated hit interrupts fragile activations and any
+-- meditation session of the target (decision m-8).
 CombatService.SetModifierSource(TechniqueService.GetModifiers)
 CombatService.HitResolved:Connect(function(hit)
 	TechniqueService.InterruptActivations(hit.Target, "Hit")
+	if EntityUtil.GetPlayer(hit.Target) then
+		MeditationService.Stop(hit.Target, "Hit")
+	end
 end)
 
 -- Owner-only replication of authoritative state.
@@ -146,7 +155,18 @@ Net.On("Ready", function(player)
 	end
 end)
 
+local function sendCombatRejected(player, op, reason)
+	Net.Send(player, "CombatRejected", { Op = op, Reason = reason })
+end
+
+-- Meditation starts only from combat Idle.
 Net.On("Meditate", function(player)
+	if not MeditationService.IsActive(player) then
+		local ok, reason = CombatState.CanAct(player, "Meditate")
+		if not ok and reason ~= "NotAlive" then -- NotAlive keeps its existing notice
+			return sendCombatRejected(player, "Meditate", reason)
+		end
+	end
 	AwakeningService.RequestMeditation(player)
 end)
 
@@ -167,7 +187,11 @@ Net.On("Technique", function(player, payload)
 		return
 	end
 	if payload.Active then
-		local ok, reason = TechniqueService.Activate(player, payload.Id)
+		-- Starting is gated by combat (decision m-14); ending is always allowed.
+		local ok, reason = CombatState.CanAct(player, "Technique")
+		if ok then
+			ok, reason = TechniqueService.Activate(player, payload.Id)
+		end
 		if not ok then
 			Net.Send(player, "TechniqueRejected", { Id = payload.Id, Reason = reason })
 		end
@@ -175,6 +199,29 @@ Net.On("Technique", function(player, payload)
 		TechniqueService.Deactivate(player, payload.Id, "Player")
 	end
 end)
+
+-- Combat intents: { Op = "M1" }. The client never sends a target, position, timing or damage.
+-- Unknown ops and malformed payloads are dropped; extra fields are ignored. Own rate limit.
+local COMBAT_OPS = {
+	M1 = MeleeService.RequestM1,
+}
+Net.On("Combat", function(player, payload)
+	if type(payload) ~= "table" then
+		return
+	end
+	local op = payload.Op
+	local request = type(op) == "string" and COMBAT_OPS[op]
+	if not request then
+		return
+	end
+	if MeditationService.IsActive(player) then
+		return sendCombatRejected(player, op, "Meditating")
+	end
+	local ok, reason = request(player)
+	if not ok then
+		sendCombatRejected(player, op, reason)
+	end
+end, Config.Net.Limits.Combat)
 
 -- Player lifecycle ----------------------------------------------------------------------------
 
@@ -201,6 +248,9 @@ if RunService:IsStudio() then
 		AwakeningService = AwakeningService,
 		NenEntities = NenEntities,
 		CombatService = CombatService,
+		CombatState = CombatState,
+		MeleeService = MeleeService,
+		MovementService = MovementService,
 		RenPressure = RenPressure,
 	}
 	local hook = Instance.new("BindableFunction")

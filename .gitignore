@@ -15,3 +15,4 @@ sourcemap.json
 *.log
 Thumbs.db
 .DS_Store
+__pycache__/
