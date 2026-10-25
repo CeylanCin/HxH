@@ -1,0 +1,6 @@
+{
+  "_comment": "Settings for export_rbxmx.py / upload_animations.py. Nothing secret here: the API key is read only from the ROBLOX_API_KEY environment variable.",
+  "creator": { "type": "user", "id": "135157861" },
+  "scales": [0.9, 1.0, 1.15, 1.35],
+  "displayNamePrefix": "NenCombat"
+}

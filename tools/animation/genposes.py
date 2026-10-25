@@ -13,14 +13,16 @@
 import sys, os
 sys.path.insert(0, sys.argv[1]); sys.path.insert(0, os.path.dirname(__file__))
 from ik3d import leg
+from armik import arm
 
-def body(drop, hips, torso, head, larm, lelbow, rarm, relbow, left, right, lhand=(-10, 0, 0), rhand=(-10, 0, 0)):
-    p = {"RootOffset": (0, -drop, 0), "LowerTorso": hips, "UpperTorso": torso, "Head": head,
+def body(drop, hips, torso, head, larm, lelbow, rarm, relbow, left, right, lhand=(-10, 0, 0), rhand=(-10, 0, 0), shift=(0, 0)):
+    """shift = (x, z) displacement of the hips in root space (+x right, +z back): a sway with planted feet."""
+    p = {"RootOffset": (shift[0], -drop, shift[1]), "LowerTorso": hips, "UpperTorso": torso, "Head": head,
          "LeftUpperArm": larm, "LeftLowerArm": (lelbow, 0, 0), "LeftHand": lhand,
          "RightUpperArm": rarm, "RightLowerArm": (relbow, 0, 0), "RightHand": rhand}
     for side, spec in (("Left", left), ("Right", right)):
         if spec[0] == "plant":
-            t, k, f = leg(side, hips, drop, spec[1:])
+            t, k, f = leg(side, hips, drop, spec[1:], shift)
         else:
             t, k, f = spec[1], (spec[2], 0, 0), spec[3]
         p[side + "UpperLeg"], p[side + "LowerLeg"], p[side + "Foot"] = t, k, f
@@ -108,6 +110,111 @@ P["HeavyHold"] = body(0.34, (11, 0, 0), (17, 6, 0), (18, 0, 0), (45, 0, -50), 45
 # Combat idle (upper body only, loops between attacks): a slow breath in the guard.
 P["GuardIdleA"] = upper((-8, 8, 0), (5, 6, 0), GL, GLE, GR, GRE)
 P["GuardIdleB"] = upper((-11, 10, 0), (7, 5, 0), (60, 0, 25), 122, (53, 0, -29), 131)
+
+# Block (combat phase 2, owner design): a boxing high guard. Elbows tucked in front of the ribs,
+# forearms up, both fists in front of the chin and mouth, chin tucked down behind them, a forward
+# lean. The arms are an upper-body slot (BlockHold) so walking keeps the legs; the crouched legs
+# are a separate stance slot (BlockStance) that only plays while standing still.
+# Arms are solved from target points (UpperTorso space, X right, Y up, Z back) with armik.py:
+# the R15 upper arm hangs outward at rest, so hand-picked "X + elbow ~ 180" angles put the
+# forearms beside the head instead of in front of it (first attempt, rejected in Studio).
+def guard_upper(torso, head, lelbow, lfist, relbow, rfist):
+    la, le, _ = arm("Left", lelbow, lfist)
+    ra, re, _ = arm("Right", relbow, rfist)
+    return upper(torso, head, la, le, ra, re)
+
+P["BlockGuardA"] = guard_upper((-18, 6, 0), (-2, 4, 0), (-0.62, 0.22, -0.78), (-0.42, 1.17, -1.02), (0.64, 0.18, -0.72), (0.44, 1.13, -0.96))
+P["BlockGuardB"] = guard_upper((-20, 7, 0), (-1, 4, 0), (-0.62, 0.17, -0.80), (-0.43, 1.12, -1.04), (0.64, 0.13, -0.74), (0.45, 1.08, -0.98))
+# A blocked hit knocks the guard back into the face: torso straightens, head snaps back, fists pushed in.
+P["BlockRecoil"] = guard_upper((-8, 2, 0), (10, 0, 0), (-0.58, 0.32, -0.60), (-0.38, 1.27, -0.80), (0.60, 0.28, -0.55), (0.40, 1.23, -0.76))
+P["BlockRecoilHold"] = guard_upper((-13, 4, 0), (4, 2, 0), (-0.60, 0.27, -0.70), (-0.40, 1.22, -0.92), (0.62, 0.23, -0.64), (0.42, 1.18, -0.87))
+
+def stance(drop, hips, left, right):
+    """Hips and legs only (the block stance): the upper body comes from the guard slot."""
+    p = {"RootOffset": (0, -drop, 0), "LowerTorso": hips}
+    for side, spec in (("Left", left), ("Right", right)):
+        t, k, f = leg(side, hips, drop, spec[1:])
+        p[side + "UpperLeg"], p[side + "LowerLeg"], p[side + "Foot"] = t, k, f
+    return p
+
+# Squarer than the fighting stance (hips turned less), knees bent a little more.
+SL, SR = ("plant", -0.5, 0.45, -8), ("plant", 0.6, -0.5, -32)
+P["BlockStanceA"] = stance(0.3, (-4, -14, 0), SL, SR)
+P["BlockStanceB"] = stance(0.34, (-5, -13, 0), SL, SR)
+
+# Guard broken: the arms are knocked wide open, the body staggers back a step on bent knees, then
+# sways and hangs open (clearly punishable) until it recovers into the fighting guard at the end.
+KL, KR = ("plant", -0.5, 0.2, -10), ("plant", 0.65, -1.0, -30)
+P["GuardBrokenSnap"] = body(0.34, (14, -8, 4), (22, -10, 8), (26, -6, 0), (62, 0, -74), 30, (60, 0, 72), 34, KL, KR)
+P["GuardBrokenSway"] = body(0.4, (10, 6, -3), (16, 8, -6), (18, 6, 0), (42, 0, -58), 50, (46, 0, 55), 45, KL, KR)
+P["GuardBrokenHold"] = body(0.37, (9, -2, 2), (13, -4, 3), (13, -2, 0), (36, 0, -46), 56, (38, 0, 45), 55, KL, KR)
+
+# M2 heavy attack (combat phase 3 animations): a committed right HAYMAKER (a wide overhand-style
+# straight thrown from far behind the body). The windup coils the whole body away until the right
+# arm points straight back from the target (torso turned about -90, arm out sideways), in a deep
+# wide stance. A slight rise at the end of the windup is the visible tension. Then the hips and
+# torso whip through about 85 degrees, the arm sweeps round in a long arc and ends straight at
+# shoulder height, in a deep lunge with the rear heel lifting and the head counter-turned.
+# The recovery is slow: a heavy exhale, not a snap back to guard.
+ML, MR = ("plant", -0.65, 0.55, -10), ("plant", 0.8, -0.8, -50)
+P["M2Windup"] = body(0.52, (-6, -62, 0), (-12, -26, 4), (8, 70, 0), (55, 0, 20), 112, (30, 0, 86), 35, ML, MR)
+P["M2WindupPeak"] = body(0.44, (-8, -68, 0), (-14, -30, 6), (8, 74, 0), (52, 0, 18), 110, (24, 0, 95), 18, ML, MR)
+P["M2Impact"] = body(0.68, (-6, 36, 0), (-8, 50, 0), (10, -84, 0), (38, 0, 48), 132, (96, 0, 80), 0,
+                     ("plant", -0.75, 1.05, -20), ("plant", 0.45, -1.3, 8, 0.26), rhand=(0, 0, 0))
+P["M2Follow"] = body(0.7, (-8, 40, 0), (-10, 52, 0), (10, -88, 0), (38, 0, 50), 132, (96, 0, 86), 0,
+                     ("plant", -0.75, 1.05, -20), ("plant", 0.45, -1.35, 14, 0.28), rhand=(0, 0, 0))
+P["M2Recoil"] = body(0.48, (-9, 28, 0), (-18, 14, 0), (10, -32, 0), (55, 0, 26), 118, (62, 0, 52), 62,
+                     ("plant", -0.6, 0.95, -12), ("plant", 0.7, -0.6, -30, 0.05))
+P["M2Heave"] = body(0.42, (-6, 4, 0), (-26, 6, 0), (16, -4, 0), (42, 0, 24), 102, (34, 0, 30), 82, WL, WR)
+
+# KnockedBack (M2 victim): launched backwards. Flight: the body arches back, the head snaps back, the
+# arms are thrown out and the legs trail (raw angles, nothing is planted while airborne). Brace: it
+# lands on bent knees, still leaning back with the arms open (planted by IK), held to the end.
+P["KnockedBackLaunch"] = body(0.1, (22, 0, 0), (16, 0, 0), (16, 0, 0), (-10, 0, -92), 22, (-10, 0, 92), 22,
+                              ("raw", (-10, 0, -8), -34, (30, 0, 0)), ("raw", (-20, 0, 8), -50, (34, 0, 0)))
+P["KnockedBackFlight"] = body(0.1, (28, 0, 0), (22, 0, 0), (20, 0, 0), (-18, 0, -100), 14, (-18, 0, 100), 14,
+                              ("raw", (-12, 0, -10), -40, (36, 0, 0)), ("raw", (-26, 0, 10), -58, (40, 0, 0)))
+KBL, KBR = ("plant", -0.5, 0.1, -10), ("plant", 0.6, -1.1, -30)
+P["KnockedBackBrace"] = body(0.46, (14, -8, 3), (18, -8, 4), (12, 0, 0), (30, 0, -78), 34, (30, 0, 78), 34, KBL, KBR)
+
+# Weave (combat phase 4 animations): ONE slip to one side that stays. The hips shift sideways with the
+# feet planted (shift = RootOffset X; the leg IK follows), the torso tilts the same way and the head
+# counter-tilts, so the head travels far more than the hips and clears the line by about a stud; the
+# guard stays up. The slot (WindowSeconds, 0.20 s) ends on this pose and a hold slot keeps it for as long
+# as the state lasts: there is no way back inside the animation (owner drawing, 2026-10-25: right and left
+# weave). Each side is generated on its own, not mirrored: a mirror would turn the orthodox stance into a
+# southpaw one. R = to the character's right (+X), L = to its left.
+P["WeaveSlip"] = body(0.42, (-4, -25, -9), (-8, 14, -24), (6, 10, 17), GL, GLE, GR, GRE, LF, RF, shift=(0.55, 0))
+P["WeaveSlipL"] = body(0.42, (-4, -25, 9), (-8, 14, 24), (6, 10, -17), GL, GLE, GR, GRE, LF, RF, shift=(-0.55, 0))
+
+# WeaveMiss (a weave that dodged nothing) continues from the evaded pose (its first key is WeaveSlip /
+# WeaveSlipL, so there is no jump): over-balanced by its own slip, the weight lurches further to the same
+# side and forward, the foot on that side has to catch it with a wide step, the guard collapses (arms swung
+# out and low) and the head hangs forward: clearly open to a punish. Then a slow, hunched recovery. The lean
+# toward the slip side only fades (Catch and Hold keep a little of it, never a lean the other way), so the
+# miss never swings back across the centre.
+P["WeaveMissLurch"] = body(0.34, (6, -10, -6), (-22, 6, -18), (22, 0, 8), (30, 0, -30), 40, (24, 0, 36), 50,
+                           ("plant", -0.45, 0.6, -10), ("plant", 1.05, -0.2, -30), shift=(0.7, 0))
+P["WeaveMissCatch"] = body(0.5, (10, -18, -3), (-28, 10, -6), (24, 4, 0), (38, 0, -22), 45, (34, 0, 26), 60,
+                           ("plant", -0.5, 0.75, -10), ("plant", 0.7, -0.45, -35), shift=(0.35, 0))
+P["WeaveMissHold"] = body(0.38, (4, -20, -1), (-18, 12, -2), (14, 10, 0), (46, 0, -8), 70, (42, 0, 8), 80, LF, RF,
+                          shift=(0.1, 0))
+P["WeaveMissLurchL"] = body(0.34, (6, -10, 6), (-22, 6, 18), (22, 0, -8), (30, 0, -30), 40, (24, 0, 36), 50,
+                            ("plant", -1.05, 0.5, -10), ("plant", 0.6, -0.55, -45), shift=(-0.7, 0))
+P["WeaveMissCatchL"] = body(0.5, (10, -18, 3), (-28, 10, 6), (24, 4, 0), (38, 0, -22), 45, (34, 0, 26), 60,
+                            ("plant", -0.75, 0.75, -10), ("plant", 0.5, -0.45, -40), shift=(-0.35, 0))
+P["WeaveMissHoldL"] = body(0.38, (4, -20, 1), (-18, 12, 2), (14, 10, 0), (46, 0, -8), 70, (42, 0, 8), 80, LF, RF,
+                           shift=(-0.1, 0))
+
+# Staggered (the attacker whose blow was weaved): the striking arm is thrown past the target and swept
+# on, the hips and torso twisted far off the line of the strike, and the body falls forward into a
+# stumbling step. It is shaped for the most common right-handed strike (cross, hook, M2).
+P["StaggeredOver"] = body(0.42, (-8, 40, 0), (-8, 70, -8), (14, -50, 0), (40, 0, 40), 120, (104, 0, 104), 0,
+                          ("plant", -0.45, 0.6, 15), ("plant", 0.6, -0.1, 30, 0.1), rhand=(0, 0, 0))
+P["StaggeredStumble"] = body(0.5, (-14, 30, 0), (-30, 40, 4), (22, -16, 0), (50, 0, -30), 60, (62, 0, 95), 22,
+                             ("plant", -0.4, 0.7, 20), ("plant", 0.55, 0.0, 10))
+P["StaggeredBrace"] = body(0.4, (-6, 6, 0), (-24, 8, 0), (14, 0, 0), (48, 0, 10), 82, (46, 0, -10), 92,
+                           ("plant", -0.5, 0.7, -10), ("plant", 0.6, -0.5, -40))
 
 def fmt(x):
     return "%g" % (x + 0.0 if x != 0 else 0)

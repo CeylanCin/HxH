@@ -22,6 +22,8 @@ local CombatService = require(Nen.CombatService)
 local CombatState = require(Nen.CombatState)
 local MeleeService = require(Nen.MeleeService)
 local MovementService = require(Nen.MovementService)
+local GuardService = require(Nen.GuardService)
+local TestArena = require(Nen.TestArena)
 local RenPressure = require(Nen.RenPressure)
 local SafeLoop = require(Nen.SafeLoop)
 
@@ -108,7 +110,9 @@ TechniqueService.Init()
 MeditationService.Init(Nen.Exercises)
 AwakeningService.Init()
 RenPressure.Init()
+GuardService.Init()
 MeleeService.Init()
+TestArena.Init() -- development fixtures near spawn (Studio only by default)
 
 -- Combat reads technique effects; a validated hit interrupts fragile activations and any
 -- meditation session of the target (decision m-8).
@@ -200,10 +204,25 @@ Net.On("Technique", function(player, payload)
 	end
 end)
 
--- Combat intents: { Op = "M1" }. The client never sends a target, position, timing or damage.
--- Unknown ops and malformed payloads are dropped; extra fields are ignored. Own rate limit.
+-- Combat intents: { Op = "M1" }, { Op = "M2" }, { Op = "Weave" } and { Op = "Block", Active = boolean }
+-- (hold-to-block: true on press, false on release). The client never sends a target, position, timing
+-- or damage; the weave window is timed from the server's receipt of the press. Unknown ops and
+-- malformed payloads (Block without a boolean Active) are dropped; extra fields are ignored. A Block
+-- release is always accepted, even while meditating. Every op shares one rate limit (their own
+-- bucket, so Technique requests are never starved).
 local COMBAT_OPS = {
-	M1 = MeleeService.RequestM1,
+	M1 = function(player)
+		return MeleeService.RequestM1(player)
+	end,
+	M2 = function(player)
+		return MeleeService.RequestM2(player)
+	end,
+	Weave = function(player)
+		return MeleeService.RequestWeave(player)
+	end,
+	Block = function(player, payload)
+		return MeleeService.SetBlock(player, payload.Active)
+	end,
 }
 Net.On("Combat", function(player, payload)
 	if type(payload) ~= "table" then
@@ -211,13 +230,14 @@ Net.On("Combat", function(player, payload)
 	end
 	local op = payload.Op
 	local request = type(op) == "string" and COMBAT_OPS[op]
-	if not request then
+	if not request or (op == "Block" and type(payload.Active) ~= "boolean") then
 		return
 	end
-	if MeditationService.IsActive(player) then
+	local releasing = op == "Block" and payload.Active == false
+	if MeditationService.IsActive(player) and not releasing then
 		return sendCombatRejected(player, op, "Meditating")
 	end
-	local ok, reason = request(player)
+	local ok, reason = request(player, payload)
 	if not ok then
 		sendCombatRejected(player, op, reason)
 	end
@@ -251,7 +271,18 @@ if RunService:IsStudio() then
 		CombatState = CombatState,
 		MeleeService = MeleeService,
 		MovementService = MovementService,
+		GuardService = GuardService,
 		RenPressure = RenPressure,
+	}
+	-- HitResolved counts per target, so tests can prove that a hit never reached CombatService.
+	local hitCounts = setmetatable({}, { __mode = "k" })
+	CombatService.HitResolved:Connect(function(hit)
+		hitCounts[hit.Target] = (hitCounts[hit.Target] or 0) + 1
+	end)
+	services.Debug = {
+		GetHitResolvedCount = function(target)
+			return hitCounts[target] or 0
+		end,
 	}
 	local hook = Instance.new("BindableFunction")
 	hook.Name = "NenStudioDebug"

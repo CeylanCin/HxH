@@ -4,7 +4,7 @@ Long-term technical and design reference. Unlike `PROJECT_STATUS.md` (what exist
 
 - Roblox place: **Hxh proto** (placeId 112377685848522)
 - Language: Luau, built and tested directly in Roblox Studio through Roblox MCP
-- Last reviewed: 2026-10-24 (animation method locked in: `ANIMATION_GUIDE.md`; combat animation pass: the M1 part of combat phase 5 pulled forward with the owner's approval, §4.14; before that, combat phase 1, the approved combat decisions m-1..m-16, stabilization H1, M1, L4 and the roadmap change)
+- Last reviewed: 2026-10-25 (combat phase 3: M2, guard break, KnockedBack, §4.16; before that 2026-10-24: combat phase 2: blocking and the guard bar, §4.15; before that the animation method locked in: `ANIMATION_GUIDE.md`; combat animation pass: the M1 part of combat phase 5 pulled forward with the owner's approval, §4.14; before that, combat phase 1, the approved combat decisions m-1..m-16, stabilization H1, M1, L4 and the roadmap change)
 
 ---
 
@@ -26,7 +26,7 @@ Long-term technical and design reference. Unlike `PROJECT_STATUS.md` (what exist
 14. **Never claim behaviour works because the code exists.** Status vocabulary: *Implemented · Tested-pass · Tested-fail · Untested · Planned*.
 15. **Permanent server loops go through `SafeLoop.Run`.** Each iteration is protected, so one runtime error cannot stop a loop for the server's lifetime (audit L4). Errors are logged with a throttle (`Config.Loops`).
 16. **`MovementService` is the only writer of `WalkSpeed` and `JumpHeight`** (base × named multipliers). No other script sets them (checked by a project-wide search on 2026-10-23: none did before combat).
-17. **Combat state is public (decision m-13, the one exception to rule 7).** The combat state, move, attack phase and entry time are character attributes that every client can read; aura values stay owner-only.
+17. **Combat state is public (decision m-13, the one exception to rule 7).** The combat state, move, attack phase and entry time are character attributes that every client can read, and so is the guard fraction (`NenGuard`, decision m-6); aura values stay owner-only.
 
 ---
 
@@ -50,24 +50,28 @@ Long-term technical and design reference. Unlike `PROJECT_STATUS.md` (what exist
 | `RenPressure` | The last pressure intensity sent per player | `Init`, `GetIntensity(player)` |
 | `MeditationService` + `Exercises/*` | Meditation sessions | unchanged |
 | `AwakeningService` | Awakening rules, the emergency | unchanged |
-| `CombatService` | Hit validation, duplicate rejection, the one place damage is applied | `ReportHit(hit)`, `SetModifierSource(fn)`, **`GetModifiers(entity)`** (pass-through, neutral 1 without a source), `ForgetEntity`; event `HitResolved{…, RawDamage, Damage, Move, Outcome, LifeState, TargetAlive}`. Internal steps: validate (self-hit compared **by character**) → `outgoingScale` (stats hook, returns 1) → modifiers → `TakeDamage` → `lifeState` (Alive/Dead; knockout hook) |
-| **`CombatState`** (2026-10-23) | Per-entity combat state (never saved): `Idle, Attacking, HitStun, Dead`, generation tokens, one buffered action, the M1 chain bookkeeping | `Add, Remove, Has, Get, GetEntities, IsCurrent, CanAct(entity, "M1"/"Technique"/"Meditate"), Enter(entity, state, move, duration), SetPhase, GetEndsAt, SetBuffered, TakeBuffered, GetChain, SetDead, Reset`; event `Changed(entity, state, move)`. Writes the public attributes and the `NenCombatant` tag |
+| `CombatService` | Hit validation, duplicate rejection, the one place damage is applied | `ReportHit(hit)`, `SetModifierSource(fn)`, **`GetModifiers(entity)`** (pass-through, neutral 1 without a source), `ForgetEntity`; event `HitResolved{…, RawDamage, Damage, DamageType, Move, Outcome, LifeState, TargetAlive}`. Outcomes `Hit` and (phase 2) `Blocked`; `DamageType` must be a name in `Config.Combat.DamageTypes` (`BadDamageType` otherwise). Internal steps: validate (self-hit compared **by character**) → `outgoingScale` (stats hook, returns 1) → modifiers → `TakeDamage` → `lifeState` (Alive/Dead; knockout hook) |
+| **`CombatState`** (2026-10-23, phase 2 2026-10-24) | Per-entity combat state (never saved): `Idle, Attacking, Blocking, BlockStun, HitStun, GuardBroken, Dead`, generation tokens, one buffered action, the M1 chain bookkeeping, the held block input (`BlockHeld`) | `Add, Remove, Has, Get, GetEntities, IsCurrent, CanAct(entity, "M1"/"Block"/"Technique"/"Meditate"), Enter(entity, state, move, duration), SetPhase, GetEndsAt, SetBuffered, TakeBuffered, GetChain, SetBlockHeld, IsBlockHeld, SetDead, Reset`; event `Changed(entity, state, move, previousState)`. Entering Idle while `BlockHeld` enters Blocking instead. Writes the public attributes and the `NenCombatant` tag |
 | **`MovementService`** (2026-10-23) | Named walk/jump multipliers | `Set(entity, key, walk, jump), Clear, GetMultipliers, Reset (death, respawn), Remove` |
-| **`MeleeService`** (2026-10-23) | Melee attacks: the M1 chain, phase timers, hit detection, finisher push | `RequestM1(entity)` → ok, reason; `Init` (Heartbeat sampling; movement follows `CombatState.Changed`) |
+| **`MeleeService`** (2026-10-23) | Melee attacks: the M1 chain, phase timers, hit detection, finisher push; (phase 2) defence resolution and the block input | `RequestM1(entity)` → ok, reason; **`SetBlock(entity, active)`** → ok, reason; `Init` (Heartbeat sampling; movement and the guard mode follow `CombatState.Changed`). Internal: `resolveDefence` (state + frontal arc + `canBlockDamageType`), the weapon extension point (§4.15) |
+| **`GuardService`** (2026-10-24) | Guard values per entity (never saved), regeneration, the public `NenGuard` attribute | `Add, Remove, Has, Get, GetMode, Drain(entity, amount) → value, broken, Refill(entity, fraction), SetMode(entity, "Open"/"Guarding"/"Broken"), Reset, Init` (SafeLoop regen tick) |
+| **`TestArena`** (2026-10-24, development) | Permanent test fixtures near spawn (`Config.Development.TestArena`, Studio only by default): an M1 attacker dummy, an immortal training dummy, heal and aura pads | `Init` (no-op unless enabled; SafeLoop tick drives the attacker, returns pushed dummies home, respawns dead ones) |
 | `Persistence` | DataStore input/output | `Load`, `Save` |
-| `NenEntities` | Adding and removing entities across every service | `Add` (also `CombatState.Add`), `Remove` (also combat state and movement), **`OnDied`** (techniques end, state Dead, movement reset; players and NPCs), **`OnCharacterAdded`** (Idle, base movement), `AddNpc` |
+| `NenEntities` | Adding and removing entities across every service | `Add` (also `CombatState.Add`, `GuardService.Add`), `Remove` (also combat state, movement and guard), **`OnDied`** (techniques end, state Dead and held block dropped, movement reset, full guard; players and NPCs), **`OnCharacterAdded`** (Idle, base movement, full guard), `AddNpc` |
 | `EntityUtil` | Helpers | unchanged |
 | `Net` | Remotes, rate limits | `On(action, handler, limit?)`: an action registered with a limit gets **its own token bucket**; all others share `Config.Net` |
 | `SafeLoop` | Nothing (stateless helper) | `Run(name, intervalSeconds, body)`: runs `body` forever on its own thread, each iteration in `xpcall`; throttled error log. Used by the aura tick, Ren pressure, exhaustion and autosave |
-| `NenServer` (Script) | Startup and wiring | Injects `TechniqueService.GetModifiers` into combat; a resolved hit interrupts activations **and stops the target's meditation (m-8)**; the **`Combat`** request (own rate limit); the combat gates on `Technique` start and `Meditate`; owner syncs `Profile`, `Aura`, `Techniques`, `TechniqueRejected`, **`CombatRejected {Op, Reason}`**, `Pressure`; Studio-only `NenStudioDebug` (now also `CombatState`, `MeleeService`, `MovementService`) |
+| `NenServer` (Script) | Startup and wiring | Injects `TechniqueService.GetModifiers` into combat; a resolved hit interrupts activations **and stops the target's meditation (m-8)**; the **`Combat`** request (`M1`, and `Block {Active}` since phase 2; own rate limit); the combat gates on `Technique` start and `Meditate`; owner syncs `Profile`, `Aura`, `Techniques`, `TechniqueRejected`, **`CombatRejected {Op, Reason}`**, `Pressure`; Studio-only `NenStudioDebug` (now also `CombatState`, `MeleeService`, `MovementService`, `GuardService`) |
 
 **Dependencies (acyclic):**
 - `TechniqueService` → NenProfiles, AuraService, EntityUtil (alive check, 2026-10-23).
 - `RenPressure` → TechniqueService, NenProfiles, EntityUtil, Net, SafeLoop.
 - `CombatService` → EntityUtil only (modifiers are injected).
 - `CombatState` → EntityUtil. `MovementService` → EntityUtil.
-- `MeleeService` → CombatState, CombatService, MovementService, EntityUtil. It does **not** require MeditationService (the `Meditating` gate is in `NenServer`) or TechniqueService.
-- `NenEntities` → also CombatState, MovementService.
+- `MeleeService` → CombatState, CombatService, MovementService, **GuardService**, EntityUtil. It does **not** require MeditationService (the `Meditating` gate is in `NenServer`) or TechniqueService. Guard damage reads modifiers through `CombatService.GetModifiers`.
+- `GuardService` → EntityUtil, SafeLoop (and Config). It requires no combat module.
+- `NenEntities` → also CombatState, MovementService, GuardService.
+- `TestArena` → NenEntities, MeleeService, CombatState, AuraService, EntityUtil, SafeLoop. Nothing requires it except `NenServer`.
 - `SafeLoop` → Config only. `AuraService`, `AwakeningService` and `NenServer` also require it.
 - `TechniqueService` never requires a combat module.
 
@@ -83,10 +87,11 @@ Long-term technical and design reference. Unlike `PROJECT_STATUS.md` (what exist
 | `TechniqueWheel` | Radial selector over the same view; Hold/Toggle modes; mouse, stick, d-pad and touch |
 | `Menu` + `MenuTabs/*` | Tab shell; a tab is a module in `MenuTabs` (`Id, Title, Order, Build`). Tabs: `Nen` (mastery % and stars, key binding), `Stats` (placeholder) |
 | `PressureFx` | Renders only the server-authorised Ren pressure intensity |
-| **`CombatInput`** (2026-10-23) | Sends `Combat {Op = "M1"}` on left click, gamepad R2 or the touch Attack button; silent while the wheel or menu is open, a key is being captured, meditating or dead, and for processed input. Calls an optional `OnM1` after sending (the predicted animation) |
+| **`CombatInput`** (2026-10-23) | Sends `Combat {Op = "M1"}` on left click, gamepad R2 or the touch Attack button; (phase 2) `Combat {Op = "Block", Active}` on F / L2 / a touch Block hold button: true on press, false on release, window focus loss, death, character removal and as soon as it may no longer act (menu, wheel, key capture, meditation). Silent while the wheel or menu is open, a key is being captured, meditating or dead, and for processed input. Calls an optional `OnM1` after sending (the predicted animation) |
+| **`GuardBar`** (2026-10-24) | One thin `BillboardGui` bar beside every combat character, driven by the public `NenGuard` attribute: shown only below full, fades out `BarHoldAfterFullSeconds` after it is full again, colour white → amber → red, red pulses on a guard break. Parented to the character; one per character |
 | **`CombatAnimations`** (2026-10-24) | Animation slots: builds each slot's placeholder `KeyframeSequence` from `Config.Combat.Animations` and registers it; swaps in a real `AnimationId` once it preloads; one placeholder variant per rig scale (`GetRigScale`); durations from `Config.Combat` (`GetAttackDuration`, `GetStunDuration`); `IsCombatId` |
-| **`CombatAnimator`** (2026-10-24) | One controller per `NenCombatant` character: cached tracks, plays the attack / stun slot on each replicated state entry, stretches it to the Config duration, suppresses replicated copies of combat tracks, M1 prediction (`PredictM1`, `CancelPrediction`), `HitStop`. §4.14 |
-| **`CombatFx`** (2026-10-23, extended 2026-10-24) | On a HitStun entry: the `Highlight` flash, a pooled spark burst and the impact sound slot, hit-stop on the attacker's animation, a camera nudge for the local attacker or target (`Config.Ui.Combat`) |
+| **`CombatAnimator`** (2026-10-24) | One controller per `NenCombatant` character: cached tracks, plays the attack / stun / block slot on each replicated state entry (`BlockHold` loop, `BlockHit`, `GuardBroken`; the `BlockStance` legs only while standing still), stretches it to the Config duration, suppresses replicated copies of combat tracks, M1 prediction (`PredictM1`, `CancelPrediction`), `HitStop`. §4.14 |
+| **`CombatFx`** (2026-10-23, extended 2026-10-24) | On a HitStun entry: the `Highlight` flash, a pooled spark burst and the impact sound slot, hit-stop on the attacker's animation, a camera nudge for the local attacker or target (`Config.Ui.Combat`). On a BlockStun entry: a small pale-blue spark at the guard; on a GuardBroken entry: a red flash, a camera-facing red burst, shards, ring, sound and shake |
 | `MeditationUi`, `Views/*` | Unchanged except one end message (`Hit`) |
 
 ---
@@ -131,13 +136,14 @@ Unchanged (see `AwakeningStates.CheckInvariants`). The development availability 
 `{ DamageTakenMultiplier, AuraDamageTakenMultiplier, PhysicalDamageMultiplier, AuraRegenMultiplier }`. All neutral at 1.
 
 ### 3.6 Hit
-- Input: `{ Attacker, Target, Damage, AttackId, Kind?, Move?, Outcome? }`. `Kind = "Aura"` marks an aura attack; anything else is physical. `Damage` is the raw value for the reported `Outcome` (default `"Hit"`; phase 1 accepts only `"Hit"`, later phases add `"Blocked"` and `"GuardBreak"`). `Move` names the move (`"M1_3"`).
-- Rejected: not a table, bad participants (same instance **or same character**, e.g. a Player and its own model), bad damage, missing `AttackId`, unknown `Outcome`, not alive, no root, beyond `MaxHitDistance`, duplicate `AttackId` within `DuplicateHitWindowSeconds`.
-- Output (`HitResolved`): `{ Id, Attacker, Target, RawDamage, Damage (after modifiers), Kind, Move, Outcome, LifeState ("Alive" | "Dead"), TargetAlive }`.
+- Input: `{ Attacker, Target, Damage, AttackId, Kind?, DamageType?, Move?, Outcome? }`. `Kind = "Aura"` marks an aura attack; anything else is physical. `DamageType` (phase 2) is `"Blunt"` (default), `"Sharp"` or `"Ballistic"` (the last two reserved, nothing deals them). `Damage` is the raw value for the reported `Outcome` (default `"Hit"`; `"Blocked"` since phase 2, where `Damage` is the chip; `"GuardBreak"` arrives with M2). `Move` names the move (`"M1_3"`).
+- Rejected: not a table, bad participants (same instance **or same character**, e.g. a Player and its own model), bad damage, missing `AttackId`, unknown `Outcome`, unknown `DamageType`, not alive, no root, beyond `MaxHitDistance`, duplicate `AttackId` within `DuplicateHitWindowSeconds`.
+- Output (`HitResolved`): `{ Id, Attacker, Target, RawDamage, Damage (after modifiers), Kind, DamageType, Move, Outcome, LifeState ("Alive" | "Dead"), TargetAlive }`.
 
 ### 3.7 Combat state record (`CombatState`, server only, never saved)
-`{ State, Move, Phase, Since, EndsAt, Generation, Buffered, Chain = { Index, ExpiresAt, CooldownUntil } }`.
-- Public character attributes (names in `Config.Combat.Replication`): `CombatState`, `CombatMove`, `CombatPhase` (Startup / Active / Recovery while attacking), `CombatStateSince` (server time of the last state entry, so re-entering HitStun is visible). Tag `NenCombatant` on every combat character.
+`{ State, Move, Phase, Since, EndsAt, Generation, Buffered, BlockHeld, Chain = { Index, ExpiresAt, CooldownUntil, M2CooldownUntil, WeaveWindowUntil, WeaveCooldownUntil } }`. States since phase 4: Idle, Attacking, Blocking, BlockStun, HitStun, KnockedBack, GuardBroken, Weaving, WeaveRecovery, WeaveCounter, Staggered, Dead.
+- Public character attributes (names in `Config.Combat.Replication`): `CombatState`, `CombatMove`, `CombatPhase` (Startup / Active / Recovery while attacking), `CombatStateSince` (server time of the last state entry, so re-entering HitStun is visible), **`NenGuard`** (guard fraction 0–1 rounded **down** to 0.05, so it reads 1 only when the guard is really full). Tag `NenCombatant` on every combat character.
+- Guard record (`GuardService`, never saved): `{ Value, Mode ("Open" | "Guarding" | "Broken"), RegenFrom, LastTick, Published }`.
 
 ---
 
@@ -186,7 +192,7 @@ Unchanged. Zetsu does **not** make anyone invisible or undetectable; concealment
    - depletion → per `EndsOnDepletion`;
    - leaving NEN_AWAKENED → all end;
    - validated hit → cancels activations with `CancelActivationOnHit` (Zetsu only, for now);
-  - combat (decision m-14): a technique cannot be **started** while Attacking (`Busy`) or in HitStun (`Stunned`). Ending one is always allowed, and an activation already running keeps running. The gate lives in `NenServer`'s `Technique` handler, so `TechniqueService` stays unaware of combat.
+  - combat (decision m-14): a technique cannot be **started** while Attacking (`Busy`), in HitStun (`Stunned`), Blocking or BlockStun (`Blocking`, phase 2) or GuardBroken (`GuardBroken`). Ending one is always allowed, and an activation already running keeps running. The gate lives in `NenServer`'s `Technique` handler, so `TechniqueService` stays unaware of combat.
 9. **Cooldown** applies only after an *Active* technique ends. A cancelled activation has no cooldown and costs nothing, so it gains nothing.
 10. **Activation-delay floor:** `ActivationDelayMin > 0` for every technique. Mastery can never make activation instant without an explicit design decision.
 11. **Prepared for Ren ↔ Ken (not implemented):** Ken will be listed as exclusive with Ren, so they cannot stack. If a gap-free defensive switch is wanted, add a `HandoffFrom = {"Ren"}` field. Ren would then stay Active until Ken completes and both changes happen in the same server step. This is about 15 lines in `Activate` and `completeActivation`, deferred until Ken exists to test it.
@@ -272,14 +278,14 @@ All 16 recommendations of `COMBAT_DESIGN.md` §m were approved as listed. Each r
 | # | Decision | Why |
 |---|---|---|
 | m-1 | Forced awakening uses **RAW** damage and **unblocked hits only** (`Outcome = "Hit"`) | The threshold belongs to the move, not to Ren mastery; a blocked hit does not tear nodes open. **Built in phase 1** |
-| m-2 | M2 guard damage fraction **1** (instant break), a Config value to tune later | Matches "M2 breaks guard" literally and is easy to read; 0.6 is the fallback if blocking feels weak. *Phase 3* |
-| m-3 | M2 may replace the next M1 in a chain | Genre standard; the M2 cooldown limits it. *Phase 3* |
-| m-4 | No weave out of GuardBroken | Guard break is the punishment. *Phase 4* |
-| m-5 | No weave latency grace for now (Config key at 0) | Measure first in phase 4; enable a capped grace only if needed. *Phase 4* |
+| m-2 | M2 guard damage fraction **1** (instant break), a Config value to tune later | Matches "M2 breaks guard" literally and is easy to read; 0.6 is the fallback if blocking feels weak. **Built in phase 3** (§4.16) |
+| m-3 | M2 may replace the next M1 in a chain | Genre standard; the M2 cooldown limits it. **Built in phase 3** (§4.16) |
+| m-4 | No weave out of GuardBroken | Guard break is the punishment. **Built in phase 4** (§4.17) |
+| m-5 | No weave latency grace for now (Config key at 0) | Measure first in phase 4; enable a capped grace only if needed. **Measured in phase 4, no grace built** (§4.17) |
 | m-6 | Guard bar visible to everyone | Reading the opponent's guard is a core decision (when to M2). *Phase 2* |
-| m-7 | M2 on **C** always, and on **right click only while the mouse is locked** | Unlocked right click keeps rotating the Classic camera; no input delay. *Phase 3* |
+| m-7 | M2 on **C** always, and on **right click only while the mouse is locked** | Unlocked right click keeps rotating the Classic camera; no input delay. **Built in phase 3** (§4.16) |
 | m-8 | **Any landed hit stops a meditation session** (Emergency Ten included) | Meditation is not a safe action mid-fight. Known risk: griefing a forced-awakened player; safe zones or protection later. **Built in phase 1** |
-| m-9 | KnockedBack targets cannot be hit | No juggles or air combos in scope. *Phase 3, with the KnockedBack state* |
+| m-9 | KnockedBack targets cannot be hit | No juggles or air combos in scope. **Built in phase 3 with the KnockedBack state** (§4.16) |
 | m-10 | No extra Zetsu rule | Its existing costs (1.25 / 1.6 damage taken, activation cancelled by hits, reopen delay) are enough until tests say otherwise |
 | m-11 | Default keys: M1 click / R2, M2 C / R1, Block F / L2, Weave Q / B | Free of every existing and reserved key; E stays free for ProximityPrompts. **All four reserved in phase 1; M1 wired** |
 | m-12 | Protected targets reject hits; attacking ends your own protection | Fixes audit B2. **Applied when spawn protection exists** (today `SpawnLocation.Duration = 0`, so nothing to protect) |
@@ -296,7 +302,7 @@ All 16 recommendations of `COMBAT_DESIGN.md` §m were approved as listed. Each r
 - **Phase timing:** all three phase timers of an attack are scheduled from its start, so overshoot never accumulates (measured: each phase ends 0.013–0.017 s after its Config time, one server frame).
 - **Hit detection (server only, client sends intent only):** each live attack is sampled on every Heartbeat during Active (not at the instant the window opens, so two attacks whose windows open on the same step both land: a trade). Candidates are all tracked combat entities whose **character** differs from the attacker's; horizontal distance ≤ `Range + RangeToleranceStuds`, vertical difference ≤ `VerticalReachStuds`, within `ArcDegrees / 2` of the attacker's flattened facing; closest first; at most `MaxTargets`; one hit per target per swing (per-attack set + the `AttackId` duplicate check). The server makes the `AttackId`.
 - **On a landed hit:** `CombatService.ReportHit` (`Kind = "Melee"`, `Move`, `Outcome = "Hit"`), then the target enters `HitStun` for the step's `HitStun`. The finisher also pushes the target with a server-created `LinearVelocity` (`Speed`, `Lift`, `Duration`); a player's own client simulates it.
-- **Phase 1 deviation:** the finisher puts the target in **HitStun** (0.70 s) plus the push, not in a separate `KnockedBack` state (the phase 1 state list has none). Until phase 3, a pushed target can still be hit by a second attacker (m-9 waits for `KnockedBack`).
+- **Phase 1 deviation:** the finisher puts the target in **HitStun** (0.70 s) plus the push, not in a separate `KnockedBack` state (the phase 1 state list has none). A target pushed by the finisher can therefore still be hit by a second attacker (m-9 applies to M2 only). Phase 3 kept this on purpose (§4.16).
 - **Movement:** while Attacking walk × the step's `MoveSpeed` (0.4, finisher 0.3), jump × `AttackJumpMultiplier` (1); in HitStun walk and jump × 0; Idle and Dead clear the multiplier. Death and respawn reset all multipliers.
 - **Gates:** `Combat` requests are rejected while meditating (`Meditating`, checked in `NenServer`); `Meditate` needs combat Idle (`Busy` / `Stunned`, sent as `CombatRejected {Op = "Meditate"}`); technique start per m-14.
 - **Remote:** `Combat { Op }` with `Op = "M1"` only in phase 1. Anything else (non-table payload, unknown or non-string `Op`) is dropped silently; extra fields are ignored. Own bucket `Config.Net.Limits.Combat` (15/s, burst 10), so Combat spam cannot starve `Technique`.
@@ -327,11 +333,143 @@ All 16 recommendations of `COMBAT_DESIGN.md` §m were approved as listed. Each r
   - The hit flash is kept.
   - The attacker is not replicated, so presentation takes the nearest attacking combatant.
 - **Cleanup and cost:** one controller per character, created on the tag and destroyed on tag removal, `Destroying` or leaving the workspace. Tracks are loaded once per slot and reused. Characters farther than `CullDistance` from the camera start no animation. There is no per-frame work outside the Animator; the camera nudge binds to RenderStep only while it runs.
-- **Not done (later phases or optional):** death animation (needs `BreakJointsOnDeath = false`), and block / M2 / weave / guard-break / knockback slots.
+- **M2 and KnockedBack presentation (2026-10-25, presentation only, not yet approved by the owner):**
+  - `CombatAnimations` treats `M2` as a move (`Config.Combat.M2` has the same Startup / Active / Recovery / HitStun fields), so the `M2` slot lasts 0.90 s and any slot played for it is stretched like an M1 one. `CombatAnimator` plays `Animations.KnockedBackSlot` for `KnockedBack` (0.70 s, the push is the server's physics); an M2 hit on a broken guard plays the existing heavy reaction (`HeavyStunMoves.M2`) and a guard-break M2 the existing `GuardBroken`.
+  - **Design choice:** the M2 is a right **haymaker** (a wide overhand-style straight), because the coil-and-sweep arc reads from far away and is clearly heavier than the cross: a deep wide windup that points the arm straight back, a tension rise, then a lunge. It stays a punch.
+  - **Impact:** `Config.Ui.Combat.M2Impact` reuses the pooled hit effect with a third tier (`Light`, `Heavy`, `M2`); sizes are capped in code from `M2Impact.Caps`, so a tuning mistake cannot make it an explosion. Hit-stop, camera shake and FOV punch for M2 have their own values. The windup cue is one small emitter per attacker on the striking hand, enabled only during Startup and switched off at once if the attacker leaves `Attacking`.
+  - **Fix found while testing:** `EmissionDirection = Back` fires against the part's `LookVector`. The needles therefore flew toward the attacker since the first hit effects; they now use `Front` (the blocked-hit sparks `Back`, toward the attacker as intended). Measured with a controlled emission, documented in `ANIMATION_GUIDE.md` §6.
+  - **M2 client prediction** was added the same day (below).
+- **Weave, counters and M2 prediction presentation (2026-10-25, presentation only, not yet approved by the owner; the only server change of that task is the weave cooldown value in §4.17):**
+  - **Slots:** `Weave` (0.20 s, a slip to the character's right: hips shifted 0.55 studs with the feet planted, torso tilted the other way, head counter-tilted, guard up), `WeaveMiss` (0.35 s, over-balanced stumble with the guard collapsed) and `Staggered` (0.45 s, the weaved attacker's overextended arm, twisted body and stumble). `CombatAnimator` plays them from the replicated states `Weaving`, `WeaveRecovery` and `Staggered`; the slip is left to finish when the hit cuts the window short (`WeaveCounter`). The pose generator gained a sideways hip shift (`shift`) so the leg IK keeps planted feet.
+  - **Counters reuse the M1 / M2 slots** (owner: no counter variants). The server shortens only the Startup, so the controller plays the Startup part of the track faster and the rest at normal speed, switching on the first animation step after the real Startup. **Why not a plain stretch:** the impact would land 40 ms (M1) after the server starts detecting hits. Measured: the track is at 0.13 s (M1) and 0.36 s (M2) when the Active phase reaches the client; durations 340 / 725 ms within 10 ms. Two state entries in one network tick (weave success plus an immediate counter) fire the `Since` signal twice with the same final values, so controllers and `CombatFx` ignore an already handled `Since`, and `Weaving` -> `Attacking` counts as a counter.
+  - **Weave direction and hold (2026-10-25, owner's drawing; presentation only):** the weave slips to the character's right or left (random-looking but deterministic: parity of the state entry time in ms, so all clients agree, no replication), ends on the evaded pose and is held by a looping `WeaveHold` slot until the state ends; counters blend in from the held pose; `WeaveMiss` starts on the evaded pose. **Why:** the first out-and-back slip read as a goofy dance. **Open choices:** the side is not tied to the attacker's position or the movement keys (would need client-side attacker lookup or input), and Staggered does not depend on the side. Gameplay timings unchanged.
+  - **Weave effects** (`Config.Ui.Combat.Weave`, successful weave only): speed lines and two afterimage ribbons on the defender, a whiff streak on the attacker's striking limb, a swish, and a subtle camera shift for the local defender (it shares the camera shake's render steps so the undo order cannot break). A failed weave shows only `WeaveMiss`.
+  - **M2 prediction (own character):** the same rules as M1, from a mirrored Idle state. It additionally mirrors the **M2 cooldown** (started when an M2 ends in Idle, Blocking or the next attack; an interrupted M2 sets none, like the server) and the **single buffer slot** (taken by a press in the last `InputBufferSeconds` of an attack, emptied by every state entry; it is empty by construction when the state is Idle, the check guards a stale mirror). A `CombatRejected` cancels a prediction only when it is of the same op and the prediction belongs to the latest press of that op (this also fixes M1: a rejected spam press used to cancel a valid earlier prediction). A cancelled prediction also stops its swing trail and windup cue. The weave is not predicted (a 0.2 s window owned by the server).
+- **Not done (later phases or optional):** death animation (needs `BreakJointsOnDeath = false`), a mirrored `Staggered` for left-sided strikers, and counter prediction (a counter is only animated once `Attacking` replicates).
+- **Live servers (found 2026-10-25):** `RegisterKeyframeSequence` ids are documented as Studio-only, so the placeholders do not play in the published game. Registration is protected (a failed slot is empty, an uploaded `AnimationId` still plays) and the client starts every presentation module through a protected `present`, so presentation can never stop input or menus (architecture rule: no UI coupled to gameplay). Live animations need uploaded ids or a live-safe fallback. **Decided and built 2026-10-25:** uploaded ids, one asset per rig scale bucket (§8 change log, `ANIMATION_GUIDE.md` §6b); the Studio placeholders stay as the fallback and for previews.
 - **Locked-in method [Approval, owner, 2026-10-24]:** the owner approved the current animations and effects as the baseline.
   - `ANIMATION_GUIDE.md` is the procedure every session follows before touching a combat animation: the method, workflow, feel rules, past mistakes and checks.
   - The Config `Poses` table is generated by `tools/animation/genposes.py` (byte-identical today), so the generator is the source of truth for planted-foot poses.
   - Animations never change gameplay timings (also in `CLAUDE.md`).
+
+### 4.15 Combat phase 2: blocking and the guard bar (built 2026-10-24)
+
+#### Owner's block design [Approval, owner, 2026-10-24]
+| # | Rule | Why (owner) |
+|---|---|---|
+| 1 | **Hold to block**: F, gamepad L2, a touch Block button held down. Walking is allowed but slow (`Block.WalkMultiplier` 0.5, `JumpMultiplier` 0.5) | Blocking is a stance you hold and reposition in, not a parry |
+| 2 | The guard covers the **front only** (`Block.ArcDegrees` 180, measured from the defender's facing). A hit from behind or outside the arc is a normal hit (HitStun) and drains nothing. The block input is remembered through a stun; the guard rises again when it ends if still held | Positioning matters: you can be flanked |
+| 3 | Visual: a **boxing guard** (both fists in front of the head, elbows tucked, slight crouch and lean) | Readable silhouette |
+| 4 | Blocked M1s drain a **guard bar** (short `BlockStun`, no HitStun). At 0 the defender is **GuardBroken** (no knockback, no actions for `GuardBrokenSeconds`), then the guard refills partly. Regeneration while holding block is zero; after releasing, a short delay, then slower than normal | **Punish passive blockers and reward aggression** |
+| 5 | **Guard bar display** (supersedes `COMBAT_DESIGN.md` §e "visible while blocking"): a thin bar beside the character, seen by **everyone** (m-6), shown **only while the guard is below 100%**, fading out shortly after it is full again; **never shown at 100%, even while blocking**. Colour shifts to red as it empties, with a clear flash on a break. One bar per character, created and destroyed with it, driven by the quantized public attribute `NenGuard` | A full guard tells nothing; showing only a damaged guard keeps the screen clean and makes "this guard is about to break" stand out |
+| 6 | Chip damage is a Config fraction, default 0. Blocked hits are still reported to `CombatService.ReportHit` with `Outcome = "Blocked"`, so contact interrupts Zetsu activation and meditation; a blocked hit never force-awakens (the `Outcome = "Hit"` rule already covers it) | One place where other systems learn of contact |
+| 7 | Guard damage = move `GuardDamage` × attacker `PhysicalDamageMultiplier` × defender `DamageTakenMultiplier`, through the modifier interface only | No hardcoded technique checks (rule 5) |
+| 8 | In this phase only the guard bar emptying causes GuardBroken; M2 guard break is phase 3, weave phase 4 | Phase scope |
+
+#### Values chosen (provisional, `Config.Combat.Block`)
+- `GuardMax` 100; M1 `GuardDamage` 15 (steps 1–4) and 20 (finisher), as designed. A blocked full string removes 80, so a passive blocker breaks on the **2nd hit of the 2nd string** (measured: blocked hit 7, 3.6 s after the first swing).
+- `BlockStunSeconds` 0.2 (walk ×0.25, no jump), `GuardBrokenSeconds` 1.0 (rooted), `RefillFractionAfterBreak` 0.5.
+- **Regeneration (recommendation):** `RegenWhileBlockingPerSecond` **0** (holding block never refills, so a blocker under pressure always loses eventually and has to act: attack, reposition, or later weave); after releasing, `RegenDelaySeconds` **1.0**, then `RegenPerSecond` **12.5** (8 s from empty, 4 s from the post-break 50%). That is half of the design's original 25/s, so a player cannot block, step back for a moment and be full again; dropping the guard costs real time in which they are hittable. If playtests make blocking feel useless, raise `RegenPerSecond` first (to 20–25), then consider a small while-blocking rate.
+- The delay restarts on every drain and when the guard stops being held or broken. Regeneration is integrated on the server clock on every read and on a 0.1 s tick, so the rate does not depend on the tick.
+
+#### Rules as built
+- **States** (`CombatState.RULES`): `Blocking` and `BlockStun` reject M1, technique start and meditation with reason `Blocking`; `GuardBroken` rejects everything with `GuardBroken`. A block press during Attacking or a stun is remembered (`Remembered`) and the guard rises when that state ends; a release always clears the flag. Entering Idle while the flag is set enters Blocking instead, so every timed state returns to the guard on its own.
+- **Technique start while blocking (decision for this phase, smallest rule):** blocked in Blocking and BlockStun like Attacking (`Blocking`), and in GuardBroken (`GuardBroken`); ending a technique is always allowed. Why: the same rule as m-14; a technique cannot be used to cancel a guard or a guard break.
+- **Defence resolution** (`MeleeService.resolveDefence`): defender in Blocking or BlockStun, attacker inside the frontal arc, and `canBlockDamageType` → `Blocked`; anything else → `Hit`.
+- **Blocked hits never push**, the finisher included. A **hit on a GuardBroken target** is a normal HitStun **without knockback** (design §b), and ends GuardBroken early: the partial refill happens whenever GuardBroken ends, for any reason except death.
+- **Stuck-key safety:** the server only uses the held flag to *raise* a guard. A lost release can keep it set at most until death, respawn or removal (all clear it), and a held guard with no regeneration breaks under pressure anyway.
+- **Remote:** `Combat {Op = "Block", Active = boolean}` in the existing Combat bucket (15/s, burst 10). A non-boolean `Active` is dropped silently; extra fields are ignored; a release is accepted even while meditating; a press while meditating is rejected `Meditating`, while dead `NotAlive`. Rejected block presses show no notice on the client.
+- **Animations** (presentation only, `ANIMATION_SLOTS.md`): `BlockHold` (upper body, Action, looping), `BlockStance` (hips and legs, Idle priority, only while standing still), `BlockHit` (stretched to `BlockStunSeconds`), `GuardBroken` (stretched to `GuardBrokenSeconds`). Guard arms are solved by `tools/animation/armik.py`.
+
+#### Future rule: weapons and Nen-reinforced guarding [Approval, owner, 2026-10-24; planned, not built]
+- When weapons exist, **arms alone cannot block sharp weapons or bullets**. To guard against them the defender must **reinforce the guard with Nen while blocking**.
+- Success depends on **Nen proficiency and the mastery of the technique used**: with **Ten**, some mastery is needed before a guard stops a sharp weapon without being cut; **below that threshold every hit taken while blocking still damages, but less than an unguarded hit**. **Ken needs less mastery than Ten** to start guarding against them.
+- **The one extension point built now:** every hit carries an optional `DamageType` (`Config.Combat.DamageTypes`: `Blunt` default, `Sharp` and `Ballistic` reserved names; `CombatService` validates and forwards it), and block resolution goes through one function, `MeleeService.canBlockDamageType(defender, damageType)`, which today returns true for `Blunt` only. Its comment names the future owner: technique mastery thresholds read through the modifier interface. No weapons, thresholds or new modifiers exist yet.
+
+#### Deviations from `COMBAT_DESIGN.md`
+- §e guard bar visibility: replaced by owner rule 5 above (never at 100%, even while blocking).
+- §b regeneration values: 0/s while blocking and 12.5/s after (design: 10/s and 25/s), per owner rule 4.
+- Blocked finishers do not push (the design did not say); GuardBroken ends early on a punish hit and still refills (the design did not say).
+- New Config values not in §b: `JumpMultiplier`, `BlockStunWalkMultiplier`, `BlockStunJumpMultiplier`, `GuardBrokenWalkMultiplier`, `GuardBrokenJumpMultiplier`, `RegenTickSeconds`, `AttributeStep`, and `DefaultDamageType` / `DamageTypes`. `AuraChipDamageFraction` was not added (no aura attacks exist).
+
+### 4.16 Combat phase 3: M2, guard break and KnockedBack (built 2026-10-25)
+
+#### Owner's M2 rules [Approval, owner, 2026-10-25] and the approved decisions they use (m-2, m-3, m-7, m-9, §4.13)
+| # | Rule | Why |
+|---|---|---|
+| 1 | M2 is a heavy attack with a long, readable Startup (0.35 s), Active 0.10, Recovery 0.45, more damage than an M1 (10 raw) unless it breaks guard. All values are provisional, in `Config.Combat.M2` | The windup is the counterplay: the opponent can see it, hit first or move |
+| 2 | M2 on a **blocking** defender inside the guard arc is a **guard break**: GuardBroken, **no knockback**, reduced damage (`GuardBreakDamage` 4). The hit is reported with `Outcome = "GuardBreak"` through the normal `ReportHit` path | The attacker follows up with an M1 string; the existing rule that a hit on a GuardBroken target never knocks back stays |
+| 3 | M2 on a defender who is **not guarding** (or hit outside the arc) is a normal hit that **knocks back**: new `KnockedBack` state, pushed by the same server `LinearVelocity` method as the finisher | An unblocked Ren M2 (raw 10) reaches the forced-awakening threshold; a blocked or guard-break M2 never does (`Outcome` is not `Hit`) |
+| 4 | The M1 finisher keeps its HitStun plus push (see "Not changed on purpose") | Converting it was optional and not free |
+| 5 | Any hit interrupts an M2 in Startup or Active; the attacker never deals the hit, like an M1 | One rule for all attacks (the attack leaves the live list when the state token changes). Two attacks that meet on the same server step still trade |
+| 6 | M2 cooldown (`CooldownSeconds` 1.0) from the end of Recovery. M2 gates exactly like M1, and is remembered (buffered) only as an M1 is | Stops M2 spam without a new gate system |
+
+#### Values (provisional, `Config.Combat.M2`)
+`Startup` 0.35, `Active` 0.10, `Recovery` 0.45, `Damage` 10, `GuardBreakDamage` 4, `GuardDamageFraction` 1, `HitStun` 0.70 (KnockedBack length), `Knockback` `{Speed 55, Lift 15, Duration 0.30}`, `Range` 7, `ArcDegrees` 90, `MaxTargets` 2, `MoveSpeed` 0.2, `CooldownSeconds` 1.0, `KnockedBackWalkMultiplier` / `KnockedBackJumpMultiplier` 0. Input: `Config.Input.Combat.M2` (C, gamepad R1, `LockedMouse` right click) and the touch Heavy button (`Config.Ui.Combat.Heavy*`).
+
+#### Rules as built
+- **Admission:** `MeleeService.RequestM2` is `RequestM1` with its own cooldown. From Idle it starts at once (`Cooldown` if the cooldown runs). While Attacking, a press within `InputBufferSeconds` of the end is buffered (one input only, shared with M1: `AlreadyBuffered`), earlier presses are `Busy`. A buffered M2 is refused (`Cooldown`) if the cooldown would still run when it would start, so M2 cannot be chained into M2. This is how **an M2 replaces the next M1 of a string** (m-3, no Config switch): the M2 starts exactly as the previous step ends.
+- **Chain:** an M2 ends the string (the next M1 is step 1). It is not blocked by `ChainCooldownSeconds`, which belongs to the M1 string.
+- **Cooldown:** starts when Recovery ends normally. An **interrupted M2 sets no cooldown** (the attacker was already punished by the hit). Respawn and `Reset` clear it.
+- **Guard break:** only against Blocking or BlockStun inside the frontal arc (`resolveDefence`, unchanged). Guard removed = `GuardMax` when `GuardDamageFraction >= 1` (an **instant break that ignores Ten/Ren modifiers**, as m-2 says), otherwise `GuardDamageFraction x GuardMax x attacker PhysicalDamageMultiplier x defender DamageTakenMultiplier`. If that empties the guard the hit is `Outcome "GuardBreak"` (damage `GuardBreakDamage`, GuardBroken, no push). Otherwise it is an ordinary `Blocked` hit (chip 0, BlockStun), so with 0.6 two M2s break a full guard. Damage still passes the modifiers (4 x Ren 1.25 x Ten 0.92 = 4.6).
+- **Unblocked hit:** `Outcome "Hit"`, `Damage` 10, defender enters **KnockedBack** for `HitStun`, pushed by `knockback()` (server-created `LinearVelocity`; a player's own client simulates it). A target already in GuardBroken gets a plain **HitStun** of the same length and no push (rule "a hit on GuardBroken never knocks back").
+- **KnockedBack (`CombatState.RULES`):** rejects M1, M2, technique start and meditation with reason `KnockedBack`; a block press is remembered (as in HitStun); walk and jump x0; returns to Idle (or Blocking if block is held). **Not hittable** (m-9): `findTargets` skips it, and a hit found on the same step after another hit already knocked the target back is absorbed. A hit does not interrupt it.
+- **Remote:** `Combat { Op = "M2" }` in the same bucket (15/s, burst 10). Same validation as M1 (non-table payload, unknown or non-string `Op` dropped; extra fields ignored). Rejections go back as `CombatRejected {Op = "M2", Reason}`. Meditating is checked in `NenServer` (`Meditating`), the rest in `MeleeService` / `CombatState`.
+- **Client:** `CombatInput` sends `Op = "M2"` for C, gamepad R1, the touch Heavy button (above Attack) and right click **only while `MouseBehavior == LockCenter`**; silent under the same `CanAct` as M1. Rejected M2 presses show nothing. There is **no prediction, animation or VFX for M2 or KnockedBack yet**: `CombatAnimations.GetAttackDuration("M2")` and `GetStunDuration` return nil and `Controller:play` ignores a nil duration (checked), so the client does nothing visible. Animations are the next task.
+
+#### Not changed on purpose
+- **The M1 finisher still uses HitStun plus push, not KnockedBack.** Owner rule 4 allowed the change only if nothing else had to change. It would (a) take away the finisher's heavy-stun animation and hit VFX, which the client plays only in the `HitStun` state (animation scope), (b) make the dummy suite's "back in range after the push" step wait for the new state. Known limit C1 stays: a second attacker can hit a target pushed by the finisher. Converting is a small follow-up together with the M2/KnockedBack animations.
+- No saved-data change, no change to M1 timings, damage or ranges, no weave, no stats, no VFX.
+
+#### Deviations from `COMBAT_DESIGN.md`
+- The design's `CanEndCombo` Config flag was not added (M2 uses M1's admission; nothing needs to turn it off).
+- `HitStun` in `Config.Combat.M2` is the KnockedBack length (as in the design); no separate `KnockedBackSeconds`.
+- An interrupted M2 sets no cooldown, and M2 ignores the M1 chain cooldown (the design did not say).
+- A partial `GuardDamageFraction` (below 1) applies the guard modifiers; the design did not say.
+
+### 4.17 Combat phase 4: weave and counters (built 2026-10-25)
+
+#### Owner's weave design [Approval, owner, 2026-10-25] and the approved decisions it uses (m-4, m-5)
+| # | Rule | Why |
+|---|---|---|
+| 1 | While being hit you cannot act, with one exception: the **weave**. Pressed slightly **before** a hit lands, it avoids the hit entirely and opens a counter (M1 or M2) | A skill answer to pressure that rewards reading the opponent's rhythm |
+| 2 | The weave is a short **server-owned window** opened by the press (`Config.Combat.Weave`, provisional) | The client sends intent only; the server times everything |
+| 3 | Allowed from **Idle, Blocking, BlockStun and HitStun** (the one action HitStun allows, so a weave fits between two hits of a string). Not from Attacking, GuardBroken (**m-4**), KnockedBack, Staggered, WeaveRecovery, Weaving, Dead or while meditating. On cooldown: `Cooldown` | Guard break stays a punishment; no actions while committed or launched |
+| 4 | A weaved melee hit (M1 or M2) is negated completely; `ReportHit` is never called (no `HitResolved`: no Zetsu interruption, no meditation stop, no forced awakening). The defender enters WeaveCounter. One window negates every melee hit inside it. The attacker's remaining Active window is cancelled and it is **Staggered** (no actions, weave included; chain reset) | The counter is guaranteed if the defender reacts |
+| 5 | In WeaveCounter: M1 and M2 with `Startup x CounterStartupMultiplier` (a counter M1 starts a new chain at step 1; a counter M2 follows the normal M2 cooldown), block allowed, weave not; any other action gated as in Idle. The window ends in Idle (Blocking if block is held) | Faster punish without a new move set |
+| 6 | A window with no hit is a miss: **WeaveRecovery** (no block, attack or weave; hittable). Weaving out of Blocking drops the guard for the window; the held block flag is remembered and the guard rises again afterwards | Spamming weave inside a combo gets you hit harder |
+| 7 | Server clock and generation tokens for every timer; the client sends intent only. **No latency grace (m-5):** `LatencyGraceMaxSeconds = 0` and no grace logic is built | Measure first; see "Latency" below |
+
+#### Values (provisional, `Config.Combat.Weave`)
+`WindowSeconds` 0.20, `MissRecoverySeconds` 0.35, `CooldownSeconds` **4.0** (from the press, hit or miss; **owner decision 2026-10-25: the original 1.0 s was too short for PvP**, nothing else changed), `CounterWindowSeconds` 0.5, `CounterStartupMultiplier` 0.5 (counter M1 Startup 0.06, counter M2 0.175), `AttackerStaggerSeconds` 0.45, `LatencyGraceMaxSeconds` 0. Movement (`COMBAT_DESIGN.md` §a: normal while Weaving and in WeaveCounter, slowed in WeaveRecovery, none while Staggered): `RecoveryWalkMultiplier` / `RecoveryJumpMultiplier` 0.5, `StaggerWalkMultiplier` / `StaggerJumpMultiplier` 0. Input: `Config.Input.Combat.Weave` (Q = the key labelled "A" on AZERTY, gamepad B) and the touch Weave button (`Config.Ui.Combat.WeaveButton*`, above Block).
+
+#### Rules as built
+- **States** (`CombatState.RULES`, new `Weave` column on every row): `Weaving` rejects everything (`Weaving`); `WeaveRecovery` rejects everything (`WeaveRecovery`); `Staggered` rejects everything (`Staggered`); `WeaveCounter` allows M1, M2, block, technique start and meditation start (owner rule 5, "gated as in Idle") and rejects the weave (`WeaveCounter`). A block press in Weaving, WeaveRecovery or Staggered is remembered (`Remembered`), as in HitStun. `Weaving` is ended by its owner (`MeleeService`), like `Attacking`. The state gate is checked before the cooldown, so a press in WeaveRecovery answers `WeaveRecovery`, a press back in Idle answers `Cooldown`.
+- **The window** (`MeleeService.RequestWeave`): opens on the server's receipt of the request (`WeaveWindowUntil = now + WindowSeconds`, `WeaveCooldownUntil = now + CooldownSeconds`, kept in the chain bookkeeping so respawn resets both). A `task.delay` with the state token moves an unused window to WeaveRecovery; death, respawn, removal or a state change make it a no-op.
+- **Defence resolution order:** the weave check runs first in `landHit`, before the block and hit resolution. A hit on a defender who is `Weaving`, **or in WeaveCounter while the original window (from the press) has not ended**, is weaved. Why the second case: "one window negates every melee hit during that window", including a second attacker whose swing lands a few frames after the first. Once the defender acts (attacks or raises the guard) the window no longer protects it, so the weave gives no armour to the counter itself. A hit after the window, still in WeaveCounter, is a normal hit (tested).
+- **A weaved hit:** the defender's first one enters WeaveCounter; the attack is marked `Cancelled` (no further target of that swing is hit, including targets found on the same server step); the attacker enters `Staggered` with the weaved move as `CombatMove` only if it is still in that attack (a trade that already stunned it is not overwritten). Nothing reaches `CombatService`, so no damage, stun, guard damage, knockback or `HitResolved`.
+- **Same swing, two targets (M2 MaxTargets 2):** targets are resolved closest first. If the weaver is the nearest, the farther target is not hit; if the weaver is the farther one, the nearer target is hit first and then the swing is weaved. This follows from "the remaining Active window is cancelled".
+- **Counters:** `startAttack(entity, step, counter)` multiplies only the Startup; Active, Recovery, damage and range are unchanged. The counter M1 is step 1 because entering WeaveCounter resets the chain index (generic rule: every non-attack state resets it). **The phase 1 chain cooldown still applies after a weaved finisher:** it was set when the finisher started, so the staggered attacker's next M1 was accepted 0.63 s after its stagger ended (measured). Not changed (no M1 rule change in scope).
+- **A weaved M2 sets no M2 cooldown** (it is an interrupted M2, phase 3 rule), so the attacker can M2 again right after its stagger.
+- **From Blocking:** the guard mode becomes `Open` during the window (GuardService rules unchanged: the regeneration delay restarts when the guard stops being held); the held block flag stays, so WeaveRecovery or WeaveCounter end in Blocking. A block press during WeaveCounter raises the guard at once and ends the counter window.
+- **Remote:** `Combat {Op = "Weave"}` in the same Combat bucket (15/s, burst 10); non-table payloads and unknown or non-string `Op` are dropped silently, extra fields ignored, rejections answered with `CombatRejected {Op = "Weave", Reason}`; `Meditating` checked in `NenServer`.
+- **Client:** `CombatInput` sends `Op = "Weave"` for Q, gamepad B and the touch Weave button, silent under the same `CanAct` as the other actions (wheel, menu, key capture, meditation, death). **No client gate looks at the combat state**, so nothing had to change for the press to work while stunned: M1/M2/block presses made while stunned are sent and rejected by the server, the weave is accepted. Rejected weave presses show no notice (like M2 and block). The animations, effects and M2 prediction were added later the same day (§4.14).
+- **Test support (Studio only):** the `NenStudioDebug` hook gained `Debug.GetHitResolvedCount(target)` (a weak-keyed counter fed by `HitResolved`), so tests can prove that a weaved hit never reached `CombatService`. It exists only inside the existing `RunService:IsStudio()` block.
+
+#### Latency (decision m-5: measured, no grace built)
+Measured in a solo Studio playtest with `settings().Network.IncomingReplicationLag` set on the client (it delayed both directions): 0 → about 0.03 s down, 0.015 s up; 0.1 → 0.115 s down, 0.12–0.13 s up (RTT about 0.24 s); 0.2 → 0.23 s down, 0.22 s up (RTT about 0.45 s). A dummy threw M1_1 then M1_2 at the player; the client sent the weave a fixed delay after it **saw** M1_1 start. M1_2 lands on the server about 0.55 s after M1_1 starts, so the press must **arrive** 0.0–0.2 s before that (measured server margins for successes: 0.001–0.169 s).
+| Simulated lag | Successful send delays after seeing M1_1 start | Same, relative to seeing M1_2's windup start | Relative to the M1_2 impact as seen on screen |
+|---|---|---|---|
+| 0 | 0.35–0.50 s (0.30 missed by 1 ms, 0.55 too late) | about 0.11 s before to 0.09 s after | 0.25–0.05 s before |
+| 0.1 | 0.15–0.25 s (0.10 too early, 0.30 too late) | about 0.31–0.13 s before | 0.45–0.27 s before |
+| 0.2 | 0.00–0.10 s (0.15 too late; earlier than seeing M1_1 not tried) | 0.42–0.32 s before, or earlier | 0.55–0.45 s before, or earlier |
+**Reading:** between hits of a string the weave stays learnable at 0.1 lag (rhythm, 0.40 s per step) but cannot be a reaction to the swing; at 0.2 lag the press has to go out before the player even sees the first hit land. Weaving a string opener (M1 Startup 0.12) is never reactive at any ping. Recommendation in `PROJECT_STATUS.md` §6.
+
+#### Deviations from `COMBAT_DESIGN.md`
+- §a action table: WeaveCounter allows technique start and meditation start (the design had technique ✘); owner rule 5 ("any other action is gated as in Idle") replaces it.
+- The "same window" rule is bounded by the defender still being in Weaving or WeaveCounter (the design did not say what happens if the defender acts inside the remaining window).
+- New Config values not in the design: the four movement multipliers.
+- No `CounterStartupMultiplier` per move; one value for M1 and M2, as in the design.
 
 ---
 
@@ -353,8 +491,9 @@ All 16 recommendations of `COMBAT_DESIGN.md` §m were approved as listed. Each r
   - `Transition` opens nodes one at a time.
 - **Data:** schema v2 `NodeProgress`, plus a `Region` field on `Config.Nodes`. New leg nodes get new ids.
 
-### 5.2 Combat, stats, talents, knockouts (combat is roadmap step 3; phase 1 of 6 built)
-**Combat design:** `COMBAT_DESIGN.md` (2026-10-23), approved with decisions m-1..m-16 (§4.13). Phase 1 (M1 chain, HitStun, dummies) is built, and so are the M1 animations of phase 5 (§4.14, pulled forward). Phases 2–6 (block and guard bar, M2 and knockback state, weave, the rest of animations and combat UI, hardening) each need the owner's go-ahead.
+### 5.2 Combat, stats, talents, knockouts (combat is roadmap step 3; phases 1–4 of 6 built)
+**Combat design:** `COMBAT_DESIGN.md` (2026-10-23), approved with decisions m-1..m-16 (§4.13). Phase 1 (M1 chain, HitStun, dummies) is built, so are the M1 animations of phase 5 (§4.14, pulled forward) and phase 2 (block and guard bar, §4.15, 2026-10-24). Phase 3 (M2, guard break, KnockedBack, §4.16) and phase 4 (weave and counters, §4.17, 2026-10-25) are built. Phases 5–6 (the rest of animations and combat UI, hardening) each need the owner's go-ahead.
+- **Weapons (planned):** the Nen-reinforced guarding rule in §4.15 plugs into `MeleeService.canBlockDamageType` and the hit's `DamageType`.
 
 - **Hit pipeline:** validate → defensive reactions (block, weave, talents; decided by the caller before `ReportHit`) → outgoing scale (stats hook, returns 1) → modifiers (`GetModifiers`) → apply → life-state outcome (Alive / Dead today; knockout and execution plug in here) → `HitResolved`.
 - **Stats** feed `AuraService` (capacity, regen, output, control) and a future stamina service through one input each.
@@ -395,6 +534,10 @@ Bump `SchemaVersion` and add ordered migration steps inside `Normalize`. Adding 
 | Combat state machine (`CombatState`), movement owner (`MovementService`), M1 melee (`MeleeService`) | **Built** (combat phase 1) |
 | Stats → damage hook (`outgoingScale`), life-state step (`lifeState`) in `CombatService` | **Built** as neutral hooks (return 1 / Alive-Dead) |
 | Per-action rate limits (`Net.On(action, handler, limit)`) | **Built** |
+| Block and guard (`GuardService`, Blocking / BlockStun / GuardBroken, `MeleeService.SetBlock`, public `NenGuard`) | **Built** (combat phase 2) |
+| Hit `DamageType` + `MeleeService.canBlockDamageType` (weapon / Nen-reinforced guarding hook) | **Built** as a neutral hook (Blunt only) |
+| Weave (`MeleeService.RequestWeave`, Weaving / WeaveRecovery / WeaveCounter / Staggered, counter startup) | **Built** (combat phase 4) |
+| Weave latency grace (`LatencyGraceMaxSeconds`) | Config key only (0); no logic, by decision m-5 |
 | Optional per-technique behaviour modules (`OnActivate` / `OnDeactivate`) | Not needed yet; every current effect is expressed as data |
 | Per-viewer aura visibility replication | Planned (Gyo/In) |
 | Ren/Ken handoff | Planned (with Ken) |
@@ -406,6 +549,8 @@ Bump `SchemaVersion` and add ordered migration steps inside `Normalize`. Adding 
 - Awakening states, transitions and invariants.
 - The forced-awakening trigger rule (raw damage, unblocked hits only, since 2026-10-23).
 - The approved combat decisions m-1..m-16 (§4.13) and the combat phase order.
+- The owner's block design (§4.15: hold-to-block, frontal guard, guard bar rules and visibility) and the planned weapon / Nen-reinforced guarding rule.
+- The owner's weave design (§4.17: states allowed to weave, full negation without `HitResolved`, counter window, attacker stagger, no latency grace).
 - Mastery as a stored percent with derived stars.
 - Node perception separate from Gyo.
 - The technique lifecycle rules (§4.7) and modifier conventions (§4.8).
@@ -458,14 +603,30 @@ Bump `SchemaVersion` and add ordered migration steps inside `Normalize`. Adding 
 | 2026-10-24 | Whole-body M1 string with two kicks; planted feet solved offline by IK; hip drop scaled per rig | Owner feedback ("not just the arms") and reference clip; avatars of different sizes keep their feet on the ground |
 | 2026-10-24 | Hit-stop re-anchors on the track's first animation step and catches up after the stop | Keeps the animation ending on its Config time (measured within 4 ms) |
 | 2026-10-24 | **[Approval, owner]** Animation method locked in: `ANIMATION_GUIDE.md`, a `CLAUDE.md` rule, final pose values in `ANIMATION_SLOTS.md` | The owner approved the look; future sessions must reproduce it without re-explaining |
+| 2026-10-24 | **[Approval, owner]** Combat phase 2: hold-to-block with a frontal guard, guard bar drained by blocked M1s, GuardBroken at 0, zero regeneration while blocking, guard bar shown only below 100% to everyone | Punish passive blocking, reward aggression; a full guard bar tells nothing (§4.15) |
+| 2026-10-24 | New `GuardService` (guard values, delayed regeneration, public `NenGuard`); `CombatState` gains Blocking / BlockStun / GuardBroken and a held-block flag; `MeleeService` defence resolution | Separate owner for guard data; one place decides Blocked vs Hit |
+| 2026-10-24 | Hits carry an optional `DamageType`; block resolution goes through `canBlockDamageType` | The one extension point for the planned weapon rule (§4.15); nothing else built |
+| 2026-10-24 | The guard tick also publishes records whose attribute is not yet 1 | A read can settle the value to full between ticks; the attribute stayed at 0.95 (found by the block suite, same pattern as audit H1) |
+| 2026-10-24 | Block animation split into an upper-body slot and a still-only stance slot; arm poses solved by `tools/animation/armik.py` | Walking while blocking keeps the walking legs; hand-picked arm angles put the fists beside the head |
+| 2026-10-24 | Development test arena near spawn (`TestArena`): M1 attacker dummy, immortal training dummy, heal and aura pads; Studio only by default | Owner request: test combat without running scripts. Kept out of live servers and out of gameplay modules (only `NenServer` starts it) |
 | 2026-10-24 | Second feedback round: punches rebuilt like the reference (coil, side-on full turn), eased keys with Recoil and Settle, a looping combat idle, impact VFX (star flash, needles, sparks, burst, ring, dust), swing trails, hit-stop on both fighters, camera shake with a heavy FOV punch, built-in impact sounds | Owner: more fluid, punches like the video, "gotta feel the hits"; VFX reference clip |
+| 2026-10-25 | **[Approval, owner]** Combat phase 3: M2 heavy attack (Startup 0.35 / Active 0.10 / Recovery 0.45), guard break on a blocker, KnockedBack knockback on everyone else, M2 as a chain ender, 1.0 s cooldown (§4.16) | Owner's M2 rules plus the already approved m-2, m-3, m-7, m-9 |
+| 2026-10-25 | New combat state `KnockedBack` (no actions, not hittable); `CombatService` accepts `Outcome = "GuardBreak"`; `Combat { Op = "M2" }` in the existing bucket | Phase 3 scope; a guard break resolves like a blocked hit and never force-awakens |
+| 2026-10-25 | M1 finisher kept as HitStun plus push, not moved to KnockedBack | Moving it would drop its heavy-stun animation and hit VFX (client reacts to HitStun only); left for the animation task |
+| 2026-10-25 | **[Approval, owner]** Combat phase 4: weave window 0.20 s from Idle / Blocking / BlockStun / HitStun, full negation without `ReportHit`, WeaveCounter (startup x0.5), attacker Staggered 0.45 s, WeaveRecovery 0.35 s on a miss, 1.0 s cooldown from the press, no latency grace (§4.17) | Owner's weave design plus the approved m-4 and m-5 |
+| 2026-10-25 | The weave check runs before block resolution; one window covers every melee hit while the defender is still in Weaving or WeaveCounter; a weaved swing is cancelled for all its targets | "One window negates every hit in it" without giving the counter attack armour |
+| 2026-10-25 | Placeholder registration and every client presentation module are started under pcall; `TestArena.StudioOnly = false` (owner request, for testing with friends) | The published game stopped before creating input and menus because Studio-only animation ids failed (`PROJECT_STATUS.md` §8l); the arena must be turned off again before a public release |
+| 2026-10-25 | Studio-only `Debug.GetHitResolvedCount` on the test hook | Lets tests count `HitResolved` per target (the MCP test VM cannot connect to the live signal) |
+| 2026-10-25 | **[Approval, owner]** `Config.Combat.Weave.CooldownSeconds` 1.0 → **4.0** (still counted from the press, hit or miss; every other weave value and `LatencyGraceMaxSeconds = 0` unchanged). `tests/CombatDummies.luau` WeaveSuite now reads the cooldown from Config in its cooldown check, its spam check (window length and expected count derive from it) and its player section | A weave every second was too often for PvP: a defender could answer every string. The only server-side change of the weave presentation task |
+| 2026-10-25 | Weave / WeaveMiss / Staggered placeholder animations, weave VFX (speed lines, afterimage ribbons, whiff streak, camera shift, swish) and M2 client prediction (§4.14); counter attacks reuse the M1 / M2 slots with a split playback speed | Presentation only; no gameplay timing changed |
+| 2026-10-25 | **[Approval, owner]** Live animations (bug P2): every slot exported from `Config` as real Animation assets through the Open Cloud Assets API, one per rig scale bucket (0.90 / 1.00 / 1.15 / 1.35), ids stored in each slot's `AnimationIds` (key = scale as `%.2f`); `CombatAnimations.Get` order: bucket id (or nearest within `ExportScaleTolerance` 0.15) > `AnimationId` > Studio placeholder > nearest bucket (live). Tools: `tools/animation/export_rbxmx.py`, `upload_animations.py`, `write_ids_to_config.py`, non-secret manifest `animation_ids.json` | `RegisterKeyframeSequence` ids only work in Studio, so characters did not animate in the published game. One bucket per scale because an uploaded animation cannot scale its hip drop. `Config` stays the only source of pose data (the exporter parses it); no gameplay or server script changed. The API key lives only in the owner's `ROBLOX_API_KEY` environment variable (never in a file, command line or log) |
 
 ---
 
 ## 9. Roadmap order [Approval]
 1. Audit and stabilise the existing Nen foundation. **(audit done; B1, H1, M1, L4 fixed; B2/B3 decisions proposed in `COMBAT_DESIGN.md` §m)**
 2. Complete the core Nen techniques. **(Ten, Zetsu, Ren done; Ken, Gyo + In, En, Shu, Ko, Ryu remain)**
-3. **Combat, integrating Nen techniques.** **(moved before Hatsu on 2026-10-23 by the owner, because the Nen techniques need combat to be tested; design approved 2026-10-23; phase 1 built; the M1 animations of phase 5 pulled forward on 2026-10-24 by the owner because attacks were unreadable without them; phase 2 waits for approval)**
+3. **Combat, integrating Nen techniques.** **(moved before Hatsu on 2026-10-23 by the owner, because the Nen techniques need combat to be tested; design approved 2026-10-23; phase 1 built; the M1 animations of phase 5 pulled forward on 2026-10-24 by the owner because attacks were unreadable without them; phase 2 approved and built 2026-10-24; phase 3 (M2, guard break, KnockedBack) approved and built 2026-10-25; phase 4 (weave and counters) approved and built 2026-10-25; phases 5–6 wait for approval)**
 4. Hatsu framework.
 5. Character stats and training.
 6. Expanded awakening and node progression.

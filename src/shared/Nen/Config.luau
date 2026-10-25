@@ -109,6 +109,38 @@ Config.Mastery = {
 -- progression exists) instantly restores the normal unlock requirement.
 Config.Development = {
 	AvailableWhenAwakened = { "Ten", "Zetsu", "Ren" },
+	-- Permanent test fixtures near spawn (TestArena): an attacker dummy that keeps throwing M1s
+	-- (turning to the nearest player in FaceRadius), an immortal idle dummy that can still be hit,
+	-- a pad that heals to full and a pad that refills aura. StudioOnly = true keeps them out of live
+	-- servers. Set to false on 2026-10-25 at the owner's request, to test with friends in the
+	-- published place: turn it back on (or Enabled off) before any public release.
+	TestArena = {
+		Enabled = true,
+		StudioOnly = false,
+		Origin = Vector3.new(0, 0, -16), -- ground point the offsets below are measured from
+		AttackerOffset = Vector3.new(-9, 0, 0),
+		TrainingDummyOffset = Vector3.new(9, 0, 0),
+		DummyFacing = Vector3.new(0, 0, 1), -- dummies face spawn
+		AttackEverySeconds = 0.1, -- the attacker presses M1 this often (chain rules still apply)
+		FaceRadius = 14, -- the attacker turns toward the nearest player this close
+		ReturnHomeDistance = 3, -- an idle dummy pushed farther than this from its spot is put back
+		ReturnHomeAfterSeconds = 2,
+		RespawnSeconds = 3, -- a destroyed or dead dummy comes back after this
+		RootHeight = 3, -- R15 root above the ground
+		-- Pads sit behind the spawn, out of the attacker's reach and off the spawn pad.
+		HealPadOffset = Vector3.new(-6, 0, 26),
+		AuraPadOffset = Vector3.new(6, 0, 26),
+		PadSize = Vector3.new(5, 1, 5),
+		PadLabelSize = Vector2.new(4, 1.2), -- studs
+		PadLabelHeight = 1.5, -- studs above the pad
+		PadCooldownSeconds = 1, -- per player, per pad
+		HealPadColor = Color3.fromRGB(80, 200, 110),
+		AuraPadColor = Color3.fromRGB(80, 150, 255),
+		HealPadText = "HEAL",
+		AuraPadText = "AURA",
+		AttackerName = "Attacker dummy",
+		TrainingDummyName = "Training dummy (immortal)",
+	},
 }
 
 --[[
@@ -229,8 +261,10 @@ Config.RenPressure = {
 	M1 steps: Startup -> Active (hits are detected only here) -> Recovery. Range is horizontal
 	studs between root parts (+ RangeToleranceStuds), ArcDegrees is the full frontal arc,
 	MaxTargets caps distinct targets per swing, MoveSpeed multiplies walk speed while attacking.
-	Knockback (finisher) pushes the target away for Duration seconds.
-	M2, block, guard and weave values are added in their own phases.
+	Knockback (finisher) pushes the target away for Duration seconds. GuardDamage is what a blocked
+	hit removes from the defender's guard bar (before modifiers). DamageType (optional, default
+	DefaultDamageType) decides whether a block can stop the hit (MeleeService.canBlockDamageType).
+	M2 (combat phase 3) has its own table below; weave values are added in phase 4.
 ]]
 Config.Combat = {
 	MaxHitDistance = 20, -- hard cap in CombatService.ReportHit
@@ -245,13 +279,86 @@ Config.Combat = {
 	KnockbackMaxForce = 1e6, -- strong enough to override walking for the push duration
 
 	M1 = {
-		{ Startup = 0.12, Active = 0.08, Recovery = 0.20, Damage = 3, HitStun = 0.50, Range = 6, ArcDegrees = 100, MaxTargets = 1, MoveSpeed = 0.4 },
-		{ Startup = 0.12, Active = 0.08, Recovery = 0.20, Damage = 3, HitStun = 0.50, Range = 6, ArcDegrees = 100, MaxTargets = 1, MoveSpeed = 0.4 },
-		{ Startup = 0.12, Active = 0.08, Recovery = 0.20, Damage = 3, HitStun = 0.50, Range = 6, ArcDegrees = 100, MaxTargets = 1, MoveSpeed = 0.4 },
-		{ Startup = 0.12, Active = 0.08, Recovery = 0.22, Damage = 3, HitStun = 0.55, Range = 6, ArcDegrees = 100, MaxTargets = 1, MoveSpeed = 0.4 },
+		{ Startup = 0.12, Active = 0.08, Recovery = 0.20, Damage = 3, HitStun = 0.50, Range = 6, ArcDegrees = 100, MaxTargets = 1, MoveSpeed = 0.4, GuardDamage = 15 },
+		{ Startup = 0.12, Active = 0.08, Recovery = 0.20, Damage = 3, HitStun = 0.50, Range = 6, ArcDegrees = 100, MaxTargets = 1, MoveSpeed = 0.4, GuardDamage = 15 },
+		{ Startup = 0.12, Active = 0.08, Recovery = 0.20, Damage = 3, HitStun = 0.50, Range = 6, ArcDegrees = 100, MaxTargets = 1, MoveSpeed = 0.4, GuardDamage = 15 },
+		{ Startup = 0.12, Active = 0.08, Recovery = 0.22, Damage = 3, HitStun = 0.55, Range = 6, ArcDegrees = 100, MaxTargets = 1, MoveSpeed = 0.4, GuardDamage = 15 },
 		-- Finisher: ends the string by pushing the target out of range.
 		{ Startup = 0.16, Active = 0.10, Recovery = 0.45, Damage = 5, HitStun = 0.70, Range = 6.5, ArcDegrees = 110, MaxTargets = 1, MoveSpeed = 0.3,
-		  Knockback = { Speed = 40, Lift = 10, Duration = 0.25 } },
+		  GuardDamage = 20, Knockback = { Speed = 40, Lift = 10, Duration = 0.25 } },
+	},
+
+	-- Heavy attack (combat phase 3, owner rules 2026-10-24; every value provisional). A long, readable
+	-- Startup. Against a blocker inside the guard arc it removes GuardDamageFraction x GuardMax (x the
+	-- usual guard modifiers; a fraction of 1 or more is an instant break, decision m-2). If that empties
+	-- the guard the hit is a GuardBreak: GuardBroken, no knockback, only GuardBreakDamage (the attacker
+	-- follows up with an M1 string); otherwise it is a normal block. Any other hit deals Damage and
+	-- knocks the target back: KnockedBack for HitStun seconds (no actions, not hittable, decision m-9),
+	-- pushed like the M1 finisher. A target whose guard is already broken gets a plain HitStun of the same
+	-- length and no push. CooldownSeconds counts from the end of Recovery (not from an interrupted M2).
+	M2 = {
+		Startup = 0.35, Active = 0.10, Recovery = 0.45,
+		Damage = 10, GuardBreakDamage = 4, GuardDamageFraction = 1,
+		HitStun = 0.70,
+		Knockback = { Speed = 55, Lift = 15, Duration = 0.30 },
+		Range = 7, ArcDegrees = 90, MaxTargets = 2, MoveSpeed = 0.2,
+		CooldownSeconds = 1.0,
+		KnockedBackWalkMultiplier = 0, -- no movement while knocked back (the push itself is physics)
+		KnockedBackJumpMultiplier = 0,
+	},
+
+	-- Damage types: the one extension point for future weapons (TECHNICAL_DECISIONS.md §4.15).
+	-- Every current move is Blunt. Sharp and Ballistic are reserved names: nothing deals them yet.
+	DefaultDamageType = "Blunt",
+	DamageTypes = { Blunt = true, Sharp = true, Ballistic = true },
+
+	-- Hold-to-block (combat phase 2, owner design 2026-10-24). The guard covers the front only; a
+	-- blocked hit drains the guard bar instead of stunning. Regeneration is zero while holding
+	-- block, so a passive blocker always breaks eventually; once released, it waits
+	-- RegenDelaySeconds after the later of the last drain and the release, then refills slowly.
+	Block = {
+		ArcDegrees = 180, -- full frontal arc the guard covers (90 each side of the facing)
+		WalkMultiplier = 0.5, -- movement while blocking
+		JumpMultiplier = 0.5,
+		BlockStunSeconds = 0.2, -- after a blocked hit; the guard stays up
+		BlockStunWalkMultiplier = 0.25,
+		BlockStunJumpMultiplier = 0,
+		GuardBrokenWalkMultiplier = 0, -- rooted, like HitStun
+		GuardBrokenJumpMultiplier = 0,
+		GuardMax = 100,
+		ChipDamageFraction = 0, -- share of a blocked hit's Damage still taken (before modifiers)
+		RegenDelaySeconds = 1.0,
+		RegenPerSecond = 12.5, -- after the delay, not blocking: 8 s from empty to full
+		RegenWhileBlockingPerSecond = 0, -- holding block never refills the guard
+		RegenTickSeconds = 0.1, -- server regeneration step
+		GuardBrokenSeconds = 1.0, -- no actions, no knockback
+		RefillFractionAfterBreak = 0.5, -- guard when GuardBroken ends (or is cut short by a hit)
+		AttributeStep = 0.05, -- the public guard attribute is rounded down to this fraction
+		BarHoldAfterFullSeconds = 0.6, -- the guard bar starts fading this long after it is full again
+	},
+
+	-- Weave (combat phase 4, owner design 2026-10-25; every value provisional). The press opens a
+	-- server-owned window of WindowSeconds (Weaving). Every melee hit that lands on the weaver during
+	-- that window is negated completely (no damage, stun, guard damage, knockback or HitResolved);
+	-- the weaver enters WeaveCounter for CounterWindowSeconds, where an M1 or M2 starts with Startup x
+	-- CounterStartupMultiplier, and the weaved attacker's remaining Active window is cancelled and it is
+	-- Staggered for AttackerStaggerSeconds. A window that ends with no hit is a miss: WeaveRecovery for
+	-- MissRecoverySeconds (no actions, hittable). CooldownSeconds counts from the press, hit or miss.
+	-- LatencyGraceMaxSeconds stays 0: no latency grace is built (decision m-5).
+	Weave = {
+		WindowSeconds = 0.20,
+		MissRecoverySeconds = 0.35,
+		CooldownSeconds = 4.0, -- owner decision 2026-10-25: 1.0 s was too short for PvP
+		CounterWindowSeconds = 0.5,
+		CounterStartupMultiplier = 0.5,
+		AttackerStaggerSeconds = 0.45,
+		LatencyGraceMaxSeconds = 0,
+		-- Movement (COMBAT_DESIGN.md §a): normal while weaving and in the counter window, slowed in the
+		-- miss recovery, none while staggered.
+		RecoveryWalkMultiplier = 0.5,
+		RecoveryJumpMultiplier = 0.5,
+		StaggerWalkMultiplier = 0,
+		StaggerJumpMultiplier = 0,
 	},
 
 	-- MovementService is the only writer of WalkSpeed / JumpHeight: base x named multipliers.
@@ -267,10 +374,12 @@ Config.Combat = {
 	-- CollectionService tag on every combat character, read by clients for presentation.
 	Replication = {
 		Tag = "NenCombatant",
-		StateAttribute = "CombatState", -- "Idle" | "Attacking" | "HitStun" | "Dead"
+		StateAttribute = "CombatState", -- "Idle" | "Attacking" | "Blocking" | "BlockStun" | "HitStun" | "KnockedBack" | "GuardBroken"
+		-- | "Weaving" | "WeaveRecovery" | "WeaveCounter" | "Staggered" | "Dead"
 		MoveAttribute = "CombatMove", -- e.g. "M1_3" while attacking or stunned by it
 		PhaseAttribute = "CombatPhase", -- "Startup" | "Active" | "Recovery" while attacking
 		SinceAttribute = "CombatStateSince", -- server time of the last state entry (re-entering HitStun changes it)
+		GuardAttribute = "NenGuard", -- guard fraction 0..1, rounded down to Block.AttributeStep (decision m-6: public)
 	},
 }
 
@@ -321,19 +430,52 @@ Config.Combat.Animations = {
 	ReferenceLegLength = 1.93,
 	RigScaleStep = 0.05,
 	RigScaleMax = 3,
+	-- Uploaded animations: a slot's AnimationIds has one asset per exported rig scale bucket (written by
+	-- tools/animation/write_ids_to_config.py, never by hand). A rig whose scale has no export uses the nearest
+	-- exported bucket if it is within this distance; farther, the Studio placeholder is used if it exists, else
+	-- (live servers) the nearest bucket anyway.
+	ExportScaleTolerance = 0.15,
 	-- A predicted attack (own client, on press) that the server has not confirmed within this
 	-- time plus the player's network round trip is stopped.
 	PredictionConfirmSeconds = 0.3,
 	StunVariants = { "HitStun_A", "HitStun_B" }, -- alternate on consecutive light hits
 	HeavyStunSlot = "HitStun_Heavy",
-	HeavyStunMoves = { M1_4 = true, M1_5 = true }, -- moves whose hit plays the heavy reaction
+	HeavyStunMoves = { M1_4 = true, M1_5 = true, M2 = true }, -- moves whose hit plays the heavy reaction (an M2 on a broken guard)
+	-- KnockedBack (M2 victim, Config.Combat.M2.HitStun long): launched backwards, then a brace on bent knees.
+	KnockedBackSlot = "KnockedBack",
+	-- Weave (combat phase 4 animations). Weaving plays the side's Slot for Config.Combat.Weave.WindowSeconds,
+	-- WeaveRecovery plays its MissSlot for MissRecoverySeconds and Staggered (the weaved attacker) plays
+	-- StaggerSlot for AttackerStaggerSeconds. Counter attacks reuse the M1 and M2 slots (see below).
+	Weave = {
+		-- Slot plays for WindowSeconds and ends on the evaded pose; HoldSlot (looping) then keeps it while the
+		-- state lasts; MissSlot (WeaveRecovery) starts from the same pose. The side (Right / Left) is picked per
+		-- weave from the entry time, so every client agrees; it has no gameplay meaning.
+		Right = { Slot = "Weave", HoldSlot = "WeaveHold", MissSlot = "WeaveMiss" },
+		Left = { Slot = "WeaveL", HoldSlot = "WeaveHoldL", MissSlot = "WeaveMissL" },
+		StaggerSlot = "Staggered",
+		HoldLeadSeconds = 0.04, -- the hold starts this long before the slot ends (equal poses, so no seam)
+		RecoverSeconds = 0.25, -- the hold fades out this long when the state ends
+		CounterBlendSeconds = 0.06, -- a counter blends in from the held pose over this long (capped by its Startup)
+	},
+	-- Block (combat phase 2). BlockHold (the guard, upper body) loops while Blocking; BlockHit plays
+	-- for Config.Combat.Block.BlockStunSeconds and GuardBroken for GuardBrokenSeconds. The crouched
+	-- legs are their own looping slot (StanceSlot) played under them while Blocking or BlockStun,
+	-- only while the character stands still, so walking while blocking keeps the walking legs.
+	Block = {
+		HoldSlot = "BlockHold",
+		HitSlot = "BlockHit",
+		BrokenSlot = "GuardBroken",
+		StanceSlot = "BlockStance",
+		StanceMaxSpeed = 0.5, -- studs/s of horizontal root speed above which the stance legs fade out
+		StanceFadeSeconds = 0.2,
+	},
 
 	-- Every attack: Guard -> Windup (anticipation, eased out so it hangs for a beat) -> Impact at the
 	-- end of Startup (eased in, so it snaps) -> Follow -> Recoil -> Settle (a small dip) -> Guard.
 	-- Striker names the limb that leaves a swing trail (Config.Ui.Combat.Trail).
 	Slots = {
 		-- Step 1: lunging left jab. Coil, then a long step in; side-on, lead arm straight.
-		M1_1 = { AnimationId = "", Striker = "LeftHand", Procedural = { Keys = {
+		M1_1 = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://125829661554991", ["1.00"] = "rbxassetid://138970469975868", ["1.15"] = "rbxassetid://94600418610802", ["1.35"] = "rbxassetid://85715170956320" }, Striker = "LeftHand", Procedural = { Keys = {
 			{ Phase = "Startup", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Startup", At = 0.7, Pose = "JabWindup", Ease = "Cubic", Direction = "In" },
 			{ Phase = "Active", At = 0, Pose = "JabImpact", Ease = "Cubic", Direction = "Out" },
@@ -343,7 +485,7 @@ Config.Combat.Animations = {
 			{ Phase = "Recovery", At = 1, Pose = "Guard" },
 		} } },
 		-- Step 2: right cross. Fist cocked by the ear, then a full turn through, rear heel up.
-		M1_2 = { AnimationId = "", Striker = "RightHand", Procedural = { Keys = {
+		M1_2 = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://108122974980650", ["1.00"] = "rbxassetid://133286177681594", ["1.15"] = "rbxassetid://97817487499958", ["1.35"] = "rbxassetid://71872773789102" }, Striker = "RightHand", Procedural = { Keys = {
 			{ Phase = "Startup", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Startup", At = 0.7, Pose = "CrossWindup", Ease = "Cubic", Direction = "In" },
 			{ Phase = "Active", At = 0, Pose = "CrossImpact", Ease = "Cubic", Direction = "Out" },
@@ -353,7 +495,7 @@ Config.Combat.Animations = {
 			{ Phase = "Recovery", At = 1, Pose = "Guard" },
 		} } },
 		-- Step 3: left roundhouse kick to the body. Chamber, turn the hips over, lean away.
-		M1_3 = { AnimationId = "", Striker = "LeftFoot", Procedural = { Keys = {
+		M1_3 = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://103489749090556", ["1.00"] = "rbxassetid://78692347661918", ["1.15"] = "rbxassetid://78555805424251", ["1.35"] = "rbxassetid://90243246141340" }, Striker = "LeftFoot", Procedural = { Keys = {
 			{ Phase = "Startup", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Startup", At = 0.65, Pose = "KickLWindup", Ease = "Cubic", Direction = "In" },
 			{ Phase = "Active", At = 0, Pose = "KickLImpact", Ease = "Cubic", Direction = "Out" },
@@ -363,7 +505,7 @@ Config.Combat.Animations = {
 			{ Phase = "Recovery", At = 1, Pose = "Guard" },
 		} } },
 		-- Step 4: right crouching body hook. Coil low and away, then rip the hips through.
-		M1_4 = { AnimationId = "", Striker = "RightHand", Procedural = { Keys = {
+		M1_4 = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://138569114003547", ["1.00"] = "rbxassetid://131120328382481", ["1.15"] = "rbxassetid://140735733027421", ["1.35"] = "rbxassetid://72878836226544" }, Striker = "RightHand", Procedural = { Keys = {
 			{ Phase = "Startup", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Startup", At = 0.7, Pose = "BodyWindup", Ease = "Cubic", Direction = "In" },
 			{ Phase = "Active", At = 0, Pose = "BodyImpact", Ease = "Cubic", Direction = "Out" },
@@ -373,7 +515,7 @@ Config.Combat.Animations = {
 			{ Phase = "Recovery", At = 1, Pose = "Guard" },
 		} } },
 		-- Step 5, finisher: high right roundhouse kick with the rear leg. Bigger and slower.
-		M1_5 = { AnimationId = "", Striker = "RightFoot", Procedural = { Keys = {
+		M1_5 = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://129109173619851", ["1.00"] = "rbxassetid://122400210613067", ["1.15"] = "rbxassetid://86788251833750", ["1.35"] = "rbxassetid://94657675618926" }, Striker = "RightFoot", Procedural = { Keys = {
 			{ Phase = "Startup", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Startup", At = 0.65, Pose = "KickRWindup", Ease = "Cubic", Direction = "In" },
 			{ Phase = "Active", At = 0, Pose = "KickRImpact", Ease = "Cubic", Direction = "Out" },
@@ -382,20 +524,43 @@ Config.Combat.Animations = {
 			{ Phase = "Recovery", At = 0.7, Pose = "KickRLand", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Recovery", At = 1, Pose = "Guard" },
 		} } },
+		-- M2, the heavy attack: a haymaker. Deep wide coil away (the arm points straight back), a slight
+		-- rise of tension at the end of the long Startup, then the whole body whips through into a deep
+		-- lunge; follow-through past the impact and a heavy, slow recovery (it is a committed move).
+		M2 = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://134764329177146", ["1.00"] = "rbxassetid://100587383285569", ["1.15"] = "rbxassetid://96507129620475", ["1.35"] = "rbxassetid://102693615248519" }, Striker = "RightHand", Procedural = { Keys = {
+			{ Phase = "Startup", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
+			{ Phase = "Startup", At = 0.5, Pose = "M2Windup" },
+			{ Phase = "Startup", At = 0.82, Pose = "M2WindupPeak", Ease = "Cubic", Direction = "In" },
+			{ Phase = "Active", At = 0, Pose = "M2Impact", Ease = "Cubic", Direction = "Out" },
+			{ Phase = "Active", At = 1, Pose = "M2Follow" },
+			{ Phase = "Recovery", At = 0.3, Pose = "M2Recoil" },
+			{ Phase = "Recovery", At = 0.6, Pose = "M2Heave" },
+			{ Phase = "Recovery", At = 0.82, Pose = "Settle" },
+			{ Phase = "Recovery", At = 1, Pose = "Guard" },
+		} } },
+		-- Knocked back by an M2: launched, body arched, arms thrown out, legs trailing; lands braced.
+		KnockedBack = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://81022841744541", ["1.00"] = "rbxassetid://102148675550122", ["1.15"] = "rbxassetid://100808152071217", ["1.35"] = "rbxassetid://115772428350764" }, Procedural = { Keys = {
+			{ Phase = "Stun", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
+			{ Phase = "Stun", At = 0.07, Pose = "KnockedBackLaunch", Ease = "Cubic", Direction = "Out" },
+			{ Phase = "Stun", At = 0.33, Pose = "KnockedBackFlight" },
+			{ Phase = "Stun", At = 0.5, Pose = "KnockedBackBrace", Ease = "Cubic", Direction = "Out" },
+			{ Phase = "Stun", At = 0.86, Pose = "KnockedBackBrace" },
+			{ Phase = "Stun", At = 1, Pose = "Guard" },
+		} } },
 		-- Reactions: snap into the flinch, hold it for the stun, ease back at the end.
-		HitStun_A = { AnimationId = "", Procedural = { Keys = {
+		HitStun_A = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://76069314964485", ["1.00"] = "rbxassetid://104772635407737", ["1.15"] = "rbxassetid://140545943459485", ["1.35"] = "rbxassetid://128277901807335" }, Procedural = { Keys = {
 			{ Phase = "Stun", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.12, Pose = "FlinchSnap", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.8, Pose = "FlinchHold" },
 			{ Phase = "Stun", At = 1, Pose = "Guard" },
 		} } },
-		HitStun_B = { AnimationId = "", Procedural = { Mirror = true, Keys = {
+		HitStun_B = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://73167373845657", ["1.00"] = "rbxassetid://111528241425632", ["1.15"] = "rbxassetid://88532707019167", ["1.35"] = "rbxassetid://140379192629629" }, Procedural = { Mirror = true, Keys = {
 			{ Phase = "Stun", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.12, Pose = "FlinchSnap", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.8, Pose = "FlinchHold" },
 			{ Phase = "Stun", At = 1, Pose = "Guard" },
 		} } },
-		HitStun_Heavy = { AnimationId = "", Procedural = { Keys = {
+		HitStun_Heavy = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://98571468362279", ["1.00"] = "rbxassetid://125436460362169", ["1.15"] = "rbxassetid://138166954725153", ["1.35"] = "rbxassetid://72405817833551" }, Procedural = { Keys = {
 			{ Phase = "Stun", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.1, Pose = "HeavySnap", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.8, Pose = "HeavyHold" },
@@ -403,10 +568,83 @@ Config.Combat.Animations = {
 		} } },
 		-- Combat idle: loops at Idle priority (upper body only) between attacks, so the guard stays
 		-- up instead of dropping to the walk pose and snapping back.
-		Idle_Combat = { AnimationId = "", Loop = true, Priority = "Idle", Procedural = { Keys = {
+		Idle_Combat = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://105788114630382", ["1.00"] = "rbxassetid://105788114630382", ["1.15"] = "rbxassetid://105788114630382", ["1.35"] = "rbxassetid://105788114630382" }, Loop = true, Priority = "Idle", Procedural = { Keys = {
 			{ Phase = "Loop", At = 0, Pose = "GuardIdleA" },
 			{ Phase = "Loop", At = 0.5, Pose = "GuardIdleB" },
 			{ Phase = "Loop", At = 1, Pose = "GuardIdleA" },
+		} } },
+		-- Boxing guard (upper body), looping while Blocking: forearms vertical in front of the face.
+		BlockHold = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://72479644719799", ["1.00"] = "rbxassetid://72479644719799", ["1.15"] = "rbxassetid://72479644719799", ["1.35"] = "rbxassetid://72479644719799" }, Loop = true, Procedural = { Keys = {
+			{ Phase = "Loop", At = 0, Pose = "BlockGuardA" },
+			{ Phase = "Loop", At = 0.5, Pose = "BlockGuardB" },
+			{ Phase = "Loop", At = 1, Pose = "BlockGuardA" },
+		} } },
+		-- Crouched block legs (hips and legs only), under the guard while standing still.
+		BlockStance = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://121330742564857", ["1.00"] = "rbxassetid://131876460966644", ["1.15"] = "rbxassetid://109209823188884", ["1.35"] = "rbxassetid://122832102494345" }, Loop = true, Priority = "Idle", Procedural = { Keys = {
+			{ Phase = "Loop", At = 0, Pose = "BlockStanceA" },
+			{ Phase = "Loop", At = 0.5, Pose = "BlockStanceB" },
+			{ Phase = "Loop", At = 1, Pose = "BlockStanceA" },
+		} } },
+		-- Recoil inside the guard (BlockStun): the guard is knocked back toward the face, then reset.
+		BlockHit = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://138200972624572", ["1.00"] = "rbxassetid://138200972624572", ["1.15"] = "rbxassetid://138200972624572", ["1.35"] = "rbxassetid://138200972624572" }, Procedural = { Keys = {
+			{ Phase = "Stun", At = 0, Pose = "BlockGuardA", Ease = "Cubic", Direction = "Out" },
+			{ Phase = "Stun", At = 0.18, Pose = "BlockRecoil", Ease = "Cubic", Direction = "Out" },
+			{ Phase = "Stun", At = 0.6, Pose = "BlockRecoilHold" },
+			{ Phase = "Stun", At = 1, Pose = "BlockGuardA" },
+		} } },
+		-- Guard broken: arms knocked open, a stagger back, held open for the whole duration.
+		GuardBroken = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://97457735005543", ["1.00"] = "rbxassetid://127366173379758", ["1.15"] = "rbxassetid://98999261059999", ["1.35"] = "rbxassetid://136908742624935" }, Procedural = { Keys = {
+			{ Phase = "Stun", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
+			{ Phase = "Stun", At = 0.08, Pose = "GuardBrokenSnap", Ease = "Cubic", Direction = "Out" },
+			{ Phase = "Stun", At = 0.45, Pose = "GuardBrokenSway" },
+			{ Phase = "Stun", At = 0.85, Pose = "GuardBrokenHold" },
+			{ Phase = "Stun", At = 1, Pose = "Guard" },
+		} } },
+		-- Weave (one direction, owner drawing 2026-10-25): a fast slip to one side with the feet planted. The
+		-- slot lasts WindowSeconds (0.20 s), moves out fast and settles (measured: Roblox's pose Direction "In" is the fast-start curve, "Out" starts slowly) and ENDS on the evaded pose (no way back);
+		-- WeaveHold (a looping single pose) keeps that pose while the weaver stays in WeaveCounter, and the
+		-- controller fades it out when the state ends. The L slots are the same slip to the character's left
+		-- (generated on their own: a mirror would turn the orthodox stance into a southpaw one). Whole body.
+		Weave = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://71435895578537", ["1.00"] = "rbxassetid://96275501898070", ["1.15"] = "rbxassetid://114303448756294", ["1.35"] = "rbxassetid://97535609236572" }, Procedural = { Keys = {
+			{ Phase = "Stun", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "In" },
+			{ Phase = "Stun", At = 1, Pose = "WeaveSlip" },
+		} } },
+		WeaveHold = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://120791728559752", ["1.00"] = "rbxassetid://72213224918358", ["1.15"] = "rbxassetid://102202492009584", ["1.35"] = "rbxassetid://112505533304955" }, Loop = true, Procedural = { Keys = {
+			{ Phase = "Loop", At = 0, Pose = "WeaveSlip" },
+			{ Phase = "Loop", At = 1, Pose = "WeaveSlip" },
+		} } },
+		WeaveL = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://94167170099839", ["1.00"] = "rbxassetid://112718006916578", ["1.15"] = "rbxassetid://130039572043382", ["1.35"] = "rbxassetid://115375870908839" }, Procedural = { Keys = {
+			{ Phase = "Stun", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "In" },
+			{ Phase = "Stun", At = 1, Pose = "WeaveSlipL" },
+		} } },
+		WeaveHoldL = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://87538344556031", ["1.00"] = "rbxassetid://89176922999364", ["1.15"] = "rbxassetid://88214699516801", ["1.35"] = "rbxassetid://121180641433237" }, Loop = true, Procedural = { Keys = {
+			{ Phase = "Loop", At = 0, Pose = "WeaveSlipL" },
+			{ Phase = "Loop", At = 1, Pose = "WeaveSlipL" },
+		} } },
+		-- A weave that dodged nothing (WeaveRecovery, MissRecoverySeconds) continues from the evaded pose (its
+		-- first key is the Weave end pose, so there is no jump): over-balanced, a stumbling catch step, the guard
+		-- collapsed, then a slow hunched recovery. Reads as punishable.
+		WeaveMiss = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://134274454120207", ["1.00"] = "rbxassetid://133591597318423", ["1.15"] = "rbxassetid://94950673147400", ["1.35"] = "rbxassetid://85499380162733" }, Procedural = { Keys = {
+			{ Phase = "Stun", At = 0, Pose = "WeaveSlip" },
+			{ Phase = "Stun", At = 0.22, Pose = "WeaveMissLurch", Ease = "Cubic", Direction = "Out" },
+			{ Phase = "Stun", At = 0.55, Pose = "WeaveMissCatch" },
+			{ Phase = "Stun", At = 0.85, Pose = "WeaveMissHold" },
+			{ Phase = "Stun", At = 1, Pose = "Guard" },
+		} } },
+		WeaveMissL = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://87496826302146", ["1.00"] = "rbxassetid://79533903689113", ["1.15"] = "rbxassetid://108165756614799", ["1.35"] = "rbxassetid://85616136120933" }, Procedural = { Keys = {
+			{ Phase = "Stun", At = 0, Pose = "WeaveSlipL" },
+			{ Phase = "Stun", At = 0.22, Pose = "WeaveMissLurchL", Ease = "Cubic", Direction = "Out" },
+			{ Phase = "Stun", At = 0.55, Pose = "WeaveMissCatchL" },
+			{ Phase = "Stun", At = 0.85, Pose = "WeaveMissHoldL" },
+			{ Phase = "Stun", At = 1, Pose = "Guard" },
+		} } },
+		-- The attacker whose blow was weaved (Staggered, AttackerStaggerSeconds): the striking arm overextended
+		-- and swept past the target, the body twisted off the line of the strike, a stumbling step forward.
+		Staggered = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://80942308464035", ["1.00"] = "rbxassetid://82439240186068", ["1.15"] = "rbxassetid://134393741185815", ["1.35"] = "rbxassetid://135908519628184" }, Procedural = { Keys = {
+			{ Phase = "Stun", At = 0, Pose = "StaggeredOver", Ease = "Cubic", Direction = "Out" },
+			{ Phase = "Stun", At = 0.3, Pose = "StaggeredStumble" },
+			{ Phase = "Stun", At = 0.72, Pose = "StaggeredBrace" },
+			{ Phase = "Stun", At = 1, Pose = "Guard" },
 		} } },
 	},
 
@@ -638,6 +876,220 @@ Config.Combat.Animations = {
 			LeftUpperArm = Vector3.new(60, 0, 25), LeftLowerArm = Vector3.new(122, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
 			RightUpperArm = Vector3.new(53, 0, -29), RightLowerArm = Vector3.new(131, 0, 0), RightHand = Vector3.new(-10, 0, 0),
 		},
+		BlockGuardA = {
+			UpperTorso = Vector3.new(-18, 6, 0), Head = Vector3.new(-2, 4, 0),
+			LeftUpperArm = Vector3.new(71.4, -17.3, 56.1), LeftLowerArm = Vector3.new(96.5, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(69.4, 22.6, -56.6), RightLowerArm = Vector3.new(103.8, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+		},
+		BlockGuardB = {
+			UpperTorso = Vector3.new(-20, 7, 0), Head = Vector3.new(-1, 4, 0),
+			LeftUpperArm = Vector3.new(69, -17.9, 55.2), LeftLowerArm = Vector3.new(96.9, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(67, 23.1, -55.6), RightLowerArm = Vector3.new(104.1, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+		},
+		BlockRecoil = {
+			UpperTorso = Vector3.new(-8, 2, 0), Head = Vector3.new(10, 0, 0),
+			LeftUpperArm = Vector3.new(78.9, -21.9, 66.3), LeftLowerArm = Vector3.new(106.3, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(77.5, 27.2, -67.5), RightLowerArm = Vector3.new(112.8, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+		},
+		BlockRecoilHold = {
+			UpperTorso = Vector3.new(-13, 4, 0), Head = Vector3.new(4, 2, 0),
+			LeftUpperArm = Vector3.new(74.7, -19.5, 60.3), LeftLowerArm = Vector3.new(101, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(72.8, 24.8, -61.2), RightLowerArm = Vector3.new(108.1, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+		},
+		BlockStanceA = {
+			RootOffset = Vector3.new(0, -0.3, 0), LowerTorso = Vector3.new(-4, -14, 0),
+			LeftUpperLeg = Vector3.new(48, 2.1, -6.4), LeftLowerLeg = Vector3.new(-62.3, 0, 0), LeftFoot = Vector3.new(18.2, 0, 2.1),
+			RightUpperLeg = Vector3.new(25.8, -13.3, 15.4), RightLowerLeg = Vector3.new(-58.6, 0, 0), RightFoot = Vector3.new(36.7, 0, -10.3),
+		},
+		BlockStanceB = {
+			RootOffset = Vector3.new(0, -0.34, 0), LowerTorso = Vector3.new(-5, -13, 0),
+			LeftUpperLeg = Vector3.new(51.8, 1, -5.9), LeftLowerLeg = Vector3.new(-66.6, 0, 0), LeftFoot = Vector3.new(19.6, 0, 2.2),
+			RightUpperLeg = Vector3.new(28.5, -13.7, 16.4), RightLowerLeg = Vector3.new(-62.8, 0, 0), RightFoot = Vector3.new(39.2, 0, -10.7),
+		},
+		GuardBrokenSnap = {
+			RootOffset = Vector3.new(0, -0.34, 0), LowerTorso = Vector3.new(14, -8, 4),
+			UpperTorso = Vector3.new(22, -10, 8), Head = Vector3.new(26, -6, 0),
+			LeftUpperArm = Vector3.new(62, 0, -74), LeftLowerArm = Vector3.new(30, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(60, 0, 72), RightLowerArm = Vector3.new(34, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(27.7, -2.9, -1.4), LeftLowerLeg = Vector3.new(-70.6, 0, 0), LeftFoot = Vector3.new(29, 0, 1),
+			RightUpperLeg = Vector3.new(-21.3, -23.2, 15.8), RightLowerLeg = Vector3.new(-31.3, 0, 0), RightFoot = Vector3.new(37.8, 0, -20.4),
+		},
+		GuardBrokenSway = {
+			RootOffset = Vector3.new(0, -0.4, 0), LowerTorso = Vector3.new(10, 6, -3),
+			UpperTorso = Vector3.new(16, 8, -6), Head = Vector3.new(18, 6, 0),
+			LeftUpperArm = Vector3.new(42, 0, -58), LeftLowerArm = Vector3.new(50, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(46, 0, 55), RightLowerArm = Vector3.new(45, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(38.8, -11, 12.3), LeftLowerLeg = Vector3.new(-71.6, 0, 0), LeftFoot = Vector3.new(24.7, 0, 1.8),
+			RightUpperLeg = Vector3.new(-19.8, -40.1, 19), RightLowerLeg = Vector3.new(-33.1, 0, 0), RightFoot = Vector3.new(42.7, 0, -23.6),
+		},
+		GuardBrokenHold = {
+			RootOffset = Vector3.new(0, -0.37, 0), LowerTorso = Vector3.new(9, -2, 2),
+			UpperTorso = Vector3.new(13, -4, 3), Head = Vector3.new(13, -2, 0),
+			LeftUpperArm = Vector3.new(36, 0, -46), LeftLowerArm = Vector3.new(56, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(38, 0, 45), RightLowerArm = Vector3.new(55, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(36.1, -7.5, 3.5), LeftLowerLeg = Vector3.new(-72.8, 0, 0), LeftFoot = Vector3.new(27.9, 0, 1.2),
+			RightUpperLeg = Vector3.new(-18.8, -30.2, 15.3), RightLowerLeg = Vector3.new(-31.2, 0, 0), RightFoot = Vector3.new(39.4, 0, -21.5),
+		},
+		M2Windup = {
+			RootOffset = Vector3.new(0, -0.52, 0), LowerTorso = Vector3.new(-6, -62, 0),
+			UpperTorso = Vector3.new(-12, -26, 4), Head = Vector3.new(8, 70, 0),
+			LeftUpperArm = Vector3.new(55, 0, 20), LeftLowerArm = Vector3.new(112, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(30, 0, 86), RightLowerArm = Vector3.new(35, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(53.3, 20.2, -53.5), LeftLowerLeg = Vector3.new(-84.7, 0, 0), LeftFoot = Vector3.new(38.4, 0, 17.5),
+			RightUpperLeg = Vector3.new(47.9, 21.1, 5.3), RightLowerLeg = Vector3.new(-67.9, 0, 0), RightFoot = Vector3.new(25, 0, -23.8),
+		},
+		M2WindupPeak = {
+			RootOffset = Vector3.new(0, -0.44, 0), LowerTorso = Vector3.new(-8, -68, 0),
+			UpperTorso = Vector3.new(-14, -30, 6), Head = Vector3.new(8, 74, 0),
+			LeftUpperArm = Vector3.new(52, 0, 18), LeftLowerArm = Vector3.new(110, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(24, 0, 95), RightLowerArm = Vector3.new(18, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(53.3, 25.9, -59.2), LeftLowerLeg = Vector3.new(-78.1, 0, 0), LeftFoot = Vector3.new(36.5, 0, 18.3),
+			RightUpperLeg = Vector3.new(45.6, 23.1, 0.6), RightLowerLeg = Vector3.new(-56.1, 0, 0), RightFoot = Vector3.new(18.2, 0, -22.9),
+		},
+		M2Impact = {
+			RootOffset = Vector3.new(0, -0.68, 0), LowerTorso = Vector3.new(-6, 36, 0),
+			UpperTorso = Vector3.new(-8, 50, 0), Head = Vector3.new(10, -84, 0),
+			LeftUpperArm = Vector3.new(38, 0, 48), LeftLowerArm = Vector3.new(132, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(96, 0, 80), RightLowerArm = Vector3.new(0, 0, 0), RightHand = Vector3.new(0, 0, 0),
+			LeftUpperLeg = Vector3.new(92.6, -45.5, 43.3), LeftLowerLeg = Vector3.new(-24.6, 0, 0), LeftFoot = Vector3.new(-25.6, 0, 31.5),
+			RightUpperLeg = Vector3.new(-37.1, -16.3, -23.7), RightLowerLeg = Vector3.new(-31.3, 0, 0), RightFoot = Vector3.new(73.3, 0, 10.4),
+		},
+		M2Follow = {
+			RootOffset = Vector3.new(0, -0.7, 0), LowerTorso = Vector3.new(-8, 40, 0),
+			UpperTorso = Vector3.new(-10, 52, 0), Head = Vector3.new(10, -88, 0),
+			LeftUpperArm = Vector3.new(38, 0, 50), LeftLowerArm = Vector3.new(132, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(96, 0, 86), RightLowerArm = Vector3.new(0, 0, 0), RightHand = Vector3.new(0, 0, 0),
+			LeftUpperLeg = Vector3.new(96.2, -46.6, 46.7), LeftLowerLeg = Vector3.new(-18.7, 0, 0), LeftFoot = Vector3.new(-28.6, 0, 32.6),
+			RightUpperLeg = Vector3.new(-38.2, -6.5, -28.7), RightLowerLeg = Vector3.new(-20.8, 0, 0), RightFoot = Vector3.new(69.4, 0, 20.5),
+		},
+		M2Recoil = {
+			RootOffset = Vector3.new(0, -0.48, 0), LowerTorso = Vector3.new(-9, 28, 0),
+			UpperTorso = Vector3.new(-18, 14, 0), Head = Vector3.new(10, -32, 0),
+			LeftUpperArm = Vector3.new(55, 0, 26), LeftLowerArm = Vector3.new(118, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(62, 0, 52), RightLowerArm = Vector3.new(62, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(68.5, -32.4, 25.9), LeftLowerLeg = Vector3.new(-18.7, 0, 0), LeftFoot = Vector3.new(-27.2, 0, 15.1),
+			RightUpperLeg = Vector3.new(31.8, -48.7, 46.9), RightLowerLeg = Vector3.new(-66.4, 0, 0), RightFoot = Vector3.new(52.9, 0, -25.2),
+		},
+		M2Heave = {
+			RootOffset = Vector3.new(0, -0.42, 0), LowerTorso = Vector3.new(-6, 4, 0),
+			UpperTorso = Vector3.new(-26, 6, 0), Head = Vector3.new(16, -4, 0),
+			LeftUpperArm = Vector3.new(42, 0, 24), LeftLowerArm = Vector3.new(102, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(34, 0, 30), RightLowerArm = Vector3.new(82, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(61.5, -16, 5.7), LeftLowerLeg = Vector3.new(-41.2, 0, 0), LeftFoot = Vector3.new(-12.2, 0, 10.2),
+			RightUpperLeg = Vector3.new(27.5, -39.5, 39.2), RightLowerLeg = Vector3.new(-58.3, 0, 0), RightFoot = Vector3.new(40.6, 0, -23.7),
+		},
+		KnockedBackLaunch = {
+			RootOffset = Vector3.new(0, -0.1, 0), LowerTorso = Vector3.new(22, 0, 0),
+			UpperTorso = Vector3.new(16, 0, 0), Head = Vector3.new(16, 0, 0),
+			LeftUpperArm = Vector3.new(-10, 0, -92), LeftLowerArm = Vector3.new(22, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(-10, 0, 92), RightLowerArm = Vector3.new(22, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(-10, 0, -8), LeftLowerLeg = Vector3.new(-34, 0, 0), LeftFoot = Vector3.new(30, 0, 0),
+			RightUpperLeg = Vector3.new(-20, 0, 8), RightLowerLeg = Vector3.new(-50, 0, 0), RightFoot = Vector3.new(34, 0, 0),
+		},
+		KnockedBackFlight = {
+			RootOffset = Vector3.new(0, -0.1, 0), LowerTorso = Vector3.new(28, 0, 0),
+			UpperTorso = Vector3.new(22, 0, 0), Head = Vector3.new(20, 0, 0),
+			LeftUpperArm = Vector3.new(-18, 0, -100), LeftLowerArm = Vector3.new(14, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(-18, 0, 100), RightLowerArm = Vector3.new(14, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(-12, 0, -10), LeftLowerLeg = Vector3.new(-40, 0, 0), LeftFoot = Vector3.new(36, 0, 0),
+			RightUpperLeg = Vector3.new(-26, 0, 10), RightLowerLeg = Vector3.new(-58, 0, 0), RightFoot = Vector3.new(40, 0, 0),
+		},
+		KnockedBackBrace = {
+			RootOffset = Vector3.new(0, -0.46, 0), LowerTorso = Vector3.new(14, -8, 3),
+			UpperTorso = Vector3.new(18, -8, 4), Head = Vector3.new(12, 0, 0),
+			LeftUpperArm = Vector3.new(30, 0, -78), LeftLowerArm = Vector3.new(34, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(30, 0, 78), RightLowerArm = Vector3.new(34, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(30.3, -2, 0.1), LeftLowerLeg = Vector3.new(-81.8, 0, 0), LeftFoot = Vector3.new(37.6, 0, 0.4),
+			RightUpperLeg = Vector3.new(-19.9, -23.4, 19), RightLowerLeg = Vector3.new(-42.1, 0, 0), RightFoot = Vector3.new(47.7, 0, -22.3),
+		},
+		WeaveSlip = {
+			RootOffset = Vector3.new(0.55, -0.42, 0), LowerTorso = Vector3.new(-4, -25, -9),
+			UpperTorso = Vector3.new(-8, 14, -24), Head = Vector3.new(6, 10, 17),
+			LeftUpperArm = Vector3.new(62, 0, 26), LeftLowerArm = Vector3.new(118, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(55, 0, -30), RightLowerArm = Vector3.new(128, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(39.1, 3.7, -20.2), LeftLowerLeg = Vector3.new(-55.3, 0, 0), LeftFoot = Vector3.new(16.7, 0, 21.3),
+			RightUpperLeg = Vector3.new(26.6, -16.2, 12.3), RightLowerLeg = Vector3.new(-74.7, 0, 0), RightFoot = Vector3.new(55.1, 0, 1.7),
+		},
+		WeaveSlipL = {
+			RootOffset = Vector3.new(-0.55, -0.42, 0), LowerTorso = Vector3.new(-4, -25, 9),
+			UpperTorso = Vector3.new(-8, 14, 24), Head = Vector3.new(6, 10, -17),
+			LeftUpperArm = Vector3.new(62, 0, 26), LeftLowerArm = Vector3.new(118, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(55, 0, -30), RightLowerArm = Vector3.new(128, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(63.9, 13.9, -7.8), LeftLowerLeg = Vector3.new(-71.3, 0, 0), LeftFoot = Vector3.new(15.7, 0, -18.4),
+			RightUpperLeg = Vector3.new(31.1, -10.3, 22), RightLowerLeg = Vector3.new(-45.2, 0, 0), RightFoot = Vector3.new(13.4, 0, -24.9),
+		},
+		WeaveMissLurch = {
+			RootOffset = Vector3.new(0.7, -0.34, 0), LowerTorso = Vector3.new(6, -10, -6),
+			UpperTorso = Vector3.new(-22, 6, -18), Head = Vector3.new(22, 0, 8),
+			LeftUpperArm = Vector3.new(30, 0, -30), LeftLowerArm = Vector3.new(40, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(24, 0, 36), RightLowerArm = Vector3.new(50, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(22.7, -9, -14.7), LeftLowerLeg = Vector3.new(-33, 0, 0), LeftFoot = Vector3.new(3.3, 0, 24.2),
+			RightUpperLeg = Vector3.new(30.5, -14.4, 15.6), RightLowerLeg = Vector3.new(-74.4, 0, 0), RightFoot = Vector3.new(41.7, 0, 2.3),
+		},
+		WeaveMissCatch = {
+			RootOffset = Vector3.new(0.35, -0.5, 0), LowerTorso = Vector3.new(10, -18, -3),
+			UpperTorso = Vector3.new(-28, 10, -6), Head = Vector3.new(24, 4, 0),
+			LeftUpperArm = Vector3.new(38, 0, -22), LeftLowerArm = Vector3.new(45, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(34, 0, 26), RightLowerArm = Vector3.new(60, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(40.6, -4.7, -12.9), LeftLowerLeg = Vector3.new(-63.5, 0, 0), LeftFoot = Vector3.new(11.3, 0, 17.8),
+			RightUpperLeg = Vector3.new(24.8, -10, 17.3), RightLowerLeg = Vector3.new(-85.9, 0, 0), RightFoot = Vector3.new(53.5, 0, -3),
+		},
+		WeaveMissHold = {
+			RootOffset = Vector3.new(0.1, -0.38, 0), LowerTorso = Vector3.new(4, -20, -1),
+			UpperTorso = Vector3.new(-18, 12, -2), Head = Vector3.new(14, 10, 0),
+			LeftUpperArm = Vector3.new(46, 0, -8), LeftLowerArm = Vector3.new(70, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(42, 0, 8), RightLowerArm = Vector3.new(80, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(44.7, 4.1, -9.5), LeftLowerLeg = Vector3.new(-65, 0, 0), LeftFoot = Vector3.new(16.2, 0, 5.6),
+			RightUpperLeg = Vector3.new(26, -15.9, 23.6), RightLowerLeg = Vector3.new(-70.8, 0, 0), RightFoot = Vector3.new(42.5, 0, -10.8),
+		},
+		WeaveMissLurchL = {
+			RootOffset = Vector3.new(-0.7, -0.34, 0), LowerTorso = Vector3.new(6, -10, 6),
+			UpperTorso = Vector3.new(-22, 6, 18), Head = Vector3.new(22, 0, -8),
+			LeftUpperArm = Vector3.new(30, 0, -30), LeftLowerArm = Vector3.new(40, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(24, 0, 36), RightLowerArm = Vector3.new(50, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(45.1, -1.6, -2), LeftLowerLeg = Vector3.new(-67.6, 0, 0), LeftFoot = Vector3.new(16.6, 0, -2.5),
+			RightUpperLeg = Vector3.new(12.5, -23.9, 33.6), RightLowerLeg = Vector3.new(-26.7, 0, 0), RightFoot = Vector3.new(5.1, 0, -28.8),
+		},
+		WeaveMissCatchL = {
+			RootOffset = Vector3.new(-0.35, -0.5, 0), LowerTorso = Vector3.new(10, -18, 3),
+			UpperTorso = Vector3.new(-28, 10, 6), Head = Vector3.new(24, 4, 0),
+			LeftUpperArm = Vector3.new(38, 0, -22), LeftLowerArm = Vector3.new(45, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(34, 0, 26), RightLowerArm = Vector3.new(60, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(51.9, 3, -7.7), LeftLowerLeg = Vector3.new(-73.3, 0, 0), LeftFoot = Vector3.new(12, 0, 1.2),
+			RightUpperLeg = Vector3.new(29.7, -4.6, 28), RightLowerLeg = Vector3.new(-77.7, 0, 0), RightFoot = Vector3.new(36.1, 0, -18.4),
+		},
+		WeaveMissHoldL = {
+			RootOffset = Vector3.new(-0.1, -0.38, 0), LowerTorso = Vector3.new(4, -20, 1),
+			UpperTorso = Vector3.new(-18, 12, 2), Head = Vector3.new(14, 10, 0),
+			LeftUpperArm = Vector3.new(46, 0, -8), LeftLowerArm = Vector3.new(70, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(42, 0, 8), RightLowerArm = Vector3.new(80, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(47.8, 7.8, -6.6), LeftLowerLeg = Vector3.new(-66.6, 0, 0), LeftFoot = Vector3.new(15.6, 0, -1.6),
+			RightUpperLeg = Vector3.new(27.7, -13.2, 26.5), RightLowerLeg = Vector3.new(-67.3, 0, 0), RightFoot = Vector3.new(35.6, 0, -15.6),
+		},
+		StaggeredOver = {
+			RootOffset = Vector3.new(0, -0.42, 0), LowerTorso = Vector3.new(-8, 40, 0),
+			UpperTorso = Vector3.new(-8, 70, -8), Head = Vector3.new(14, -50, 0),
+			LeftUpperArm = Vector3.new(40, 0, 40), LeftLowerArm = Vector3.new(120, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(104, 0, 104), RightLowerArm = Vector3.new(0, 0, 0), RightHand = Vector3.new(0, 0, 0),
+			LeftUpperLeg = Vector3.new(59.2, -6.3, 26.6), LeftLowerLeg = Vector3.new(-41.5, 0, 0), LeftFoot = Vector3.new(-10.3, 0, -6.4),
+			RightUpperLeg = Vector3.new(32.2, -7, 8), RightLowerLeg = Vector3.new(-83.4, 0, 0), RightFoot = Vector3.new(58.4, 0, 0.9),
+		},
+		StaggeredStumble = {
+			RootOffset = Vector3.new(0, -0.5, 0), LowerTorso = Vector3.new(-14, 30, 0),
+			UpperTorso = Vector3.new(-30, 40, 4), Head = Vector3.new(22, -16, 0),
+			LeftUpperArm = Vector3.new(50, 0, -30), LeftLowerArm = Vector3.new(60, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(62, 0, 95), RightLowerArm = Vector3.new(22, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(64.8, 11, 19.5), LeftLowerLeg = Vector3.new(-48.2, 0, 0), LeftFoot = Vector3.new(-6.8, 0, -13.4),
+			RightUpperLeg = Vector3.new(50.2, -9.6, 19.5), RightLowerLeg = Vector3.new(-87.7, 0, 0), RightFoot = Vector3.new(52, 0, -3.1),
+		},
+		StaggeredBrace = {
+			RootOffset = Vector3.new(0, -0.4, 0), LowerTorso = Vector3.new(-6, 6, 0),
+			UpperTorso = Vector3.new(-24, 8, 0), Head = Vector3.new(14, 0, 0),
+			LeftUpperArm = Vector3.new(48, 0, 10), LeftLowerArm = Vector3.new(82, 0, 0), LeftHand = Vector3.new(-10, 0, 0),
+			RightUpperArm = Vector3.new(46, 0, -10), RightLowerArm = Vector3.new(92, 0, 0), RightHand = Vector3.new(-10, 0, 0),
+			LeftUpperLeg = Vector3.new(62.8, -12.6, 10.8), LeftLowerLeg = Vector3.new(-55.6, 0, 0), LeftFoot = Vector3.new(0.7, 0, 5),
+			RightUpperLeg = Vector3.new(32.9, -36.3, 34.3), RightLowerLeg = Vector3.new(-65.6, 0, 0), RightFoot = Vector3.new(43.8, 0, -15.9),
+		},
 	},
 }
 
@@ -666,12 +1118,15 @@ Config.Input = {
 	-- "Hold": hold the wheel key, aim, release to use. "Toggle": press to open, then click/confirm.
 	TouchWheelMode = "Toggle", -- touch always opens with the on-screen button
 	-- Combat defaults (decision m-11). Mouse values are Enum.UserInputType names. Every Keyboard key
-	-- here is reserved so a technique can never take it. Only M1 is wired in combat phase 1; M2
-	-- (also right click while the mouse is locked, m-7), Block and Weave follow in later phases.
+	-- here is reserved so a technique can never take it. M1, M2, Block and Weave are wired; M2 is also
+	-- right click, but only while the mouse is locked (LockedMouse, m-7: unlocked right click rotates
+	-- the camera). Touch: the Heavy and Weave buttons (Config.Ui.Combat).
 	Combat = {
 		M1 = { Mouse = "MouseButton1", Gamepad = "ButtonR2" },
 		M2 = { Keyboard = "C", Gamepad = "ButtonR1", LockedMouse = "MouseButton2" },
-		Block = { Keyboard = "F", Gamepad = "ButtonL2" },
+		-- Hold to block. Touch: a hold button (Config.Ui.Combat.BlockButton*).
+		Block = { Keyboard = "F", Gamepad = "ButtonL2", Touch = "HoldButton" },
+		-- Q is the physical key labelled "A" on AZERTY. Touch: a tap button (Config.Ui.Combat.WeaveButton*).
 		Weave = { Keyboard = "Q", Gamepad = "ButtonB" },
 	},
 	-- Keys a technique can never be bound to: movement, camera, chat and Roblox core keys.
@@ -795,15 +1250,74 @@ Config.Ui = {
 			WheelMode = "Hold",
 		},
 	},
-	-- Combat presentation (animations: Config.Combat.Animations; no guard bar yet). Hit feedback is
-	-- client-only and never changes timing, damage or state.
+	-- Combat presentation (animations: Config.Combat.Animations). Hit feedback and the guard bar are
+	-- client-only and never change timing, damage or state.
 	Combat = {
 		AttackButtonSize = 64, -- touch Attack button, left of Roblox's jump button
 		AttackButtonOffset = Vector2.new(105, 24), -- from the bottom-right corner of the safe area
 		AttackText = "Attack",
-		HitFlashSeconds = 0.1,
-		HitFlashColor = Color3.fromRGB(255, 255, 255),
-		HitFlashTransparency = 0.2,
+		BlockButtonSize = 64, -- touch hold-to-block button, left of the Attack button
+		BlockButtonOffset = Vector2.new(177, 24),
+		BlockText = "Block",
+		HeavyButtonSize = 64, -- touch M2 button, above the Attack button
+		HeavyButtonOffset = Vector2.new(105, 96),
+		HeavyText = "Heavy",
+		WeaveButtonSize = 64, -- touch weave button, above the Block button
+		WeaveButtonOffset = Vector2.new(177, 96),
+		WeaveText = "Weave",
+		-- Guard bar (owner decision 2026-10-24): one thin bar beside every combat character, seen by
+		-- everyone, shown only while its guard is below full, fading out shortly after it is full
+		-- again (Config.Combat.Block.BarHoldAfterFullSeconds). Driven by the public NenGuard attribute.
+		GuardBar = {
+			StudsOffset = Vector3.new(2.6, 0.3, 0), -- to the right of the torso, clear of a raised guard (2.1 hid the fill behind the shoulder)
+			SizeStuds = Vector2.new(0.24, 2.4),
+			MaxPixelSize = Vector2.new(9, 110), -- cap when the camera is close
+			MaxDistance = 90, -- studs; farther bars are not drawn
+			BackgroundColor = Color3.fromRGB(15, 15, 20),
+			BackgroundTransparency = 0.35,
+			StrokeColor = Color3.fromRGB(0, 0, 0),
+			-- Fill colour by guard fraction, from full to empty (blended between stops).
+			ColorStops = {
+				{ Fraction = 1, Color = Color3.fromRGB(235, 240, 250) },
+				{ Fraction = 0.55, Color = Color3.fromRGB(255, 196, 70) },
+				{ Fraction = 0.2, Color = Color3.fromRGB(235, 60, 50) },
+			},
+			FillTweenSeconds = 0.12,
+			FadeSeconds = 0.35,
+			-- Guard break: the bar flashes red and grows for a moment.
+			BreakFlashColor = Color3.fromRGB(255, 40, 40),
+			BreakFlashSeconds = 0.5,
+			BreakFlashPulses = 3,
+			BreakGrowScale = 1.35,
+		},
+		-- Blocked hit (BlockStun entry): a small pale-blue spark at the guard instead of the hit burst,
+		-- no flash on the body. Guard break: a strong red burst, a red flash and a red ring.
+		BlockImpact = {
+			OffsetStuds = 1.4, -- in front of the defender's chest, toward the attacker
+			-- ZOffset draws the flash toward the camera so the two fighters' bodies do not hide it.
+			Flash = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 1,
+				Color = Color3.fromRGB(170, 215, 255), Size = { 1.2, 3 }, Lifetime = 0.09, ZOffset = 2 },
+			Sparks = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 12, SpreadDegrees = 55,
+				Color = Color3.fromRGB(140, 200, 255), Size = 0.28, Speed = NumberRange.new(14, 26),
+				Lifetime = NumberRange.new(0.1, 0.2), Drag = 6 },
+			Ring = { Color = Color3.fromRGB(150, 205, 255), Thickness = 0.08, Height = 0.05, StartRadius = 0.4,
+				EndRadius = 1.8, Seconds = 0.14, StartTransparency = 0.2 },
+			Sound = { Id = "rbxasset://sounds/action_get_up.mp3", Volume = 0.6, PlaybackSpeed = 1.9 },
+		},
+		GuardBreak = {
+			-- Faces the camera and draws ZOffset studs toward it, so the bodies of both fighters never
+			-- hide it (a disc along the hit direction was edge-on and occluded in testing).
+			Burst = { Texture = "rbxasset://textures/particles/explosion01_shockwave_main.dds",
+				Color = Color3.fromRGB(255, 70, 50), Size = { 1.5, 10 }, Lifetime = 0.25, ZOffset = 2.5 },
+			Shards = { Texture = "rbxasset://textures/particles/SquareParticle.png", Count = 28, SpreadDegrees = 180,
+				Color = Color3.fromRGB(255, 90, 70), Width = 0.25, Squash = 2.6, Speed = NumberRange.new(30, 60),
+				Lifetime = NumberRange.new(0.1, 0.22), Drag = 8 },
+			Ring = { Color = Color3.fromRGB(255, 60, 45), Thickness = 0.18, Height = 0.08, StartRadius = 0.8,
+				EndRadius = 7.5, Seconds = 0.28, StartTransparency = 0.05 },
+			Sound = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 0.5, PlaybackSpeed = 1.15 },
+			ShakeDegrees = 1.4, -- camera shake for the local defender or attacker
+			M2Scale = 1.25, -- an M2 guard break: burst size, shard count, ring radius and shake x this
+		},
 		-- Hit effects, all client-side and pooled (one emitter set reused for every hit). Textures and
 		-- sounds are Roblox's built-in content (rbxasset://), so no uploads are needed; swap any of
 		-- them for your own asset ids. Heavy hits are the moves in Config.Combat.Animations.HeavyStunMoves.
@@ -837,6 +1351,59 @@ Config.Ui = {
 		Trail = { Lifetime = 0.12, Width = 0.6, LightEmission = 0.25, StartFraction = 0.5, TailSeconds = 0.05,
 			Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 180, 90)),
 			Transparency = NumberSequence.new(0.15, 1) },
+		-- M2 (the heavy attack, Config.Combat.M2): the same effects as a hit, clearly more powerful. A punch
+		-- landing, not an explosion: no fireball texture or explosion sound, and every size is capped.
+		-- Used for any hit whose move is M2 (KnockedBack, or HitStun on an already broken guard).
+		M2Impact = {
+			-- Hard caps applied in code whatever the values below say.
+			Caps = { MaxRingRadius = 8, MaxFlashSize = 10, MaxBurstSize = 9, MaxParticles = 40 },
+			Flash = { Count = 3, Size = { 3.5, 9.5 }, Lifetime = 0.15 },
+			Shards = { Count = 36, SpreadDegrees = 60, Width = 0.3, Squash = 3.6, Speed = NumberRange.new(60, 115),
+				Lifetime = NumberRange.new(0.1, 0.24), Drag = 12 },
+			Sparks = { Count = 28, Size = 0.45, Speed = NumberRange.new(14, 32), Lifetime = NumberRange.new(0.22, 0.45) },
+			Burst = { Size = { 1.2, 8.5 }, Lifetime = 0.22 }, -- the same radial streak texture as an M1 hit
+			Ring = { Thickness = 0.26, Height = 0.1, StartRadius = 0.8, EndRadius = 7.5, Seconds = 0.26 },
+			Dust = { Count = 44, Radius = 2.2, Size = { 1.6, 4.8 }, Speed = NumberRange.new(14, 22),
+				Lifetime = NumberRange.new(0.45, 0.8) },
+			Sound = { Id = "rbxasset://sounds/action_jump_land.mp3", Volume = 1.2, PlaybackSpeed = 0.8 }, -- a heavy thud
+			HitStop = { AttackerSeconds = 0.15, TargetSeconds = 0.15 },
+			CameraShake = { AttackerDegrees = 1.3, TargetDegrees = 3, Seconds = 0.32, FovKick = 8 },
+			-- Swing trail on the striking fist: thicker and longer-lived than the M1 trail.
+			Trail = { Lifetime = 0.22, Width = 1.1, LightEmission = 0.35, StartFraction = 0.55, TailSeconds = 0.1,
+				Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 175, 85)),
+				Transparency = NumberSequence.new(0.1, 1) },
+			-- A faint cue during Startup: sparks gather in on the striking fist (not on the whole body).
+			Windup = { StartFraction = 0.15, Rate = 80,
+				Sparks = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = Color3.fromRGB(255, 226, 170),
+					Size = 0.7, Speed = NumberRange.new(2, 5), Lifetime = NumberRange.new(0.2, 0.35), Transparency = 0.3 } },
+		},
+		-- Weave presentation (client only, built-in assets, nothing lights up a whole body). It shows only when
+		-- a weave succeeds (the defender enters WeaveCounter): speed lines and an afterimage ribbon at the
+		-- defender, a whiff streak on the attacker's missed strike (the attacker enters Staggered), a subtle
+		-- camera shift for the local defender and a short sound. A failed weave shows only the WeaveMiss animation.
+		Weave = {
+			-- Thin pale streaks trailing the slip: spawned on a flat face as deep as the body and as tall as the
+			-- chest, flying away from the slip side. Volume = Vector3(depth, height); the part sits on the chest.
+			SpeedLines = { Texture = "rbxasset://textures/particles/SquareParticle.png", Count = 16,
+				Color = Color3.fromRGB(190, 225, 255), Width = 0.18, Squash = 8, Speed = NumberRange.new(14, 26),
+				Lifetime = NumberRange.new(0.1, 0.18), Face = Vector2.new(1.6, 2.4), OffsetStuds = 0.5 },
+			-- Ribbons that the torso and head draw while they move: a short-lived afterimage band, enabled for
+			-- Seconds from the moment the weave succeeds. Widths in studs per part.
+			Afterimage = { Parts = { UpperTorso = 1.8, Head = 1.1 }, Seconds = 0.22, Lifetime = 0.2, LightEmission = 0.5,
+				Color = ColorSequence.new(Color3.fromRGB(210, 235, 255), Color3.fromRGB(150, 200, 255)),
+				Transparency = NumberSequence.new(0.25, 1) },
+			-- The attacker's missed blow: a few long thin streaks flying on from the striking limb along the
+			-- line of the strike, and a small sharp flash.
+			Whiff = { Texture = "rbxasset://textures/particles/SquareParticle.png", Count = 4, Width = 0.1, Squash = 10,
+				Color = Color3.fromRGB(255, 255, 255), Speed = NumberRange.new(70, 110), Lifetime = NumberRange.new(0.05, 0.09),
+				SpreadDegrees = 5, Flash = { Texture = "rbxasset://textures/particles/sparkles_main.dds", Count = 1,
+					Size = { 0.6, 1.8 }, Lifetime = 0.07, Color = Color3.fromRGB(230, 245, 255) } },
+			-- A subtle sideways nudge and roll of the local defender's camera toward the slip: a quick push in
+			-- the first OutFraction of Seconds, then a slow settle (not a symmetric out-and-back).
+			CameraShift = { DistanceStuds = 0.35, RollDegrees = 1.5, FovKick = 2, Seconds = 0.45, OutFraction = 0.25 },
+			-- Built-in swish, pitched up and cut short so it is distinct from the hit sounds.
+			Sound = { Id = "rbxasset://sounds/action_swim.mp3", Volume = 0.7, PlaybackSpeed = 2.4, MaxSeconds = 0.3 },
+		},
 		-- Hit-stop: both fighters' animations nearly freeze at contact (SpeedScale), then catch up so
 		-- they still end on their Config time. Heavy hits freeze a little longer.
 		HitStop = { AttackerSeconds = 0.07, TargetSeconds = 0.07, HeavyExtraSeconds = 0.04, SpeedScale = 0.02 },
@@ -914,6 +1481,12 @@ Config.Ui = {
 			Interrupted = "Your concentration was broken.",
 			Busy = "Not while attacking.",
 			Stunned = "Not while stunned.",
+			KnockedBack = "Not while knocked back.",
+			Blocking = "Not while blocking.",
+			GuardBroken = "Your guard is broken.",
+			Weaving = "Not while weaving.",
+			WeaveRecovery = "Not while recovering from a weave.",
+			Staggered = "Not while staggered.",
 			Meditating = "Not while meditating.",
 		},
 		GamepadKeys = { ButtonY = "Y", ButtonL1 = "L1", DPadUp = "D-pad Up", ButtonA = "A", ButtonB = "B" },

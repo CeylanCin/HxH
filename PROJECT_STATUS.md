@@ -4,16 +4,32 @@ The living project report, updated after every implementation task. Design rules
 
 - Roblox place: **Hxh proto** (placeId 112377685848522)
 - Repository: **https://github.com/CeylanCin/HxH** (private, branch `main`)
-- Last updated: **2026-10-24**, after *locking in the animation method* (`ANIMATION_GUIDE.md`; the owner approved the current animations). Before that the same day: the second animation feedback round (fluid punches like the reference, combat idle, impact VFX, hit feel) and *Combat animations (M1 string, reactions, hit feedback)*. Before that (2026-10-23): combat phase 1, the stabilization pass, the combat design, the technique UI rework, the audit, the GitHub setup, and the core technique lifecycle (Ten, Zetsu, Ren).
+- Last updated: **2026-10-25**, after the **live (uploaded) combat animations, bug P2** (88 ids in `Config`; §3g). Before that the **weave animations, weave effects and M2 client prediction** (presentation only; weave cooldown 1.0 -> 4.0 by owner decision; §3f). Before that the **published-game fix** (menus and combat input missing outside Studio; §8l). Before that: **combat phase 4: weave and counters** (owner-approved; §3e, §8k). Before that the same day: the **M2 / KnockedBack animations and M2 impact VFX** (presentation only; §3d). Before that the same day: **combat phase 3: M2, guard break, KnockedBack** (owner-approved). Before that (2026-10-24) **combat phase 2: blocking and the guard bar** (owner-approved). Before that the same day: *locking in the animation method* (`ANIMATION_GUIDE.md`; the owner approved the current animations). Before that the same day: the second animation feedback round (fluid punches like the reference, combat idle, impact VFX, hit feel) and *Combat animations (M1 string, reactions, hit feedback)*. Before that (2026-10-23): combat phase 1, the stabilization pass, the combat design, the technique UI rework, the audit, the GitHub setup, and the core technique lifecycle (Ten, Zetsu, Ren).
 - **Roadmap change (owner-approved 2026-10-23):** combat now comes **before** the Hatsu framework, because the Nen techniques need combat to be tested. Combat phases 1–4 come before Ken, Gyo/In and En (m-15). See `TECHNICAL_DECISIONS.md` §9.
 - **Roadmap change (owner-approved 2026-10-24):** the **M1 animations of combat phase 5** were pulled forward before phase 2, because attacks were unreadable without them (`TECHNICAL_DECISIONS.md` §4.14).
-- **Current milestone:** combat phase 1 is built and tested, and the **M1 string now has whole-body placeholder animations** (2 punches, a kick, a body hook, a kick finisher), hit reactions and hit feedback. All of it is client presentation; server results did not change (dummy suite 34/34).
-- **Next recommended task:** **combat phase 2** (blocking and the guard bar), **after the owner's approval**.
+- **Current milestone:** combat phases 1 and 2 are built and tested: the M1 string with whole-body animations, and now **hold-to-block with a frontal guard, a guard bar, GuardBroken, block animations and block effects** (block suite 28/28, M1 suite still 34/34, regression 10/10).
+- **Milestone update (2026-10-25):** combat phase 3 is built and tested on the server: **M2 (C / R1 / locked right click / touch Heavy), guard break, KnockedBack, M2 cooldown, M2 as chain ender** (M2 suite 35/35 at `GuardDamageFraction` 1, fraction-dependent checks also passed at 0.6; M1 suite 34/34, BlockSuite 28/28, regression 10/10). 
+- **Presentation update (2026-10-25):** M2 now has a **haymaker animation** (`M2`), a **`KnockedBack` animation**, a more powerful **M2 impact effect** with caps, a thicker trail and a faint windup cue. Server untouched (Suite 34/34, BlockSuite 28/28, M2Suite 35/35, regression 10/10 re-run afterwards). The look is **not approved yet**; M2 client prediction was added afterwards (§3f); no M2-specific sound beyond a heavier thud.
+- **Milestone update (2026-10-25, later):** combat phase 4 is built and tested on the server: **weave (Q / "A" on AZERTY, gamepad B, touch Weave), WeaveRecovery on a miss, WeaveCounter with faster M1/M2, attacker Staggered, no latency grace** (WeaveSuite 40/40; Suite 34/34, M2Suite 35/35, regression 10/10, BlockSuite 28/28 twice after one intermittent 27/28). The weave was invisible at that point; its animations, effects and the M2 prediction came next (§3f; the weave cooldown is now **4.0 s**, WeaveSuite still 40/40).
+- **Weave rework (2026-10-25, later; presentation only):** after the owner's drawing the weave is **one slip to the right or left that stays** (side picked per weave from the entry time, visual only), ends on the evaded pose, is held by a new `WeaveHold` slot while in Weaving / WeaveCounter, recovers over 0.25 s when the state ends, and a counter blends in from it. `WeaveMiss` starts on the evaded pose; its lean now only fades. **Tested-pass:** Weave 201.2-201.6 ms (Config 200), WeaveMiss 354.6 ms (350), counter M1 about 340 ms, never two tracks per slot; head stays at +1.75 / -1.53 studs (+2.17 / -2.06 on the 1.35x rig) through the hold, recovery only after the state ends; soles within 0.03 studs of the rig's idle ground (default dummy and 1.35x); effects fly away from the slip side; Suite 34/34, BlockSuite 28/28, M2Suite 35/35, WeaveSuite 40/40, 0 server errors (`NenRegression` not re-run: no server script changed). **Look not approved.** Staggered not changed (does not depend on the weaver's side). Details: `ANIMATION_SLOTS.md`, `ANIMATION_GUIDE.md` §4-§6.
+- **Live animations (2026-10-25):** save and **publish the place**, then check a fight in a live server (bug P2 stays open until you have seen it there); revoke the API key (P4). Then the review items below.
+- **Next recommended task (older line, kept):** the weave / counter / Staggered **animations and effects** (the next combat task, after your approval), and your answers in §6 item 0b. See §5.
 
 **Status vocabulary:** **Implemented** · **Tested-pass** · **Tested-fail** · **Untested** · **Planned**.
 
 > **Studio notes**
+> - **Live animations (2026-10-25):** `Config` (ids + `ExportScaleTolerance`) and `CombatAnimations` were written into the open place through MCP; Studio and `src/` match (Config 98052 B / Adler-32 2231482417, CombatAnimations 15079 B / 2956921520; 45 scripts in the three roots). **Save the place, then publish again**: the live game only changes when you publish. The temporary test modules were deleted (ServerStorage is empty); `Players.RespawnTime` is back to 3. The tests killed your character 9 times (the regression file once; the WeaveSuite player section 4 times in each of its two runs, the first run's result was lost to an MCP timeout) and respawned it; Ten was started and cancelled while Activating (free). Not re-read from the DataStore.
+> - **Weave rework (2026-10-25, later):** `Config`, `CombatAnimations`, `CombatAnimator` and `CombatFx` were written into the open place through MCP; Studio and `src/` match (length + Adler-32: Config 93490 / 958003519, CombatAnimator 27042 / 2701850817, CombatAnimations 11943 / 2571359597, CombatFx 33878 / 747952585). **Save the place, then publish again.** The temporary test module was deleted from ServerStorage.
+> - **Weave presentation task (2026-10-25):** `Config`, `CombatAnimations`, `CombatAnimator`, `CombatFx`, `CombatInput` and `NenClient` were written into the open place through MCP (the weave cooldown in `Config` is the only server-side change). Studio and `src/` match on all 45 scripts (length + Adler-32, final run: Config 88623 B / 4138949983, CombatAnimator 23488 B / 206978810, CombatFx 33469 B / 748835895). **Save the place, then publish again.** The temporary test modules were deleted (ServerStorage is empty). Test lighting and camera changes were client-only and ended with the playtest.
+> - **Published-game fix (2026-10-25):** `CombatAnimations`, `NenClient` and `Config` were written into the open place through MCP; Studio and `src/` match on all 45 scripts. **Save, then publish again (File → Publish to Roblox)**: the live game only changes when you publish.
+> - **Combat phase 4 scripts were written into the open place through MCP (2026-10-25):** `Config`, `CombatState`, `MeleeService`, `NenServer`, `CombatInput`, `NenClient`. Studio and `src/` match on all 45 scripts (length + Adler-32, §8k). **Save the place.** The temporary test module was removed (checked: ServerStorage is empty). Simulated network lag was set back to 0 and `RespawnTime` back to 3 (checked).
+> - **What the phase 4 tests did to your character (Natsu_Game):** killed 5 times (4 respawn tests with `RespawnTime` 0.3, one regression test), hit by test dummies (health reset afterwards in the lag test), put in HitStun for 4 s on purpose, 6 short meditation sessions started and stopped (`Cancelled` or by a test hit), Ten started once after a respawn and cancelled while Activating (free). One request burst sent 60 weaves and one Ten request: the Ten request was rejected (`Weaving`), Ten stayed Inactive. Saved data was not re-read from the DataStore.
+> - **Combat phase 3 scripts were written into the open place through MCP (2026-10-25):** `Config`, `CombatState`, `CombatService`, `MeleeService`, `NenServer`, `CombatInput`, `NenClient`. Studio and `src/` match on all 45 scripts (length + Adler-32; the seven changed ones are listed in §8j). **Save the place.** `Config.Combat.M2.GuardDamageFraction` was set to 0.6 for one test run and put back to 1 (checked). The temporary test module in ServerStorage was removed (checked: ServerStorage is empty).
+> - **What the phase 3 tests did to your character (Natsu_Game):** killed 3 times (regression file, and two respawn tests with `Players.RespawnTime` temporarily 0.3 s, restored to 3), meditation started and stopped once, Shift Lock toggled on and off. A request burst sent 60 M2 and one Ten request: the Ten request was rejected (`Busy`), so Ten mastery did not change. Not re-read from the DataStore.
+> - **Full-body glow removed (2026-10-24, presentation only):** `CombatFx` and `Config` were re-pasted into the open place and match `src/` (Config 66185 B / Adler-32 4041560586, CombatFx 19687 B / 1256492987). Suite 34/34, BlockSuite 28/28. The Output window returned no text when read; no error was seen. **Save the place.** The two test dummies and the temporary test module were removed.
 > - Studio changes live in the open place until it is saved or published. Save the place (File → Save / Publish).
+> - **Combat phase 2 scripts were written into the open place through MCP (2026-10-24)**: the new `GuardService` and `GuardBar` and 10 changed scripts. Studio and `src/` match on all 44 scripts. **Save the place** to keep them in the `.rbxl`. The temporary test module used during testing was removed from ServerStorage (checked).
+> - **What the phase 2 tests did to your character (Natsu_Game):** killed twice (regression file, and a block-on-death test with `RespawnTime` raised to 20 s, then restored to its old value); stunned for 1.5 s; blocked by server calls; meditation started and stopped about 5 times (one TenTraining session ended by itself with `Failure` after its challenges went unanswered; its effect on saved data was not checked); moved to (−30, 4, 25) on the baseplate. **Ten was Active for about 15 s** during the rate-limit test (a Technique request in the spam burst), so your saved Ten mastery rose from **15.26% to 15.56%**. It is test data; tell me if you want it set back.
 > - **The animation scripts and the new Config were written into the open place through MCP (2026-10-24).** Save the place (File → Save / Publish) to keep them in the `.rbxl` too; `src/` already has them. (The 2026-10-23 scripts were saved: the reopened place matched `src/` 40/40.)
 > - **Studio API access is ON.** Playtests read and write the real `NenProfiles` DataStore. Your key `player_135157861` holds **test data**: NEN_AWAKENED, Ten 15.19%, Zetsu 14.36%, Ren 5.89%.
 >   - The 2026-10-24 tests only cancelled one Ten activation while it was still activating (free, banks nothing), so no saved value should have changed. This was **not** re-read from the DataStore.
@@ -42,7 +58,7 @@ The living project report, updated after every implementation task. Design rules
 | **Per-action rate limit** (Combat 15/s burst 10, Technique unaffected) | **Tested-pass** | 50 spammed requests from the client (§3) |
 | **Combat input** (left click; silent over the menu) | **Tested-pass on desktop** | Real MCP mouse clicks |
 | Combat input on gamepad R2 and the touch Attack button | **Untested** | No device through MCP (button hidden on keyboard: checked) |
-| Placeholder hit flash | **Tested-pass** | 5 hits → 5 `Highlight` flashes on the client, all removed |
+| Placeholder hit flash (full-body `Highlight`) | **Removed 2026-10-24** (owner found it ugly) | Code (the `Highlight` was created per hit, never pooled) and the `Config.Ui.Combat` entries deleted, for the hit and the guard break. Check: 10 hits → 0 `Highlight` instances at any time (Heartbeat monitor), 0 left afterwards; light-hit and guard-break frames show localized effects only |
 | Two real players fighting each other | **Untested** | MCP can only run a solo playtest |
 | **M1 animations: 5 whole-body attacks** (jab, cross, lead kick, body hook, kick finisher), procedural placeholders | **Tested-pass** (look: see §3) | Frozen-pose screenshots in Studio; live dummy strings; your real click |
 | **Hit reactions** (A / B alternating, Heavy for steps 4–5) held for the stun | **Tested-pass** | Dummies and your player |
@@ -54,9 +70,35 @@ The living project report, updated after every implementation task. Design rules
 | **Combat idle** (guard held between moves) | **Tested-pass** | Played after every attack and hit; 1.6 s loop measured; no double playing |
 | Camera shake / FOV punch, impact sounds | **Implemented, Untested** | Run without errors on every hit; not seen (camera) or heard (sound) through MCP |
 | Real animation ids (fallback and stretch) | **Tested-pass in an isolated copy** | A bogus id fell back to the placeholder; a real 1.75 s animation stretched to 0.399 s and 0.711 s |
+| **Live animations: 88 uploaded ids (22 slots x 4 scale buckets), per-scale selection with fallback** | **Tested-pass in Studio** (published game and other players **Untested**) | §3g: every uploaded sequence equals the exporter output; every slot loaded by id on a default dummy and a 1.35x rig, identical to the placeholder; the game's own controller plays the ids (block, walk-while-block stance fade, weave hold, M1, combat idle); bogus id and missing ids fall back |
 | Feet planted on different avatar sizes | **Tested-pass** | Dummy (scale 1) and your avatar (scale 1.35): feet within 0.03 studs of the ground |
 | Animations seen by a second real player; live (non-Studio) servers | **Untested** | MCP runs solo Studio playtests only |
-| Combat: block, guard bar, M2, weave, other animations | **Planned** (phases 2–5, each needs approval) | `COMBAT_DESIGN.md` |
+| **Combat phase 2: hold-to-block (F), frontal guard (180°), BlockStun** | **Tested-pass** | Block suite (`tests/CombatDummies.luau` `MODE = "BlockSuite"`, 28/28) and a real held F key (§3b) |
+| **Guard bar values: drain formula, zero regen while blocking, delayed slow regen, GuardBroken, partial refill** | **Tested-pass** | Block suite, server clock |
+| **Passive-blocker rule** (holding block against strings breaks the guard) | **Tested-pass** | Breaks on the 2nd hit of the 2nd string (blocked hit 7, 3.6 s) |
+| **Guard bar display** (only below 100%, colours, fade, flash on break, one per character) | **Tested-pass (desktop, one client)** | Screenshots and client sampling (§3b). Seen on dummies from your client = another character's bar on your screen; a second real player is Untested |
+| **Block animations** (BlockHold, BlockStance, BlockHit, GuardBroken) | **Tested-pass (timing, feet); look not yet approved** | 198/200 plays within one frame of Config; feet within 0.014 studs on both rig sizes; screenshots (§3b) |
+| **Block effects** (blue block spark, red guard-break burst) | **Tested-pass (visual, after a fix)** | Frozen-frame screenshots; the first version was hidden between the bodies (§3b) |
+| Block on gamepad L2 and the touch Block hold button | **Untested** | No device through MCP (the button is hidden on keyboard: checked) |
+| Window focus loss releasing the block | **Untested** | MCP cannot trigger `WindowFocusReleased`; code path exists |
+| Hit `DamageType` (Blunt; Sharp/Ballistic reserved) + `canBlockDamageType` extension point | **Implemented**, validation **Tested-pass** | Unknown type rejected (`BadDamageType`), `Sharp` passed through; no weapons exist |
+| **Test arena near spawn** (Studio only): an attacker dummy that keeps throwing M1 strings, an immortal training dummy, a HEAL pad and an AURA pad | **Tested-pass** | Playtest 2026-10-24 (§8i) |
+| **Combat phase 3: M2 heavy attack** (timings, movement, reach, arc, MaxTargets 2, cooldown from end of Recovery) | **Tested-pass** (server) | M2 suite, server clock (§3c) |
+| **M2 guard break** (blocker in the arc: GuardBroken, no push, 4 damage, then an M1 punish combo lands) | **Tested-pass** | M2 suite, section Blocker |
+| **M2 on a non-blocker / from behind a blocker: KnockedBack + push**, rooted, gates, not hittable (m-9) | **Tested-pass** | M2 suite; a hit on a GuardBroken target gives HitStun without a push |
+| **`GuardDamageFraction`** 1 (instant break) and 0.6 (two M2s) | **Tested-pass** | Suite run once per value (§3c) |
+| **M2 interruption** (Startup and Active), **no cooldown after an interrupted M2** | **Tested-pass** | M2 suite, with a control run |
+| **M2 as the next hit of a string** (buffered) and cooldown rejections | **Tested-pass** | M2 suite |
+| **Forced awakening by M2**: unblocked Ren M2 yes; blocked, guard-break and M1 string no | **Tested-pass** | M2 suite |
+| **M2 on the real keyboard (C) and real right click with the mouse locked** | **Tested-pass once each** (desktop, MCP) | Server attribute log (§3c); unlocked right click starts nothing |
+| M2 requests: malformed payloads, spam, `Meditating` gate, death and respawn of a player | **Tested-pass** | Client-side `FireServer` and server log (§3c) |
+| M2 on gamepad R1 and the touch Heavy button; a second real player | **Untested** | No device or second client through MCP (Heavy button exists and is hidden on keyboard: checked) |
+| **M2 haymaker animation, KnockedBack animation** (placeholders, whole body) | **Tested-pass (timing, feet, no double play); look not yet approved** | Durations 899.1–900.6 ms (Config 900) and 698.6–701.0 ms (700) on a dummy and the 1.35× avatar; frozen screenshots (§3d) |
+| **M2 impact VFX** (bigger flash, longer needles, thicker ring, dust, thud, longer hit-stop, stronger shake and FOV punch, thicker trail, windup cue, scaled guard-break burst) | **Tested-pass (visual, frozen frames); camera shake, FOV punch and sound Implemented, Untested** | Frozen-frame screenshots of an M2 hit, a guard-break M2 and the windup (§3d) |
+| **M2 client prediction** (own attack on press) | **Tested-pass** (real C key, solo Studio) | Starts at the press (+0.2 ms) and 65 ms before the replicated state; a double press plays once; a rejection stops it in the same frame; a dropped press stops it after 317 ms; a press inside the cooldown predicts nothing; an interrupted M2 sets no cooldown (§3f) |
+| **Weave / WeaveMiss / Staggered animations** (placeholders, whole body) and **counters** (M1 / M2 slots, Startup played faster) | **Tested-pass (timing, feet, impact alignment); look not yet approved** | Durations within 12 ms of Config on dummies and the 1.35x avatar; counter impact at the server's Active phase; frozen screenshots (§3f) |
+| **Weave effects** (speed lines, afterimage ribbons, whiff streak, swish, camera shift) | **Tested-pass (frozen frames, camera sampling); sound Implemented, Untested by ear** | §3f |
+| Combat: weave, remaining animations | **Planned** (phases 4–5, each needs approval) | `COMBAT_DESIGN.md` |
 | Ten / Zetsu / Ren effects | Tested-pass (earlier task) | Modifier values re-checked live this task (see §3) |
 | **Ren without Ten** (rule change) | **Tested-pass** | Real R key with Ten inactive → Ren Active, Ten stays Inactive; ending Ten leaves Ren Active |
 | Ren pressure on characters without Nen | Tested-pass | This task: overlay and cue shown on your unawakened player near an NPC with Ren alone |
@@ -80,23 +122,23 @@ ReplicatedStorage.Nen
 ServerScriptService.Nen
   NenServer (Script)
   NenProfiles, AuraService, TechniqueService, RenPressure, MeditationService, AwakeningService,
-  CombatService, CombatState+, MovementService+, MeleeService+,
+  CombatService, CombatState+, MovementService+, MeleeService+, GuardService#, TestArena (dev),
   Persistence, NenEntities, EntityUtil, Net, SafeLoop
   Exercises/NodePulse, Exercises/TenCirculation
 StarterPlayer.StarterPlayerScripts.NenClient (LocalScript)
   ClientState, Ui, Bindings, StatusHud, TechniqueBar, TechniqueWheel, Menu,
   MenuTabs/Nen, MenuTabs/Stats, MenuTabs/Settings, Settings, CombatInput+, CombatFx+,
-  CombatAnimations*, CombatAnimator*,
+  CombatAnimations*, CombatAnimator*, GuardBar#,
   MeditationUi, PressureFx, Views/NodePulse, Views/TenCirculation
-(+ = new in combat phase 1, * = new in the animation pass)
+(+ = new in combat phase 1, * = new in the animation pass, # = new in combat phase 2)
 ```
-42 scripts in total. Studio and `src/` match byte for byte (length + Adler-32, 42/42, checked after this task). No scripts exist outside these three roots.
+45 scripts in total. Studio and `src/` match byte for byte (length + Adler-32, checked after each change; 45 after the test arena). No scripts exist outside these three roots.
 
-**Tools (not part of the place):** `tools/animation/genposes.py` + `ik3d.py` generate the placeholder pose table (planted-foot IK). See `ANIMATION_SLOTS.md`.
+**Tools (not part of the place):** `tools/animation/genposes.py` + `ik3d.py` + `armik.py` generate the placeholder pose table (planted-foot leg IK; arms solved from target points for the block guard). See `ANIMATION_SLOTS.md`. **Live animations (2026-10-25):** `export_rbxmx.py` (Config -> `.rbxmx` per slot and scale), `upload_animations.py` (Open Cloud Assets API, dry run by default, key only from the `ROBLOX_API_KEY` environment variable), `write_ids_to_config.py` (manifest -> `Config`), settings in `animation_config.json` and the non-secret manifest `animation_ids.json` (slot, bucket, assetId, SHA-256).
 
 **Tests (not part of the place):** both live in `tests/`, outside `default.project.json`, so they are never built into the game. How to run each is written at the top of the file.
 - `tests/NenRegression.luau`: H1, M1, L4.
-- `tests/CombatDummies.luau`: combat phase 1. `MODE = "Suite"` runs the automated checks on dummies; `MODE = "Sparring"` puts an Idle dummy in front of you and a scripted attacker (M1 only) that attacks you, for hands-on tests. Dummies are always destroyed, then a leftover check runs.
+- `tests/CombatDummies.luau`: `MODE = "Suite"` (combat phase 1, 34 checks), `MODE = "BlockSuite"` (combat phase 2, 28 checks), `MODE = "WeaveSuite"` (combat phase 4, 40 checks, 13 sections, `_G.NenWeaveOnly` reruns one; the last section uses the player, `_G.NenWeavePlayer = false` skips it), `MODE = "M2Suite"` (combat phase 3, 35 checks; run once at `GuardDamageFraction` 1 and once at 0.6, `_G.NenM2Only = "<section>"` reruns one section), `MODE = "Sparring"` (an Idle dummy, a **Blocking dummy** that turns to face you, a **Weaver dummy** that weaves 0.1 s before the Active window of every attack you start and counters with an M1, and a scripted attacker that throws full 5-hit strings with a 1.5 s pause, `SPARRING_PATTERN = "Strings"`, or mashes, `"Mash"`). The mode can also be set with `_G.NenCombatTestMode` so one pasted copy serves every mode. Dummies are always destroyed, then a leftover check runs.
 
 ### UI structure
 `PlayerGui.NenGui` is built once (`ResetOnSpawn = false`, `ScreenInsets = CoreUISafeInsets`). It contains:
@@ -123,11 +165,216 @@ StarterPlayer.StarterPlayerScripts.NenClient (LocalScript)
 | Menu | N | D-pad Up (B closes) | Menu button |
 | Techniques | T / Z / R (rebindable per session) | via the wheel | tap a slot |
 | **M1 attack** | Left click | R2 | Attack button (left of jump) |
-| Reserved for later combat phases | C (M2), F (block), Q (weave; "A" on AZERTY) | R1, L2, B | — |
+| **Block (hold)** | F | L2 | Block button (hold; left of Attack) |
+| **M2 (heavy)** | C, or right click **only while the mouse is locked** (Shift Lock / first person) | R1 | Heavy button (above Attack) |
+| **Weave** | Q (the key labelled "A" on AZERTY) | B | Weave button (above Block) |
 
 Key labels follow the player's keyboard layout (`GetStringForKeyCode`). On your AZERTY keyboard the default keys show as **T, W, R** and Meditate as **","**. These are the physical keys you press, because Roblox key codes are physical positions.
 
 ---
+
+## 3g. Live (uploaded) combat animations, bug P2 (2026-10-25, presentation only, no gameplay change)
+**What was done.** Every animation slot is exported from `Config` as a real `KeyframeSequence` (`export_rbxmx.py`), uploaded as an Animation asset through the Open Cloud Assets API (`upload_animations.py`, creator: user 135157861 = Natsu_Game, API key read only from the `ROBLOX_API_KEY` environment variable) and its id written into the slot (`write_ids_to_config.py`): 22 slots x 4 rig scale buckets (0.90, 1.00, 1.15, 1.35) = 88 ids, 79 distinct assets (slots without a hip drop share one asset). `CombatAnimations.Get` picks the bucket's id (or the nearest bucket within `ExportScaleTolerance` 0.15), then `AnimationId`, then the Studio placeholder, then (live) the nearest bucket. Uploaded ids load lazily the first time a rig of that scale needs them. The Roblox docs followed: `POST /assets/v1/assets` (multipart: `request` JSON with `assetType` "Animation" + `fileContent` as `model/x-rbxm`), then `GET /assets/v1/operations/{id}` until `done`. The first live upload (`Weave`, scale 1.00) was accepted by Roblox without any workaround and was tested alone before the owner's "go"; then the other 78 distinct assets followed in one run (several minutes; no 429 or 5xx retry was printed).
+
+| Check | Result |
+|---|---|
+| Exporter vs the runtime builder (structure checksum + numeric signature of the registered placeholder read back with `GetKeyframeSequenceAsync`) | **Tested-pass**: 31 of the 88 slot/scale combinations compared, every slot at least once, 0 differences (rotations equal within float precision) |
+| Uploaded `Weave` read back from Roblox | **Tested-pass**: identical to the exporter output (`AuthoredHipHeight` 2, `Loop` false, priority Action) |
+| `Weave` 1.00 on two dummies, uploaded id vs placeholder, 3 frozen points | **Tested-pass**: length 1.000 / 1.000, priority and `Looped` equal, 0.0000 studs and 0.04 degrees of difference, soles 0.002 above ground for both; stretched duration 200.0 ms for both (Config 200) |
+| **Every slot by id**, default dummy (scale 1.00) and a scaled rig (1.35), uploaded vs placeholder, 3 points each | **Tested-pass**: 22/22 and 22/22; position difference 0.0000 studs, rotation at most 0.08 degrees, sole difference 0.0000, same length / priority / loop. (The scaled rig `Model:ScaleTo(1.35)` stands 0.1 stud low in absolute terms for both animations, a placement artifact of that test rig) |
+| Sole heights on **your real 1.35x avatar** with the uploaded ids (root anchored, 5 points per slot, measured against the standing pose) | **Tested-pass for "same as the placeholder"** (difference 0.0000 on both test rigs); no slot puts a sole more than 0.03 studs below its standing height (lowest: `M1_2` -0.027, `WeaveMissL` -0.024); the kicks, M2 and weave poses lift a foot on purpose (up to +0.11). **Absolute planting against true ground was not re-measured**: my avatar placement in that test sat 0.065 below the ground, so the earlier measurement (feet within 0.03 studs, same pose data) is what applies |
+| The **game's own controller** plays the ids on your avatar | **Tested-pass** (real `CombatAnimator`, requests through the Combat remote): `BlockHold` + `BlockStance` + `Idle_Combat` while blocking; **BlockStance fades out while walking (root speed 8) and comes back when still**, BlockHold stays at weight 1; `Weave` -> `WeaveHold` -> `WeaveMiss` on a missed weave; `M1_1` then the looping `Idle_Combat` |
+| No id / bogus id / scale with no export | **Tested-pass**: M2 with ids removed plays the placeholder; `rbxassetid://1` falls back to the placeholder, the only output is Roblox's own `ContentId: ... failed due to: Request asset was not found` line (no error from game scripts); scales 0.85-1.50 pick the nearest bucket, 0.75 / 1.60 / 2.00 use the placeholder |
+| Suites after the change | Suite **34/34**, BlockSuite **28/28**, WeaveSuite **40/40**, M2Suite **35/35**, `tests/NenRegression.luau` **10/10** (see below for one test fix) |
+| Output | Server and client `LogService` listeners: only my probes and the regression test's two deliberate loop-error warnings (`NenTestLoop`, `AuraTick`) |
+| Secrets | Repo and my scratch folder searched for the first and last 16 characters of the key: **PASS** (no occurrence). The key is only in the user environment variable (and in this chat, which you should treat as exposed: revoke it) |
+| **Published game, other players, a cold client with slow networking** | **Untested** (needs you): republish, then watch a fight with the F9 console open |
+
+**Test fix (test file only, not a game bug).** M2Suite's `Cooldown` section raised `attempt to index nil with 'T'` in two full runs (it passed alone 3/3): it read the recorder's log right after the state flipped to Idle, before the deferred attribute-changed event had been delivered. Added `task.wait(0.05)` in `tests/CombatDummies.luau` (the same wait the weave suite already uses); M2Suite 35/35 afterwards. Why it surfaced now is unknown (the server scripts did not change).
+
+**What to know.** (1) After changing a pose or a key you must re-export, or the old uploaded animation keeps playing (also in Studio, where an id now beats the placeholder). (2) Uploaded animations cannot be updated in place (Roblox only updates `.fbx`), so every change makes new assets; the old ones stay on your account. (3) Pre-existing, found while measuring: on the 1.00 rig `WeaveMissL` dips a sole 0.056 below the ground at its lowest point (the `WeaveMiss` right-side variant 0.013); the placeholder does the same. (4) Nothing was checked with a hip height other than the default R15 (`AuthoredHipHeight` is left at 2 like the placeholders). (5) The first fight of a new rig scale in a live server can start a few frames before its animations have preloaded; those first frames show no animation.
+
+## 3f. Weave animations, weave effects and M2 prediction (2026-10-25, presentation only)
+**STEP 0 (owner decision):** `Config.Combat.Weave.CooldownSeconds` 1.0 -> **4.0** (from the press, hit or miss; nothing else changed, `LatencyGraceMaxSeconds` stays 0). It is the only server-side change. `tests/CombatDummies.luau` WeaveSuite now reads it from Config: its cooldown check (poll window = cooldown + 0.6 s) and its spam check (window = 3 x cooldown + 0.2 s, expects 4 windows) were hard-coded to 1.0 and **would have failed with 4.0** (the spam check would have seen 1 window). There was no lag test in the suite (the lag figures in §4.17 came from one-off measurements, not rerun: they only need 4 s between trials now). The player section already waited `CooldownSeconds`. **WeaveSuite 40/40** at 4.0 (before and after the presentation work; the spam run takes 12 s).
+
+**Final suites** (fresh playtest, the avatar standing and Idle, run through a temporary ModuleScript that was then deleted): Suite **34/34**, BlockSuite **28/28**, M2Suite **35/35** (`GuardDamageFraction` 1), WeaveSuite **40/40**, `tests/NenRegression.luau` **10/10**. Errors and warnings captured with `LogService.MessageOut` on both sides: **client 0**; server 2 warnings, both deliberate (`NenTestLoop` and `AuraTick` loop errors of the regression test).
+
+| Check | Result |
+|---|---|
+| Durations on dummies (legacy estimator, Config in brackets) | M1 395-405 ms (400), M1_4 419-424 (420), finisher 705-713 (710), HitStun A/B 499-507 (500), heavy 544 (550), finisher stun 693 (700), M2 898-901 (900), KnockedBack 703-704 (700), Weave 199.6-203.9 (200), WeaveMiss 349-350 (350), Staggered 445-450 (450) |
+| Same on the 1.35x avatar | Weave 199-201, WeaveMiss 346-354, Staggered 449.6, M2 898-916 (see the prediction run) |
+| Counters (robust estimator: raw samples, interpolated end) | counter M1 347 / 346 ms on a dummy / the avatar (340), counter M2 734 / 729 (725). **Found and fixed:** the first run measured 398 and 923 ms, i.e. the counter played at normal speed, because two state entries in one network tick fire the `Since` signal twice (§4.14); the track position when the server's Active phase reaches the client is 0.127-0.133 s (M1, impact pose 0.12) and 0.358-0.367 s (M2, 0.35) |
+| Hit-stop and the other estimator | Some values of the robust estimator are up to 19 ms off (M2 918.7) because it uses two samples at the start; the legacy formula of the guide gave 898-901. Both are inside one frame plus sampling error |
+| Frozen poses, soles | Weave, WeaveMiss and Staggered on a default dummy and the 1.35x avatar: soles 0.000-0.003 studs, except the deliberate rear heel lift of the first Staggered pose (0.10 / 0.14). Foot positions in root space are identical between the guard and the slip |
+| Screenshots | Front and side lineups of the slip, of the WeaveMiss poses and of the Staggered poses (side and three-quarter); a top view of the effect with facing-camera dots. Honest notes: the slip reads clearly from the front; WeaveMiss reads as a forward-hunched collapse (side view) but Catch and Hold look alike; **Staggered iteration 1 pointed the swept arm at the ground, fixed once** (less lean, arm raised) and it now reads as an overextended arm; the speed lines are thin and faint in daylight (clear at night), the afterimage ribbons are subtle |
+| Effect direction | **Bug found and fixed:** a big Box emitter with `ShapeStyle = Volume` did not move its particles along the direction; `Surface` does. Verified from a top camera (dots fly towards -X, away from the slip side). The whiff streak flies from the striking limb towards the weaver |
+| Camera shift (local defender) | Sampled each render frame: 0.348 studs sideways (Config 0.35), 1.49 degrees of roll (1.5), +1.99 field of view (2), 0.216 s (0.22), back to the baseline exactly |
+| Sound | Plays at the trigger and stops at 0.316 s (`MaxSeconds` 0.3). **Not heard**: I cannot hear through MCP, only the timing was checked |
+| M2 prediction (real C key) | Animation starts +0.2 ms after the press, the server enters Attacking 34 ms after the press, the client sees the state 65 ms after the press, so the lead over the no-prediction case is about 65 ms; the confirmed prediction plays once without a restart |
+| Rejection | A `CombatRejected` (sent by a server listener on the real request) stopped the predicted track at the same millisecond (+66.0 ms vs the message at +65.9); the real M2 that the server also accepted then started normally |
+| Dropped press | With the server's Combat bucket drained the press was dropped silently; the predicted track stopped at +317 ms (`PredictionConfirmSeconds` 0.3 + ping) |
+| No double play, no stale cancel | A double press (3 ms apart) played one track (the second press was rejected `Busy`, arriving with the confirmation); a `CombatRejected` for **M1** arriving while an M2 was predicted did not stop it; a stale timer did not stop a later attack |
+| Cooldown mirror | A press 1.4 s after the M2 (inside the 1.0 s cooldown) predicted nothing (the server answered `Cooldown`); a press after it was predicted at +0.3 ms and accepted |
+| Interrupted M2 | A forced HitStun 0.1 s into the M2 stopped the animation; a press 0.8 s after the first one was predicted and accepted (no cooldown after an interrupted M2) |
+| M1 prediction (regression) | Two real clicks: M1_1 predicted at +0.2 ms, M1_2 at +0.4 ms of the second click |
+
+**Known limits / open points:** the weave look (poses, effects) and the swish are not approved by you; the weave itself is not predicted (a 0.2 s window owned by the server); an instant counter shows no weave effects on the defender (its WeaveCounter entry is merged with Attacking), only the attacker's whiff streak; `Staggered` is made for right-handed strikes (the jab and the left kick use the same slot); counters are not predicted; two real players, gamepad and touch are untested. Keyboard note: the MCP keyboard and mouse tools queue input until the Studio viewport has been clicked (§6 of `ANIMATION_GUIDE.md`).
+
+**What the tests did to your character (Natsu_Game):** 3 playtests with many real C presses and two clicks, one Weave miss and counters triggered by server calls, a forced 0.3 s HitStun, a request flood of Combat releases (a few thousand), killed once and respawned by the regression file (RespawnTime restored to 3, checked), 4 respawns by the WeaveSuite player section. Ten was started and cancelled while Activating (free). Not re-read from the DataStore.
+
+## 3e. Tests of combat phase 4 (2026-10-25: weave and counters)
+
+**How they were run.** One Studio playtest (solo, client and server share `os.clock()`). `tests/CombatDummies.luau` was put in Edit-mode ServerStorage as a temporary module (byte-identical, Adler-32 checked), cloned and required in the Server datamodel per run; it was fixed once during the session (4 test bugs, listed below) and the fixed file is the one in `tests/`. Output: `LogService.MessageOut` listeners were installed in the server and client test VMs and checked with probe messages from real game scripts (a `Script` and a `LocalScript`), so script errors would have been captured.
+
+| What | Result | Detail (real numbers) |
+|---|---|---|
+| **WeaveSuite** | **Tested-pass, 40/40** (second run; first run 36/40, all 4 failures were test bugs: the step-1 check picked the later M1_1, the counter-window log was stopped before a deferred attribute event, the respawn loop pressed weave inside its own cooldown, the step-5 check did not wait for the chain cooldown) | — |
+| Window and miss recovery (server clock) | Tested-pass | press → Weaving 0.000 s, window 0.200–0.201 s, WeaveRecovery 0.367 s (Config 0.35; one server frame late), walk 0 → 16 (Weaving) → 8 / jump 3.6 (WeaveRecovery) |
+| Cooldown from the press | Tested-pass | first accepted press 1.016–1.017 s after the first (polled every 0.01 s); server spam every 0.03 s for 3.2 s: 4 windows at 0.00, 1.01, 2.04, 3.04 s |
+| Weave vs M1 steps 1–5 (2–5 from HitStun, between hits of a string) | Tested-pass | every step: health unchanged, guard 100, no HitStun, `HitResolved` count unchanged; weaved hit 0.124–0.167 s after the press; attacker never reached Recovery, Staggered 0.451–0.468 s (Config 0.45); next M1 is `M1_1` (after a weaved finisher it was accepted 0.63 s after the stagger: the phase 1 chain cooldown, §4) |
+| Weave vs M2 (press 0.25 s after its start) | Tested-pass | no damage, no KnockedBack, guard 100, 0 `HitResolved`, attacker Staggered; a weaved M2 sets no M2 cooldown |
+| No Zetsu interruption, no forced awakening | Tested-pass | Zetsu stayed `Activating` (control without weave: `Inactive`); unawakened weaver vs Ren M2 stayed `UNAWAKENED` (control: `FORCED_AWAKENING`) |
+| No meditation stop (player) | Tested-pass | session still active after a weaved M1, `HitResolved` 2 → 2; control hit stopped it. The weave was requested through `MeleeService` directly because the remote rejects a weave while meditating (checked separately below) |
+| Counter M1 / M2 | Tested-pass | counter M1 `M1_1`, startup 0.067 s (normal 0.12, expected 0.06), lands 0.084 s into the 0.45 s stagger; counter M2 startup 0.182–0.185 s (expected 0.175), knocks back 0.20 s into the stagger; counter M2 on cooldown → `Cooldown`, counter M1 still accepted |
+| WeaveCounter gates and end | Tested-pass | M1, M2, block, technique, meditation allowed; weave → `WeaveCounter`; window 0.501 s, then Idle; block press inside it → Blocking at once |
+| Weave from Blocking | Tested-pass | guard mode Guarding → Open while Weaving → Guarding again after the counter window; weaved guard-break M2 left the guard at 100; a missed weave from Blocking ends in Blocking |
+| Not allowed from | Tested-pass | GuardBroken `GuardBroken`, KnockedBack `KnockedBack`, Staggered `Staggered`, Attacking `Busy`, Weaving `Weaving`, WeaveRecovery `WeaveRecovery`, cooldown `Cooldown`, dead `NotAlive`; allowed from Idle, Blocking, BlockStun, HitStun |
+| Miss is hittable | Tested-pass | an M1 started in WeaveRecovery: HitStun, 3 damage, 1 `HitResolved` |
+| One window, two attackers | Tested-pass | same step: both Staggered, 0 damage, one WeaveCounter; second hit 0.036 s later (0.168 s after the press): negated; a hit after the window while still in WeaveCounter: normal HitStun |
+| Same swing (M2, 2 targets) | Tested-pass | weaver nearest: farther target not hit; weaver farther: nearer target hit (10), then weaved |
+| Death / removal / respawn in every new state | Tested-pass | death in Weaving, WeaveRecovery, WeaveCounter, Staggered: one Dead entry, nothing after; removal: record dropped; player respawn in each: new character Idle, 0 stale entries, weave accepted at once (cooldown reset) |
+| **Suite / M2Suite / NenRegression** | **Tested-pass 34/34, 35/35, 10/10** | after the phase 4 scripts |
+| **BlockSuite** | **28/28 twice; one earlier run 27/28 (Tested-fail once)** | the failed check: "GuardBroken lasts GuardBrokenSeconds, then … rises again", with duration 1.001 s, state Blocking, guard 50 all correct; the recorded entry after GuardBroken was not Blocking. Not reproduced in the two reruns; the block path is unchanged in phase 4. Cause unknown (logged as C6) |
+| Remote: spam + Technique (client `FireServer`) | Tested-pass | 60 weaves + one Ten request in one frame: the server received 60, processed 10 (1 accepted, 9 `CombatRejected Weaving`), dropped 50 silently; the Ten request reached its handler (`TechniqueRejected Weaving`), Ten stayed Inactive |
+| Remote: malformed payloads | Tested-pass | `{Op="weave"}`, `{Op=5}`, `"Weave"`, `nil`, `{}`, `{Op={...}}`: no reply, no state change; `{Op="Weave", Active="x", Target=workspace, Damage=999}`: accepted (extra fields ignored) |
+| Remote while meditating | Tested-pass | `CombatRejected {Op = "Weave", Reason = "Meditating"}`, no state change |
+| **Real Q key press** (MCP keyboard) | Tested-pass | Idle: request → Weaving → WeaveRecovery 0.20 s → Idle 0.37 s; **during a 4 s HitStun**: HitStun → Weaving at the press |
+| Weave sent while really stunned by a dummy M1 (client `FireServer`) | Tested-pass | in the lag test every successful case was sent during the player's HitStun from M1_1 |
+| Simulated lag 0 / 0.1 / 0.2 s | Measured | see `TECHNICAL_DECISIONS.md` §4.17 (RTT about 0.05 / 0.24 / 0.45 s; the press must reach the server 0–0.2 s before M1_2 lands) |
+| Output window (server and client capture) | **No warning or error from game scripts** | only the probes and the two deliberate errors of the regression test's SafeLoop / AuraTick checks (isolated test copies) |
+| Rejection texts for Weaving / WeaveRecovery / Staggered | Implemented, **Untested** | added after the playtest (Config text only), so a refused technique or meditation shows a sentence instead of a code |
+
+**Not testable through MCP:** the touch Weave button on a real device (layout not even simulated this time), a real gamepad B press (and whether B closing the menu or wheel can also send a weave in the same press), a second real player (weaving another player's hit, seeing the attacker's stagger), real internet latency and jitter (only Studio's simulated lag), and how the timing feels by hand.
+
+## 3c. Tests of combat phase 3 (2026-10-25: M2, guard break, KnockedBack)
+
+**How they were run.** A Studio playtest; `tests/CombatDummies.luau` was put in Edit-mode ServerStorage as a temporary module (81,610 bytes, Adler-32 3331583473, byte-identical to the file; one test bug fixed along the way, see below), cloned and required in the Server datamodel per mode (`_G.NenCombatTestMode`). Dummies are real Nen NPC entities driven through `NenStudioDebug`. Timings use the server's `os.clock()` and the recorded state-entry attributes. Real input and requests came from the Client datamodel (MCP keyboard and mouse, `FireServer`), with a server-side attribute log.
+
+| What | Result | Detail |
+|---|---|---|
+| **M2Suite at `GuardDamageFraction` 1** | **Tested-pass, 35/35** (one check failed on the first run, a test bug: `FindFirstChild("NenKnockback")` returned the Attachment that shares the LinearVelocity's name; fixed in the test, the section was rerun: pass) | Timings: Startup 0.352 / Active 0.099 / Recovery 0.450 (Config 0.35 / 0.10 / 0.45). Walk 3.2 while attacking. |
+| M2 on a blocker in the arc | **Tested-pass** | GuardBroken, rooted, guard 0, damage 4.00, no HitStun or KnockedBack, moved 0.00 studs; the M1 punish combo then landed all 5 hits (3,3,3,3,5), the first 0.684 s into GuardBroken, no gap in the stun |
+| M2 on a non-blocker | **Tested-pass** | Damage 10.00, KnockedBack 0.700 s (Config 0.70), LinearVelocity present, pushed 27.6 studs (Speed x Duration 16.5, slides on the floor), walk/jump 0; gates M1/M2/technique/meditation = `KnockedBack`, block press `Remembered` |
+| Not hittable while KnockedBack (m-9) | **Tested-pass** (state forced for 2.5 s with the real `CombatState.Enter`; M1 and M2 did nothing, the same M1 landed after recovery) | The M2-caused KnockedBack was not used for this check |
+| M2 from behind / outside the arc of a blocker | **Tested-pass** | Normal hit 10, KnockedBack, guard untouched, pushed 21.4 and 21.5 studs |
+| M2 on a GuardBroken target | **Tested-pass** | HitStun, damage 10, no push |
+| Interruption | **Tested-pass** | M1 landing in Startup: attacker took 3, never reached Active, target unhurt, a new M2 accepted at once (no cooldown). Hit 0.034 s into Active: a target that stepped into reach afterwards was not hit; control run without the interrupt: hit for 10. Interrupts in Active tested only against a target that arrives late (a target already in reach is hit first, by design) |
+| Cooldown | **Tested-pass** | Busy mid-Recovery, `Cooldown` in the buffer window, `Cooldown` 0.1 s before CooldownSeconds after Recovery ends, accepted 0.1 s after |
+| Chain ender | **Tested-pass** | Moves `M1_1, M1_2, M2, M1_1`; the M2 started 0.417 s after step 2 began (step 2 lasts 0.40); the buffer slot is shared (`AlreadyBuffered`) |
+| Forced awakening | **Tested-pass** | Unblocked Ren M2 -> `FORCED_AWAKENING`; real M2 on a blocker -> stays `UNAWAKENED`; `ReportHit` with `Outcome "GuardBreak"` raw 10 accepted and no awakening; a raw `Hit` control awakens; a whole Ren M1 string does not |
+| Modifiers | **Tested-pass** | Ren attacker 12.500, Ten defender 9.200, both 11.500; guard-break damage with Ren and Ten 4.600; instant break ignores Ten's 0.92 |
+| Gates | **Tested-pass** | M2 and M1 both `Stunned`, `KnockedBack`, `GuardBroken`, `Blocking` (BlockStun and Blocking), `Busy`, `NotAlive` |
+| Reach, arc, MaxTargets | **Tested-pass** | 8.3 studs hit, 9.1 missed (reach 8.5); 42 deg hit, 50 deg missed; with 3 targets the nearest 2 hit |
+| Death and removal | **Tested-pass** | Attacker dead or removed in Startup: no hit, record dropped; target dead while KnockedBack: Dead and no push constraint left; target removed while KnockedBack: record dropped |
+| **`GuardDamageFraction` 0.6** (Config edited in Studio for this run only, then set back to 1) | **Tested-pass** (Fraction and Awakening sections) | First M2: BlockStun, guard 40.00 (expected 40.00), no damage; second M2 after the cooldown: GuardBroken, damage 4.00; with Ren and Ten the guard fell by 69.000 (0.6 x 100 x 1.15). Blocked M2 did not awaken |
+| **Regression** | **Tested-pass** | M1 suite 34/34; `tests/NenRegression.luau` 10/10 (it also killed and respawned your character); BlockSuite **28/28 on the second run**: the first run, started right after the playtest began, had one failure (`Arc: inside the arc (half arc - 10 deg)`: BlockStun 0, HitStun 0, no damage, i.e. that M1 did not land at all). It did not repeat; cause not found (suspected first-seconds load), so treat it as an unexplained single miss |
+| Real key **C** | **Tested-pass** (once) | Server log: Attacking `M2` Startup at 2865.58, Active +0.37, Recovery +0.47, Idle +0.92 |
+| Real right click, mouse **unlocked** | **Tested-pass** (once) | No combat state change |
+| Real right click, mouse **locked** (Shift key, `MouseBehavior` = `LockCenter`) | **Tested-pass** (once) | Attacking `M2`, Idle +0.90. Shift Lock was toggled back off |
+| Malformed `Combat` payloads (14 variants) | **Tested-pass** | No reply, no state change |
+| Spam: 60 `Combat {Op = "M2"}` (some with extra fields) + one `Technique` request | **Tested-pass** | 1 M2 started; 5 `CombatRejected M2 Busy` replies (the rest dropped by the bucket); the Technique request was still processed (`TechniqueRejected Ten Busy`) |
+| M2 while meditating | **Tested-pass** | `CombatRejected M2 Meditating`, no state change |
+| Player death and respawn | **Tested-pass** | Died right after an M2 (cooldown running): after respawn state Idle, walk 16, M2 accepted at once. Died in Startup: state Dead, after respawn Idle, walk/jump 16/7.2, attribute Idle |
+| Client with M2 | **Tested-pass (limited)** | `GetAttackDuration("M2")`, `GetStunDuration` and `Get("M2")` return nil without error; `HeavyButton` exists, hidden on keyboard. The Output window returned no text, so client errors were not read directly |
+
+**Cannot be tested through MCP:** touch (Heavy button tap), gamepad R1, a second real player (owner-simulated knockback of a player and what another client sees), real network lag for M2, window focus loss.
+
+## 3d. M2 / KnockedBack animations and effects (2026-10-25, presentation only)
+**How they were run:** Studio playtests (solo) through MCP. Preview rigs (`CreateHumanoidModelFromDescription`, only the root anchored) for frozen poses, tagged NPC dummies (`NenEntities.AddNpc`, anchored root) and your own avatar for timing, then the server suites. Scripts changed: `Config`, `CombatAnimations`, `CombatAnimator`, `CombatFx` (Studio and `src/` match on all 45 scripts, length + Adler-32). `tools/animation/genposes.py` regenerates the 47 poses byte-identically to Config.
+
+| Check | Result | How and what happened |
+|---|---|---|
+| Durations = Config | **Tested-pass** | Sampled in `RunService.Stepped` while `TimePosition < Length`: attacker `M2` 899.1, 900.0, 900.4, 900.6 ms (Config 900); `KnockedBack` 700.0 and 701.0 (700) and 698.6 on the avatar; `HitStun_Heavy` from an M2 on a broken guard 695.9 (700); `GuardBroken` from an M2 1000.0 (1000). Dummy and the 1.35× avatar |
+| No double playing | **Tested-pass** | A string, an M2 and a buffered press on both fighters, 1854 samples: never two tracks of one slot, at most 2 combat tracks (the cross-fade) |
+| Feet planted | **Tested-pass** with one disclosed exception | Dummy: sole 0.008 above the ground in every sampled pose (windup, peak, impact, follow, recoil, heave, knocked-back brace). Avatar: within 0.03 studs except the **rear heel lift at impact and follow-through: +0.36 / +0.39** (the approved cross shows +0.25 on the same avatar; the lift is deliberate but larger on a bigger rig) |
+| Look (frozen frames, side and three-quarter) | **Tested, not approved** | M2 windup (coiled, arm straight back and up, wide deep stance), peak, impact (lunge, arm straight at shoulder height), heave; KnockedBack flight (arched, arms out, legs trailing) and brace. What looked wrong at first and was fixed once: the impact leaned so far forward that the arm pointed at the ground and the legs looked like a squat; the flight arched so far that the head hid behind the chest |
+| M2 impact VFX (frozen frames) | **Tested, not approved** | The first version (5 stars up to 12 studs, 11-stud burst) filled the screen with a white blob like an explosion; reduced to 3 stars of up to 9.5 studs, burst 8.5, ring 7.5, with hard caps. The flash is still the brightest thing on screen for about 0.1 s and hides the fist at the contact point: tell me if it should be softer |
+| Effects point away from the attacker | **Tested-pass after a fix (affects M1 too)** | Measured: `EmissionDirection = Back` fires **against** the part's `LookVector`, so the needles flew **toward the attacker** (M1 and M2). They now use `Front` (top-view frozen frame: the fan runs past the target, away from the attacker); the blocked-hit sparks now use `Back` (toward the attacker). The approved M1 hit look therefore changed slightly |
+| Server unchanged, suites | **Tested-pass** | Suite 34/34, BlockSuite 28/28 (the first run failed its meditation check because the player was airborne and still Attacking after the Suite's self-hit test; passed after resetting the player), M2Suite 35/35, `NenRegression` 10/10 |
+| Output | **Clean as far as readable** | The Output window only returned the MCP tool's own camera notice (as in earlier sessions); no script error was seen in any test return value |
+| Not tested | | Real M2 key press with the new animation (the server path was used); gamepad and touch; a second real player seeing the animations; the camera shake, FOV punch and sounds (not visible through MCP) |
+
+**Studio state:** the four scripts were written into the open place through MCP; **save the place**. The temporary test modules in ServerStorage were deleted (checked: empty). The playtest killed your character once (regression file), moved it around the test area, and the M2 test fights hit it with a dummy M2 (health only). Your saved Nen data was not touched on purpose; not re-read from the DataStore.
+
+## 3b. Tests of combat phase 2 (2026-10-24: blocking and the guard bar)
+**How they were run:** Studio playtests (solo) with your player, all through MCP.
+- **Automated:** `tests/CombatDummies.luau`, injected for the session as a temporary ModuleScript in ServerStorage (byte-identical to the file, checked by checksum; removed afterwards), cloned and required in the Server datamodel per mode. Dummies drive the live services through `NenStudioDebug`. Timings use the server's `os.clock()` and the recorded state-entry attributes.
+- **Real input:** MCP keyboard (a real held F key, N, M) and mouse clicks. A test-only server listener logged every request; a test-only client listener logged `CombatRejected`.
+- **Client checks:** a `Stepped` recorder on every combat Animator (duration = TimePosition and Speed based, as in `ANIMATION_GUIDE.md`); guard bar properties sampled on Heartbeat; frozen particles (`TimeScale = 0`) for effect screenshots; feet measured by ray-casting under each sole.
+
+### Block suite: 28/28 Tested-pass (final run)
+| Check | Result | What actually happened |
+|---|---|---|
+| Arc: in front (0°) and inside (80°) → Blocked | **Tested-pass** | BlockStun, no damage, guard 100 → 85 |
+| Arc: outside (100°) and behind (180°) → normal Hit | **Tested-pass** | HitStun, 1 damage event, guard stays 100 |
+| Guard damage formula (to 0.01) | **Tested-pass** | No technique 15.00; Ren attacker 18.75 (15 × 1.25); Ten defender 13.80 (15 × 0.92); Zetsu defender 18.75 (15 × 1.25). Chip 0 in all four |
+| No regen while holding block | **Tested-pass** | 85.000 → 85.000 over 2 s |
+| `NenGuard` attribute rounded down to 0.05 | **Tested-pass** | 85 → 0.85; mid-refill 0.7; 1 only when full |
+| Regen after release (server clock) | **Tested-pass** | First rise 1.000–1.033 s after release (Config 1.0, sampled every 0.02 s); rate 12.500/s (Config 12.5) |
+| Refill to full, attribute 1 | **Tested-pass after a fix** | The first run **failed**: value 100 but attribute stuck at 0.95. A read had settled the value to full between ticks and the tick skipped full records (the H1 pattern). Fixed in `GuardService` (the tick also publishes any record whose attribute is not 1); re-run passed |
+| Passive blocker breaks | **Tested-pass** | Broke on blocked hit 7 = **string 2, hit 2**, 3.6 s after the first swing; 0 damage taken; 7 attacks thrown |
+| GuardBroken: no knockback | **Tested-pass** | Unanchored defender moved 0.00 studs (blocked finisher and the break) |
+| GuardBroken: no actions, rooted | **Tested-pass** | M1, Technique, Meditate → `GuardBroken`; a block press → `Remembered`; walk 0, jump 0 |
+| GuardBroken duration + partial refill | **Tested-pass** | 1.015 s between state entries (Config 1.0); then Blocking (still held) with guard 50. One earlier run **failed** at 0.930 s because the test timed it from when its polling loop noticed the break; the test now uses the state-entry timestamps |
+| Punish hit in GuardBroken | **Tested-pass** | HitStun, damage, no push (0.00 studs), guard refilled to 50 |
+| Blocked hit never force-awakens | **Tested-pass** | Ren attacker, UNAWAKENED defender: `ReportHit` raw 10 (= threshold) `Outcome = "Blocked"` → still UNAWAKENED; a real blocked Ren string → UNAWAKENED; control raw 10 `Hit` → FORCED_AWAKENING |
+| Blocked hit interrupts Zetsu activation | **Tested-pass** | Activating → Inactive, guard 85 (it was blocked) |
+| Blocked hit stops meditation | **Tested-pass** | Your TenTraining session: active → stopped by a `Blocked` `ReportHit` (0 damage) |
+| Block held through HitStun | **Tested-pass** | Hit from behind → HitStun → Blocking again, guard 100 |
+| Release; press during an attack | **Tested-pass** | Release → Idle; a press while Attacking → `Remembered` → Blocking when the attack ended |
+| Death clears the held block | **Tested-pass** | Held false, state Dead, a press while dead → `NotAlive` |
+| Removal | **Tested-pass** | Combat record, held flag and guard record gone |
+| Movement | **Tested-pass** (after a test fix) | Blocking 8.0 / 3.60, BlockStun 4.0 / 0.00, after release 16.0 / 7.20. The first run **failed** only because the test compared `JumpHeight == 7.2` exactly; Roblox stores it as 7.1999998 (32-bit). The test now uses a 0.01 tolerance |
+| Gates while Blocking and BlockStun | **Tested-pass** | M1, Technique, Meditate → `Blocking` |
+| Damage type | **Tested-pass** | `Laser` → `BadDamageType`; `Sharp` accepted and passed through |
+| Leftovers | **Tested-pass** | 0 test instances, 1 combat record (you) |
+
+### Other server checks
+| Check | Result | What actually happened |
+|---|---|---|
+| M1 suite (`MODE = "Suite"`) | **Tested-pass, 34/34** | Same results as before (timings 0.132–0.135 / 0.200–0.217 / 0.401–0.434, finisher 0.167 / 0.266 / 0.716) |
+| `tests/NenRegression.luau` | **Tested-pass, 10/10** | Same results as before |
+
+### Real input, network and player checks
+| Check | Result | What actually happened |
+|---|---|---|
+| **Real held F key** | **Tested-pass** | keyDown F → exactly one `Combat {Block, Active=true}` → you Blocking, walk 8.00 / jump 3.60, bar hidden (guard full); keyUp F → exactly one `Active=false` → Idle, 16.00 / 7.20 |
+| **Real click while blocking** | **Tested-pass** | `CombatRejected M1 Blocking`; the guard stayed up |
+| Opening the menu (N) while holding F | **Tested-pass** | Release sent at the N press (0.54 s after the block); closing the menu and letting go of F sent nothing more |
+| Real F while meditating | **Tested-pass** | Nothing sent (client gate) |
+| Forged `Block true` while meditating | **Tested-pass** | `CombatRejected Block Meditating`; held flag stays false |
+| Forged `Block true` while stunned | **Tested-pass** | Remembered (no rejection); the guard rose when the 1.5 s stun ended |
+| Death while holding F | **Tested-pass** | The client sent the release on death; server: Dead, held false. A forged press while dead → `NotAlive`; a real F press while dead sent nothing |
+| Respawn | **Tested-pass** | Idle, held false, guard 100, attribute 1, walk 16; exactly one guard bar (on your new character, hidden) |
+| **Spam: 100 Block toggles + 1 Technique in one burst** | **Tested-pass** | 100 arrived; exactly 10 state changes happened (the Combat burst), the rest dropped; the Technique request was accepted (Ten went Active: own bucket) |
+| Malformed Block payloads | **Tested-pass** | No `Active`, `Active = "yes"`, `Active = 1`, a string payload, `Op = "Guard"`, `Op = 7`: dropped silently, no state change. Extra fields (`Target`, `Damage = 999`, `Guard = 0`) ignored |
+| One unexplained release | **Noted** | In the first real-F test a release arrived ~0.6 s before an MCP click, when the mouse tool first acted. It did not reproduce with focus/key logging on. Most likely the MCP mouse tool shifted window focus, which the code treats as a release by design |
+
+### Client presentation checks
+| Check | Result | What actually happened |
+|---|---|---|
+| Guard bar visibility | **Tested-pass** | Three blocking dummies: 100% → **no bar**; 60% → amber bar about 60% full; 20% → red bar about 20% full |
+| Guard bar placement | **Tested-pass after a fix** | At 2.1 studs the 20% fill was hidden behind the dummy's raised shoulder. Moved to 2.6 studs (Config); now clear |
+| Fade when full again | **Tested-pass** | Full at 7.55 s, held 0.61 s (Config 0.6), faded 0.35 s, disabled at 8.51 s |
+| Flash on break | **Tested-pass after a fix** | Red pulses with the bar growing to 1.34×. The first version ran **1.0 s instead of 0.5** (wrong repeat count on a reversing tween); fixed: 3 pulses, done at 0.50 s |
+| Block spark (blocked hit) | **Tested-pass after a fix** | Pale-blue star flash and blue sparks at the guard, no body flash or gold sparks, so it does not look like a hit. The first version was mostly hidden between the two bodies; the flash now draws 2 studs toward the camera (Config `ZOffset`) |
+| Guard-break burst | **Tested-pass after a fix** | First version: hidden between the bodies from every angle (only a few red shards showed). Now camera-facing with a 2.5-stud `ZOffset`: the defender flashes solid red, arms open, a red burst over the attacker's shoulder |
+| Animation durations | **Tested-pass (198/200)** | BlockHit 0.2000 s and GuardBroken 1.0000 s on every play except 2 (17.1 ms, 0.4 ms over one frame; both at the same instant on two different characters, i.e. one slow frame). BlockHold and BlockStance loop at normal speed (1.600 s cycle) |
+| No double playing | **Tested-pass** | Never two tracks of one slot on a character (dummies and you) |
+| Feet planted | **Tested-pass** | Default dummy: soles within 0.002 studs of the baseplate in every block pose; your 1.35× avatar: within 0.014 (Roblox's own idle at rest: −0.06) |
+| Block poses (look) | **Tested-pass after a rework; needs your approval** | First guard: forearms vertical but at shoulder width and splayed outward, face fully open (rejected by me from the front view). Reworked with a solver: elbows tucked in front of the ribs, fists in front of the chin and mouth, chin tucked, forward lean, knees bent. Honest limits: the R15 hands are 1 stud wide, so the two fists touch in the middle and look a little crossed; the eyes stay visible above the gloves. GuardBroken: arms flung wide, a stagger back onto bent knees |
+| Output window | Clean | No errors or warnings from game scripts in the phase 2 playtests (the regression file's two deliberate warnings were not captured by the console tool this time; the file reported them as logged: `warnings logged=1`, `errorsLogged=1`) |
+| Touch Block button, gamepad L2, a second real player, focus loss | **Untested** | Not possible through MCP |
 
 ## 3a. Tests of the second feedback round (2026-10-24: fluidity, punches, VFX)
 **How they were run:** Studio playtests (solo).
@@ -225,7 +472,7 @@ Key labels follow the player's keyboard layout (`GetStringForKeyCode`). On your 
 | Real clicks, full string (no lag) | **Tested-pass** | 5 hits at intervals 0.42 / 0.40 / 0.47 / 0.47 s, each shorter than the HitStun (0.50–0.55), so a true combo. MCP delivers clicks only about every 0.32 s, so 2 of them arrived too early (`Busy`) and one step started 0.05 s late; still a combo. The finisher pushed the dummy away; the next strings whiffed, the chain kept advancing and the chain cooldown held |
 | Client requests every 0.1 s with **real Studio lag 0.15 s** | **Tested-pass** | 24 requests; 5 hits; the dummy stayed in HitStun from the first hit until after the finisher |
 | Real clicks with real Studio lag 0.15 s | **Tested-pass** | 5 hits at intervals 0.40 / 0.45 / 0.42 / 0.47 s; the dummy never returned to Idle between them |
-| Hit flash (client) | **Tested-pass** | 5 hits → 5 `NenHitFlash` highlights, all removed afterwards |
+| Hit flash (client) | **Removed 2026-10-24** | Was 5 hits → 5 `NenHitFlash` highlights; the full-body flash no longer exists |
 | HitStun gates on your real requests | **Tested-pass** | During HitStun the client sent Technique Ten, Meditate and M1: `TechniqueRejected Ten Stunned`, `CombatRejected Meditate Stunned`, `CombatRejected M1 Stunned`. You were rooted (walk 0, jump 0), then back to 16 |
 | m-8: a hit stops meditation | **Tested-pass** | TenTraining session → `Session Active=false Reason=Hit`; notice "You were struck and lost your focus." |
 | M1 while meditating | **Tested-pass** | `CombatRejected M1 Meditating` |
@@ -337,7 +584,9 @@ These remain valid, except two statements that the rule change superseded: "Ren 
 | B3 | Post-modifier forced-awakening threshold | **Fixed and tested** (2026-10-23, m-1: raw damage, unblocked hits only) |
 | B2 | ForceField-protected targets would still fire `HitResolved` | Decided (m-12); applied when spawn protection exists (today there is none) |
 | Self-hit | A Player could hit its own character model through two instances | **Fixed and tested** (compared by character) |
-| C1 | Phase 1 finisher uses HitStun + push, not a `KnockedBack` state, so a second attacker can hit a pushed target (m-9 not in effect yet) | By design until phase 3 |
+| C1 | The M1 finisher still uses HitStun + push, not `KnockedBack`, so a second attacker can hit a target pushed by the finisher (m-9 covers M2 only) | Kept in phase 3 on purpose (its animation and VFX react to HitStun); convert with the animation task |
+| C4 | M2 and KnockedBack now have animations and VFX (2026-10-25) but still **no client prediction** (the M2 animation starts after the server state replicates, so about the ping later than the key press) and no dedicated M2 sound | Prediction needs your OK (it mirrors the cooldown and the buffer on the client) |
+| C5 | A BlockSuite run right after a playtest started once failed one arc case (an M1 did not land); 28/28 on rerun, cause unknown | Watch; rerun the suite after the playtest has warmed up |
 | C2 | An M1 pressed more than 0.2 s before the current attack ends is rejected (`Busy`), not queued. At slow click rates (about 3 per second, as MCP clicks) a string can have small gaps; at human mashing speed it did not | By design (`InputBufferSeconds`); tune in playtests |
 | C3 | Positions are client-owned; reach uses a flat 1.5 stud tolerance and no lag compensation | Planned (phase 6: movement sanity check, optional rewind) |
 | U1 | Touch and real gamepad play untested; layout only simulated | Untested |
@@ -357,11 +606,25 @@ These remain valid, except two statements that the rule change superseded: "Ren 
 | A6 | Impact sounds are Roblox's built-in landing and explosion sounds, pitched up; never listened to | Swap the ids in `Config.Ui.Combat.Impact.Sound` / `HeavySound` for real punch sounds |
 | A7 | The impact point is on the target's chest, so a kick to the body still flashes at chest height | Cosmetic; could follow the striking limb later |
 | A5 | No death animation (the body still breaks apart) | Needs `BreakJointsOnDeath = false` |
+| G1 | The attacker of a blocked hit is not replicated either; the block spark and break burst face the nearest attacking combatant (as A2) | Presentation only |
+| G2 | The block stance legs are checked on Heartbeat only while a character is Blocking or BlockStun | Small per-frame cost while guarding; none otherwise |
+| G3 | A lost Block release (rate-limited or dropped) keeps the held flag until death, respawn or leaving; it only raises the guard, which breaks under pressure | By design (stuck-key safety) |
+| G4 | The R15 fists touch in the middle of the guard (1-stud hands) | Cosmetic; a real animation can fix it |
+| W1 | The weave, the counter and Staggered have **no animation, VFX or prediction**: you only see the attacker stop and your counter start | Next task (presentation) |
+| W2 | At ping the weave cannot be a reaction: at a simulated RTT of 0.24 s the press must go out 0.13–0.31 s before you see the next swing start (0.32–0.42 s or earlier at RTT 0.45 s); weaving the first hit of a string (Startup 0.12) is never reactive | By design for now (m-5, no grace); see §6 item 0b |
+| W3 | After a weaved **finisher** the attacker's next M1 waits for the phase 1 chain cooldown (accepted 0.63 s after its stagger ended), because that cooldown starts when the finisher starts | Unchanged phase 1 rule; say if a weaved finisher should clear it |
+| W4 | Gamepad B also closes the menu and the wheel; combat input is silent while they are open, but whether the same B press can reach `CombatInput` after the menu closed in the same frame was not tested | Untested (needs a real controller) |
+| P1 | **In the published game the client stopped before creating the menus and combat input** (only the health and stamina bars appeared). Cause: the placeholder combat animations use `KeyframeSequenceProvider:RegisterKeyframeSequence`, whose ids Roblox documents as Studio-only; it was called unprotected just before `CombatInput` and the controls. Reproduced in Studio by forcing that call to fail (exactly your symptoms) | **Fixed** (§8l). Not yet checked in the real published game: republish and look at the F9 console |
+| P2 | **Combat animations do not play in live servers** (placeholders are Studio-only). Gameplay, hit effects, guard bars and menus work; characters just do not animate their attacks, blocks and stuns | **Fixed in code and tested in Studio (2026-10-25), NOT yet checked in the published game** (§3g): all 22 slots are uploaded as real animation assets (4 rig scale buckets each, 88 ids, 79 distinct assets) and written into `Config` (`AnimationIds`); `CombatAnimations.Get` prefers them (fallback: `AnimationId`, then the Studio placeholder). **To see it live: save the place, publish it, and look at a fight in a live server** (two players or one, F9 console open). Also: revoke the Open Cloud API key you pasted in the chat |
+| P3 | The test arena (attacker dummy, training dummy, heal and aura pads) now also runs in live servers (`TestArena.StudioOnly = false`, your request) | Turn it back on before any public release |
+| P4 | The Open Cloud API key was pasted in the chat (it is also stored in your user environment variable `ROBLOX_API_KEY`) | **Revoke it** at create.roblox.com (Open Cloud > API keys) and create a new one with only the Assets read + write permission and an IP restriction before the next export |
+| P5 | Uploaded animations do not follow Config: after a pose change the old assets keep playing (in Studio too) until you re-export (`ANIMATION_GUIDE.md` §6b) | By design; a re-export makes new assets (Roblox cannot update an animation's content through Open Cloud) |
+| C6 | BlockSuite failed one GuardBroken check once in 3 runs (values correct, the recorded next entry was not Blocking); cause unknown, possibly the deferred attribute events of the test recorder | Watch; rerun BlockSuite if it fails |
 
 ---
 
 ## 5. Next work
-**Combat phase 2** (needs your go-ahead): blocking and the guard bar (`COMBAT_DESIGN.md` §l): new `GuardService`, block defence in `MeleeService`, the `Blocking` / `BlockStun` / `GuardBroken` states, the public guard bar (m-6), F / L2 / touch hold, and a Blocking dummy. Then phases 3 (M2, knockback state), 4 (weave), 5 (animations, combat UI), 6 (hardening), each with its own approval.
+**Next task:** your review of the weave look and sounds (§3f), then combat phase 5 (rest of animations, combat UI) and 6 (hardening), each with its own approval. Still open from before: your review of the M2 / KnockedBack look (§3d), M2 client prediction, moving the M1 finisher to `KnockedBack` (C1). Combat phases 3 and 4 are built (§3c, §3e, §8j, §8k).
 
 **Remaining core techniques** (after combat phases 1–4, decision m-15):
 1. **Ken:** Ren unlock prerequisite; RequiresActive Ten; ExclusiveWith Ren (optionally `HandoffFrom = {"Ren"}`); strong `DamageTakenMultiplier`; heavy sustain; talent activation-source hook.
@@ -374,6 +637,29 @@ New techniques need only a `Config.Techniques` entry (with `Kanji` and `Translat
 ---
 
 ## 6. Decisions needed from the owner
+0b. **Combat phase 4 (2026-10-25), choices I made (smallest reversible); say if you want any changed:**
+   - **"One window negates every hit"** is bounded by the defender still being in Weaving or WeaveCounter: once you counter-attack or raise your guard inside the 0.2 s, later hits are resolved normally (no armour on the counter).
+   - **WeaveCounter allows technique start and meditation start** ("any other action is gated as in Idle", your rule 5; the design table had technique ✘).
+   - **A weaved swing is cancelled for all its targets**: with an M2 hitting two people, the one farther than the weaver is spared, the nearer one is still hit.
+   - **A weaved M2 sets no M2 cooldown** (interrupted, as in phase 3), and **a weaved finisher keeps the phase 1 chain cooldown** (W3).
+   - New movement values: WeaveRecovery walk and jump x0.5, Staggered x0, Weaving and WeaveCounter normal.
+   - **Window tuning (your question):** I recommend **keeping `WindowSeconds` 0.20 and not enabling the grace yet**. Measured: the press has to reach the server 0–0.2 s before the hit. Between hits of a string that is learnable by rhythm even at RTT 0.24 s (press 0.13–0.31 s before seeing the next swing), so the window size is not the limit; ping is. Widening the window would help everyone, including low-ping players spamming it; the targeted fix for ping is m-5 (b), a capped grace for players (0.1 s), only if your hand test at real ping says it is too hard. M2 (Startup 0.35) stops being reactable at roughly RTT 0.2 s.
+   - All weave values are the design values, unplayed by you: try them with the Sparring Weaver dummy (`MODE = "Sparring"`) and the test arena, and say what to change.
+0a. **Combat phase 3 (2026-10-25), choices I made (smallest reversible); say if you want any changed:**
+   - **The M1 finisher stays HitStun + push**, not `KnockedBack` (it would lose its heavy-stun animation and VFX; C1 stays until the animation task). Convert now or with the animations?
+   - **`GuardDamageFraction` 1 ignores Ten/Ren modifiers** (a true instant break); below 1 the usual guard modifiers apply. With 0.6 a partial M2 is a normal block (no damage, BlockStun) and the second one breaks.
+   - **An interrupted M2 sets no cooldown**; the cooldown starts when Recovery ends. M2 is not blocked by the M1 chain cooldown, and an M2 ends the string.
+   - **A hit on a GuardBroken target by an M2** is HitStun (0.70 s) without a push.
+   - **A KnockedBack target can still hold a block press** (remembered, as in HitStun); it is not hittable and nothing interrupts it.
+   - M2 values (Startup 0.35, Recovery 0.45, range 7, arc 90, MaxTargets 2, push 55/15/0.30, cooldown 1.0) are the design values, still unplayed by you: try them with the test arena and say what to change. M2 now has its animation and prediction (§3d, §3f).
+   - Your forced-awakening rule now has a heavy source: an **unblocked Ren M2 (raw 10) force-awakens**. Fine?
+0. **Combat phase 2 (2026-10-24), all reversible Config values:**
+   - Regeneration: 0/s while blocking, 1.0 s delay, then 12.5/s (8 s from empty). Too punishing or fine?
+   - Jump while blocking ×0.5 (walk ×0.5 as you asked); BlockStun walk ×0.25 and no jump.
+   - Technique start blocked while Blocking / BlockStun (`Blocking`) and GuardBroken; ending always allowed.
+   - Blocked finishers do not push; a hit on a guard-broken target ends GuardBroken early (still no knockback) and the guard still refills to 50%.
+   - Block poses and effects are placeholders: look at them in a playtest (hold F next to the Sparring dummies) and say what to change.
+   - Your Ten mastery went from 15.26% to 15.56% during the spam test: keep it, or set it back?
 1. **Ren alone vs Ten:** with the rule change, Ren alone (damage taken 0.85, outgoing ×1.25) protects more than Ten alone (0.92) at a higher cost. Ten + Ren together is the same stacking as before (0.782 at 0% mastery → 0.6375 at 100%). Options:
    - (a) keep as is;
    - (b) Ren's damage reduction applies only while Ten is also Active (needs a small "modifier condition" feature);
@@ -402,6 +688,9 @@ New techniques need only a `Config.Techniques` entry (with `Kanji` and `Translat
 ---
 
 ## 7. Outstanding tests
+- Combat phase 4: the touch Weave button and gamepad B on real devices (W4); a second real player weaving your hits and countering; the weave under real internet latency; the timing by hand (Q on AZERTY is the key labelled "A").
+- Combat phase 3: M2 on gamepad R1 and the touch Heavy button on real devices; a second real player being knocked back by your M2 (the player's own client simulates the push); M2 under real network lag; the feel of the timings by hand (Startup 0.35 s, cooldown) with the test arena.
+- Combat phase 2: block with gamepad L2 and the touch Block hold button on real devices; window focus loss releasing the block; a second real player seeing your guard bar and block animations (Test → Clients and Servers).
 - A real phone, tablet and gamepad: touch slots, the wheel by touch and stick, gamepad menu selection, safe areas and notches.
 - Kanji rendering on mobile devices.
 - Natural awakening UI (NodePulse) after this task. Its code is unchanged and it was not re-run.
@@ -411,6 +700,56 @@ New techniques need only a `Config.Techniques` entry (with `Kanji` and `Translat
 - Deliberately breaking the autosave, Ren pressure and exhaustion loops (they share the tested `SafeLoop`).
 
 ---
+
+## 8l. Published-game fix (2026-10-25, owner report: no menus, no M1/M2, no dummies in the published game)
+- **Cause** (P1): `KeyframeSequenceProvider:RegisterKeyframeSequence` gives temporary ids that Roblox documents as usable only in Studio. It ran unprotected in `CombatAnimations.Init`, called from the client entry script right before `CombatInput.new` and the controls, so an error there stopped the rest of the client. The dummies and pads were missing by design (`TestArena.StudioOnly = true`).
+- **How it was found and tested:** forcing that call to fail in a Studio playtest reproduced the report exactly (`NenControls` and `CombatInput` never created, one error at `CombatAnimations:197`). With the fix and the same forced failure: one warning, controls visible, menu opens on N, real mouse M1 and real C / Q presses reached the server (Attacking, Weaving), test arena present. Then the forced failure was removed (checked) and a normal playtest still played the placeholder tracks with no warning. **Untested in the real published game** (cannot be reached through MCP).
+- **Changes:** `CombatAnimations` registers placeholders through a protected `register` (a failure leaves the slot empty, warns once; an uploaded `AnimationId` still plays); `NenClient` starts `CombatAnimator`, `CombatFx` and `GuardBar` through `present` (pcall + warning) so presentation can never stop input or menus; `Config.Development.TestArena.StudioOnly = false` (owner request, P3).
+- **Scripts (length / Adler-32, Studio = `src/`):** `Config` 79551 / 2451104124, `NenClient` 11443 / 2910192168, `CombatAnimations` 10926 / 245134336.
+
+## 8k. Combat phase 4: weave and counters (2026-10-25)
+- **Rules and reasons** recorded in `TECHNICAL_DECISIONS.md` §4.17 (owner's design, values, rules as built, latency measurements, deviations).
+- **Changed scripts (6; Studio and `src/` identical on all 45, length / Adler-32):** `Config` 79379 / 2469439697, `CombatState` 11065 / 929340441, `MeleeService` 21699 / 3453798443, `NenServer` 9801 / 1235484443, `CombatInput` 7393 / 2377095482, `NenClient` 10909 / 1592740755.
+- **Server:** `CombatState` rows Weaving, WeaveRecovery, WeaveCounter, Staggered and a `Weave` column on every row; weave window and cooldown in the chain record; `MeleeService.RequestWeave`, the weave check first in `landHit`, `weaveHit` (counter window, swing cancelled, attacker Staggered), counter startup in `startAttack`, movement for WeaveRecovery and Staggered; `NenServer` `Combat {Op = "Weave"}` and the Studio-only `Debug.GetHitResolvedCount` test hook.
+- **Client:** `CombatInput` (Q, gamepad B, touch Weave button); rejected weave presses are silent. No animation, VFX or prediction.
+- **Config:** `Config.Combat.Weave`; `Config.Ui.Combat.Weave*`; `Rejections.Weaving / WeaveRecovery / Staggered`; comments. `Config.Input.Combat.Weave` already existed (reserved in phase 1).
+- **Tests:** `MODE = "WeaveSuite"` (13 sections, 40 checks) and the Sparring Weaver dummy in `tests/CombatDummies.luau`.
+- **Not changed:** saved data, M1/M2 timings, damage and ranges, rate limits, `MovementService` (only new multipliers passed to it), animations, VFX.
+
+## 8j. Combat phase 3: M2, guard break, KnockedBack (2026-10-25)
+- **Rules and reasons** recorded in `TECHNICAL_DECISIONS.md` §4.16 (including what was deliberately left unchanged).
+- **Changed scripts (7; Studio and `src/` identical, length / Adler-32):** `Config` 67752 / 624906075, `CombatState` 9484 / 135760431, `CombatService` 6270 / 2307614259, `MeleeService` 17759 / 3994317860, `NenServer` 9285 / 323440326, `CombatInput` 6319 / 640956818, `NenClient` (init.client) 10877 / 3347267768. No new scripts.
+- **Server:** `MeleeService.RequestM2`, M2 as a move of the shared attack lifecycle (`startAttack(entity, "M2")`), `m2GuardHit` and the extended `landHit` (GuardBreak / Blocked / Hit / KnockedBack), M2 cooldown stored in the chain record, movement for KnockedBack; `CombatState` rows `M2` and `KnockedBack`; `CombatService` accepts `GuardBreak`; `NenServer` `Combat {Op = "M2"}`.
+- **Client:** `CombatInput` (C, R1, locked right click, touch Heavy button); rejected M2 presses are silent. No animation or VFX.
+- **Config:** `Config.Combat.M2`; `Config.Ui.Combat.Heavy*`; `Rejections.KnockedBack`; comments. `Config.Input.Combat.M2` already existed (reserved in phase 1).
+- **Tests:** `MODE = "M2Suite"` in `tests/CombatDummies.luau` (13 sections, 35 checks).
+- **Not changed:** saved data, M1 timings, damage and ranges, rate limits, M1 finisher, animations, VFX, weave, stats.
+
+## 8i. Test arena near spawn (2026-10-24, owner request)
+- **What you get in every Studio playtest** (`workspace.NenTestArena`, about 16 studs in front of the spawn pad):
+  - **Attacker dummy** (left): presses M1 every 0.1 s through the normal rules, so it throws full 5-hit strings with the chain cooldown between them. It turns toward the nearest player within 14 studs; stand in front of it to practise blocking.
+  - **Training dummy (immortal)** (right): stands still, takes hits normally (stun, effects, guard bar if you make it block), and its health goes back to full right after every hit.
+  - **HEAL pad** and **AURA pad** (behind the spawn): stepping on them restores your health to full / your aura to its maximum (1 s cooldown per player).
+  - A dummy that gets pushed away goes back to its spot after 2 s idle; a dummy that dies or is deleted comes back after 3 s.
+- **Where:** new server module `ServerScriptService.Nen.TestArena`, started from `NenServer`; all values in `Config.Development.TestArena`. **`StudioOnly = true`**: none of it exists on live servers. Set `Enabled = false` to turn it off.
+- **Tests (Studio playtest, MCP):** attacker threw 5 attacks in 3 s on its own; standing in front of it you were stunned 3 times in 2.5 s; the training dummy took 60 and 99 damage and was back to 100 each time (never died); HEAL pad 35 → 100 health (and 40 → 100 after the move); AURA pad 10 → 100 aura; a pushed training dummy returned exactly to its spot; a killed attacker was replaced by a new one after about 3 s; Output clean. **Tested-pass.** Not re-run: the dummy suites (their only change is the leftover check, which now ignores the arena dummies: checked live, 3 records, 1 counted).
+- **First version fixed:** the pads overlapped the spawn pad and the HEAL pad was within the attacker's reach; their labels read sideways. Pads moved behind the spawn; labels float above them.
+- **Note:** the arena attacker is a real combatant. It cannot reach the spawn pad, but it will hit anyone who walks up to it.
+
+## 8h. Combat phase 2: blocking and the guard bar (2026-10-24)
+- **Owner design** recorded with reasons in `TECHNICAL_DECISIONS.md` §4.15 (hold-to-block, frontal guard, guard bar drained by blocked M1s, GuardBroken, guard bar only below 100%, chip 0, modifiers only), plus the **future weapon rule** (Nen-reinforced guarding against sharp weapons and bullets; Ken needs less mastery than Ten) as a planned requirement.
+- **New server module:** `GuardService` (guard values, delayed regeneration on the server clock, public `NenGuard` attribute rounded down to 0.05, reset on death and respawn, dropped on removal).
+- **Changed server modules:**
+  - `CombatState`: `Blocking`, `BlockStun`, `GuardBroken` rows; the held block flag; Idle becomes Blocking while it is held; `Changed` passes the previous state.
+  - `MeleeService`: defence resolution (frontal arc, `canBlockDamageType`, the one weapon extension point), guard drain, BlockStun / GuardBroken, no push on blocked hits or on a guard-broken target, `SetBlock`, movement and guard mode per state, partial refill when GuardBroken ends.
+  - `CombatService`: `Blocked` outcome; hit `DamageType` validated and forwarded.
+  - `NenEntities`: guard added, reset and removed with the entity. `NenServer`: `Combat {Op = "Block", Active}`, `GuardService.Init`, debug hook.
+- **Client:** `CombatInput` (F / L2 / touch hold; release on key up, focus loss, death, removal, menu or wheel); new `GuardBar`; `CombatAnimator` (block slots and the still-only stance layer); `CombatFx` (block spark, guard-break burst); `NenClient` wiring (rejected block presses are silent).
+- **Config:** `Config.Combat.Block`, M1 `GuardDamage`, `DefaultDamageType` / `DamageTypes`, `Replication.GuardAttribute`; `Config.Combat.Animations.Block` and four slots; 10 generated poses; `Config.Input.Combat.Block.Touch`; `Config.Ui.Combat` Block button, `GuardBar`, `BlockImpact`, `GuardBreak`; two rejection texts.
+- **Tools:** new `tools/animation/armik.py` (arm solver); `genposes.py` uses it for the guard and adds the stance and guard-broken poses (output byte-identical to Config).
+- **Tests:** `tests/CombatDummies.luau` gains `MODE = "BlockSuite"` (28 checks), a Blocking sparring dummy, a "Strings" attacker pattern and `_G` mode overrides.
+- **Bugs found and fixed during testing:** guard attribute stuck below 1 (server); guard bar hidden behind the shoulder; flash twice as long as configured; block effects hidden between the fighters; the first guard pose (arms beside the head).
+- **Not changed:** saved data (schema v1), M1 timings, damage, ranges, rate limits.
 
 ## 8g. Animation method locked in (2026-10-24, docs only)
 - **The owner approved the current animations and effects.** The method is written down so later sessions reproduce the same quality.

@@ -5,7 +5,11 @@
 
 	Input (defaults in Config.Input): Meditate M / gamepad Y, technique wheel G / L1, menu N /
 	d-pad up, technique keys from Bindings (session-only, defaults Config.Techniques[id].Key),
-	M1 left click / R2 (CombatInput). Touch uses the on-screen buttons and slots.
+	M1 left click / R2, M2 C / R1 (right click while the mouse is locked) and hold-to-block F / L2
+	(CombatInput). Touch uses the on-screen buttons and slots. Every combat character gets a guard bar (GuardBar).
+
+	Presentation modules (animations, hit effects, guard bars) are started through `present`, so an
+	error in one of them is logged and never stops the input, the controls or the menus.
 ]]
 
 local Players = game:GetService("Players")
@@ -29,6 +33,7 @@ local PressureFx = require(script.PressureFx)
 local CombatInput = require(script.CombatInput)
 local CombatAnimator = require(script.CombatAnimator)
 local CombatFx = require(script.CombatFx)
+local GuardBar = require(script.GuardBar)
 
 local Colors = Ui.Colors
 local TEXT = Config.Ui.Text
@@ -131,17 +136,27 @@ local function canOpenOverlays()
 	return ClientState.Session == nil and isAlive()
 end
 
+-- Starts a presentation-only module; a failure is logged and the rest of the client keeps working.
+local function present(name, start, ...)
+	local ok, err = pcall(start, ...)
+	if not ok then
+		warn("[Nen] " .. name .. " failed to start; gameplay input is unaffected:", err)
+	end
+end
+
 -- Combat input stays silent over the wheel, the menu, key capture, meditation and death.
 -- Every combat character is animated locally from the public combat attributes.
-CombatAnimator.new()
+present("CombatAnimator", CombatAnimator.new)
 CombatInput.new(gui, {
 	Request = request,
 	CanAct = function()
 		return canOpenOverlays() and not wheel.IsOpen() and not menu.IsOpen() and not Bindings.IsCapturing()
 	end,
 	OnM1 = CombatAnimator.PredictM1,
+	OnM2 = CombatAnimator.PredictM2,
 })
-CombatFx.new(CombatAnimator)
+present("CombatFx", CombatFx.new, CombatAnimator)
+present("GuardBar", GuardBar.new)
 
 -- Buttons (touch and mouse): bottom right on desktop, right middle on touch (clear of the jump
 -- button and thumbstick).
@@ -228,9 +243,9 @@ ClientState.Changed:Connect(function(kind, payload)
 	elseif kind == "TechniqueRejected" then
 		notify(rejectionText(payload), "Info")
 	elseif kind == "CombatRejected" then
-		if payload.Op == "M1" then
-			CombatAnimator.CancelPrediction() -- rejected M1 presses stay silent (spam)
-		else
+		if payload.Op == "M1" or payload.Op == "M2" then
+			CombatAnimator.CancelPrediction(payload.Op) -- rejected M1 and M2 presses stay silent (spam)
+		elseif payload.Op ~= "Block" and payload.Op ~= "Weave" then -- rejected block and weave presses are silent too (spam; the guard simply stays down)
 			notify(rejectionText(payload), "Info")
 		end
 	elseif kind == "Profile" or kind == "Session" or kind == "Techniques" then

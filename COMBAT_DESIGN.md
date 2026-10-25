@@ -1,6 +1,6 @@
 # Combat Design Proposal (melee: M1, M2, block, weave)
 
-- **Status:** **approved by the owner on 2026-10-23** with the §m recommendations (recorded in `TECHNICAL_DECISIONS.md` §4.13). **Phase 1 is built** (see `PROJECT_STATUS.md`); phases 2–6 each wait for the owner's go-ahead. Where phase 1 differs from this text, `TECHNICAL_DECISIONS.md` §4.13 says so (finisher = HitStun + push until phase 3; hits sampled on Heartbeat only).
+- **Status:** **approved by the owner on 2026-10-23** with the §m recommendations (recorded in `TECHNICAL_DECISIONS.md` §4.13). **Phases 1, 2 and 3 are built** (see `PROJECT_STATUS.md`; phase 3 as in `TECHNICAL_DECISIONS.md` §4.16, without animations); phases 4–6 each wait for the owner's go-ahead. Where phase 1 differs from this text, `TECHNICAL_DECISIONS.md` §4.13 says so (finisher = HitStun + push until phase 3; hits sampled on Heartbeat only). Where phase 2 differs, §4.15 says so (guard bar shown only below 100%, owner decision; regeneration 0/s while blocking and 12.5/s after).
 - **Date:** 2026-10-23
 - **Roadmap:** combat now comes **before the Hatsu framework** (owner decision, recorded in `TECHNICAL_DECISIONS.md` §9).
 - **Grounded in:** the live place *Hxh proto* and `src/` (verified identical, 35 scripts), after the Part 0 stabilization fixes (H1, M1, L4).
@@ -279,6 +279,8 @@ The client sends `Combat { Op = "M1" | "M2" | "Weave" | "Block", Active = bool (
 ---
 
 ## e) Block and guard bar
+
+> **Superseded in part (owner, 2026-10-24, combat phase 2):** the guard bar is shown **only while the guard is below 100%** (never at full, even while blocking), and regeneration is 0/s while blocking and 12.5/s after a 1.0 s delay. The built rules are in `TECHNICAL_DECISIONS.md` §4.15; the rest of this section is the original proposal.
 
 - **Input:** **hold to block.** The client sends `Block {Active = true}` on press and `{Active = false}` on release. It also sends a release on window focus loss, death, and when a menu or wheel opens.
   - The server stores `BlockHeld`.

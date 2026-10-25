@@ -18,13 +18,15 @@ local EntityUtil = require(script.Parent.EntityUtil)
 
 local CombatService = {}
 
--- (result) with Id, Attacker, Target, RawDamage, Damage (after modifiers), Kind, Move, Outcome,
--- LifeState, TargetAlive
+-- (result) with Id, Attacker, Target, RawDamage, Damage (after modifiers), Kind, DamageType, Move,
+-- Outcome, LifeState, TargetAlive
 CombatService.HitResolved = Signal.new()
 
--- Outcomes a caller may report. Phase 1 has unblocked hits only; "Blocked" and "GuardBreak"
--- are added with blocking and M2.
-local OUTCOMES = { Hit = true }
+-- Outcomes a caller may report. "Blocked" (combat phase 2) is a hit stopped by a guard: it still
+-- resolves (contact interrupts fragile activations and meditation) but never force-awakens.
+-- "GuardBreak" (combat phase 3) is an M2 that broke a guard: it resolves like a blocked hit (contact
+-- interrupts activations and meditation) and never force-awakens either.
+local OUTCOMES = { Hit = true, Blocked = true, GuardBreak = true }
 
 -- fn(entity) -> modifier table (TechniqueService.GetModifiers). Injected at startup so combat
 -- reads technique effects without depending on the technique system.
@@ -100,9 +102,10 @@ local function isDuplicate(attacker, target, attackId)
 	return false
 end
 
--- hit = { Attacker, Target, Damage, AttackId, Kind?, Move?, Outcome? }. AttackId identifies one
--- swing/projectile so a single attack can never resolve twice against the same target. Damage is
--- the raw value for the reported Outcome (default "Hit").
+-- hit = { Attacker, Target, Damage, AttackId, Kind?, DamageType?, Move?, Outcome? }. AttackId
+-- identifies one swing/projectile so a single attack can never resolve twice against the same
+-- target. Damage is the raw value for the reported Outcome (default "Hit"). DamageType is one of
+-- Config.Combat.DamageTypes (default DefaultDamageType); only the caller's block rule reads it.
 function CombatService.ReportHit(hit)
 	if type(hit) ~= "table" then
 		return false, "BadHit"
@@ -125,6 +128,10 @@ function CombatService.ReportHit(hit)
 	local outcome = hit.Outcome or "Hit"
 	if not OUTCOMES[outcome] then
 		return false, "BadOutcome"
+	end
+	local damageType = hit.DamageType or Config.Combat.DefaultDamageType
+	if not Config.Combat.DamageTypes[damageType] then
+		return false, "BadDamageType"
 	end
 	if not EntityUtil.IsAlive(attacker) or not EntityUtil.IsAlive(target) then
 		return false, "NotAlive"
@@ -151,6 +158,7 @@ function CombatService.ReportHit(hit)
 		RawDamage = damage,
 		Damage = finalDamage,
 		Kind = kind,
+		DamageType = damageType,
 		Move = hit.Move,
 		Outcome = outcome,
 		LifeState = life,

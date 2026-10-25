@@ -16,3 +16,12 @@ sourcemap.json
 Thumbs.db
 .DS_Store
 __pycache__/
+
+# Secrets (Roblox Open Cloud API key etc.): never commit
+.env
+.env.*
+*.key
+*.pem
+*apikey*
+*api_key*
+*secret*

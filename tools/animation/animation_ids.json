@@ -1,0 +1,533 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "slot": "BlockHit",
+      "bucket": "0.90",
+      "assetId": "138200972624572",
+      "sha256": "01150e81126ce6afb7103040868770dbfc0fa6fa721c62b07f59633fd4213144"
+    },
+    {
+      "slot": "BlockHit",
+      "bucket": "1.00",
+      "assetId": "138200972624572",
+      "sha256": "01150e81126ce6afb7103040868770dbfc0fa6fa721c62b07f59633fd4213144"
+    },
+    {
+      "slot": "BlockHit",
+      "bucket": "1.15",
+      "assetId": "138200972624572",
+      "sha256": "01150e81126ce6afb7103040868770dbfc0fa6fa721c62b07f59633fd4213144"
+    },
+    {
+      "slot": "BlockHit",
+      "bucket": "1.35",
+      "assetId": "138200972624572",
+      "sha256": "01150e81126ce6afb7103040868770dbfc0fa6fa721c62b07f59633fd4213144"
+    },
+    {
+      "slot": "BlockHold",
+      "bucket": "0.90",
+      "assetId": "72479644719799",
+      "sha256": "fbe47c81549edb590ffb5273c4a74819f76b5e5c54eb9b9174934a7c45e6df07"
+    },
+    {
+      "slot": "BlockHold",
+      "bucket": "1.00",
+      "assetId": "72479644719799",
+      "sha256": "fbe47c81549edb590ffb5273c4a74819f76b5e5c54eb9b9174934a7c45e6df07"
+    },
+    {
+      "slot": "BlockHold",
+      "bucket": "1.15",
+      "assetId": "72479644719799",
+      "sha256": "fbe47c81549edb590ffb5273c4a74819f76b5e5c54eb9b9174934a7c45e6df07"
+    },
+    {
+      "slot": "BlockHold",
+      "bucket": "1.35",
+      "assetId": "72479644719799",
+      "sha256": "fbe47c81549edb590ffb5273c4a74819f76b5e5c54eb9b9174934a7c45e6df07"
+    },
+    {
+      "slot": "BlockStance",
+      "bucket": "0.90",
+      "assetId": "121330742564857",
+      "sha256": "8c2db3ba8ae3c97b883820318efc1ba4e37a6ab5dfc6bc8c6103c9a60187e86a"
+    },
+    {
+      "slot": "BlockStance",
+      "bucket": "1.00",
+      "assetId": "131876460966644",
+      "sha256": "0e6bc2237eeed2446fddd8e163a5093b91e28f019fe3eb38a9b832170be19e61"
+    },
+    {
+      "slot": "BlockStance",
+      "bucket": "1.15",
+      "assetId": "109209823188884",
+      "sha256": "c409965b53441e054df5b3cfed7dcdd28ce13f2ba19e80199abad57777ab0f96"
+    },
+    {
+      "slot": "BlockStance",
+      "bucket": "1.35",
+      "assetId": "122832102494345",
+      "sha256": "4ba78f8882867e8708cd82374ddd60b59b2d0e9a4bf25fd6d53e7d381b77fa79"
+    },
+    {
+      "slot": "GuardBroken",
+      "bucket": "0.90",
+      "assetId": "97457735005543",
+      "sha256": "4e6b5ec73380fe673e7714e3c5428666e174bf161bdf4b20c457c3de209d2fcf"
+    },
+    {
+      "slot": "GuardBroken",
+      "bucket": "1.00",
+      "assetId": "127366173379758",
+      "sha256": "6bc9846d9c357585b5e6d69e23e18f4644d1fdf819630d4206fdae3c3e9347b0"
+    },
+    {
+      "slot": "GuardBroken",
+      "bucket": "1.15",
+      "assetId": "98999261059999",
+      "sha256": "712b3f3cb5bf76061a02bc8c227f126a55b4e2ae351927e16fb9fa967dc148ea"
+    },
+    {
+      "slot": "GuardBroken",
+      "bucket": "1.35",
+      "assetId": "136908742624935",
+      "sha256": "4ed290dfa166b5a637dc9f5872a94cc5216f51b5eb2cf9e201fdf3dc783a5e87"
+    },
+    {
+      "slot": "HitStun_A",
+      "bucket": "0.90",
+      "assetId": "76069314964485",
+      "sha256": "f2eddd9d4224c4b07ec09d50382576a8bc1062c0ae8f17643f0b871a4c5ebb70"
+    },
+    {
+      "slot": "HitStun_A",
+      "bucket": "1.00",
+      "assetId": "104772635407737",
+      "sha256": "e6e480bc645ed4bac871666b77125b8015b51615acc43aeb91d74e2134cb66ae"
+    },
+    {
+      "slot": "HitStun_A",
+      "bucket": "1.15",
+      "assetId": "140545943459485",
+      "sha256": "530083776013067ba1ccc1ab226bdef93d6dd51a6b2c5b2246085e8ccebdc4e5"
+    },
+    {
+      "slot": "HitStun_A",
+      "bucket": "1.35",
+      "assetId": "128277901807335",
+      "sha256": "b3963c975ab70126852fbf171fa32a631ea86a2e86b4737cddd195447b3ac4c7"
+    },
+    {
+      "slot": "HitStun_B",
+      "bucket": "0.90",
+      "assetId": "73167373845657",
+      "sha256": "7bbb49d290c60e23166a5fb621a682faf1dd7363755681824b5c0f7b1249fdd2"
+    },
+    {
+      "slot": "HitStun_B",
+      "bucket": "1.00",
+      "assetId": "111528241425632",
+      "sha256": "b270379ea8fd4ef0a5ab2338d6de2c58937974179267a4f4c6e205b41d43a652"
+    },
+    {
+      "slot": "HitStun_B",
+      "bucket": "1.15",
+      "assetId": "88532707019167",
+      "sha256": "8a42d6104cc8441b9919e820be23b7269d7e70edebf6379fdec113fc08621b8f"
+    },
+    {
+      "slot": "HitStun_B",
+      "bucket": "1.35",
+      "assetId": "140379192629629",
+      "sha256": "828f3fda330b2ad38db38dce22529f41b0b4982701d631e01dc13ea6ddd40ffa"
+    },
+    {
+      "slot": "HitStun_Heavy",
+      "bucket": "0.90",
+      "assetId": "98571468362279",
+      "sha256": "f593a9128f41802cad11d87e193b012b2771010af30ec706e33aed9cedf2fbf4"
+    },
+    {
+      "slot": "HitStun_Heavy",
+      "bucket": "1.00",
+      "assetId": "125436460362169",
+      "sha256": "27e61b3d9d095e7de631136f7644bd3f044d30446d7aa93285b1d55406ba8f46"
+    },
+    {
+      "slot": "HitStun_Heavy",
+      "bucket": "1.15",
+      "assetId": "138166954725153",
+      "sha256": "10c2d72a1055302761b04bc23996b79e95437c995515e76cd7478934fbe59cea"
+    },
+    {
+      "slot": "HitStun_Heavy",
+      "bucket": "1.35",
+      "assetId": "72405817833551",
+      "sha256": "5b4d102faadf612866d6fe32af415bfe1b9b9d99bed1a1015e6967be289c2948"
+    },
+    {
+      "slot": "Idle_Combat",
+      "bucket": "0.90",
+      "assetId": "105788114630382",
+      "sha256": "a4a84e1474fbf91cd01261700a47ded01c722e5215bdf464ebe993d559465760"
+    },
+    {
+      "slot": "Idle_Combat",
+      "bucket": "1.00",
+      "assetId": "105788114630382",
+      "sha256": "a4a84e1474fbf91cd01261700a47ded01c722e5215bdf464ebe993d559465760"
+    },
+    {
+      "slot": "Idle_Combat",
+      "bucket": "1.15",
+      "assetId": "105788114630382",
+      "sha256": "a4a84e1474fbf91cd01261700a47ded01c722e5215bdf464ebe993d559465760"
+    },
+    {
+      "slot": "Idle_Combat",
+      "bucket": "1.35",
+      "assetId": "105788114630382",
+      "sha256": "a4a84e1474fbf91cd01261700a47ded01c722e5215bdf464ebe993d559465760"
+    },
+    {
+      "slot": "KnockedBack",
+      "bucket": "0.90",
+      "assetId": "81022841744541",
+      "sha256": "3311baaa82212a3301e2465f3a6ab7f99c9def6cc2993130cb3642f853bfb516"
+    },
+    {
+      "slot": "KnockedBack",
+      "bucket": "1.00",
+      "assetId": "102148675550122",
+      "sha256": "292a69ecfb5f86a845aefcb2c702ca66f9d69d181bac936091db530d97f1231a"
+    },
+    {
+      "slot": "KnockedBack",
+      "bucket": "1.15",
+      "assetId": "100808152071217",
+      "sha256": "c4ed908a59e04c77bf69d6b70c9539b1a099dfd5fd84ff835862df8c452c7818"
+    },
+    {
+      "slot": "KnockedBack",
+      "bucket": "1.35",
+      "assetId": "115772428350764",
+      "sha256": "62767c2c97a278be1bde04107c20c6de6fb7a8e203d5c815471dd356a8cab992"
+    },
+    {
+      "slot": "M1_1",
+      "bucket": "0.90",
+      "assetId": "125829661554991",
+      "sha256": "d9e21338c3e93eb1580af1052885b94fac77f3f0e4df93b9a01b0ba2b4399a1e"
+    },
+    {
+      "slot": "M1_1",
+      "bucket": "1.00",
+      "assetId": "138970469975868",
+      "sha256": "34fef3443492b2ec64fef827fb61a58a67255bb751d7fff2cd8931e9282bedbc"
+    },
+    {
+      "slot": "M1_1",
+      "bucket": "1.15",
+      "assetId": "94600418610802",
+      "sha256": "4c9c6f03da1032fac1a092f7403d604c66d7e2ed4b07e6b8e061504f38a2c716"
+    },
+    {
+      "slot": "M1_1",
+      "bucket": "1.35",
+      "assetId": "85715170956320",
+      "sha256": "0f84d8d846f4e4e68fa1b61583372c50af981c963f33d4ba1abb1caa4de2b35d"
+    },
+    {
+      "slot": "M1_2",
+      "bucket": "0.90",
+      "assetId": "108122974980650",
+      "sha256": "93c45e062b8fa2bb196b7cb6028b37ec1fbb9a06c674c0379cc559b61abe63d3"
+    },
+    {
+      "slot": "M1_2",
+      "bucket": "1.00",
+      "assetId": "133286177681594",
+      "sha256": "af43147433c331f7467d23dd973663bdbe8029ad0dd1e6ad151aa81645f11ceb"
+    },
+    {
+      "slot": "M1_2",
+      "bucket": "1.15",
+      "assetId": "97817487499958",
+      "sha256": "895086778b525909807cce28c7a2fadd708d1e4002946766893005e3f50a744c"
+    },
+    {
+      "slot": "M1_2",
+      "bucket": "1.35",
+      "assetId": "71872773789102",
+      "sha256": "10b6bffaca4d4e8acef4f6f82114b035c0394ddf9ae3df2fb87d0de9036c07e5"
+    },
+    {
+      "slot": "M1_3",
+      "bucket": "0.90",
+      "assetId": "103489749090556",
+      "sha256": "071f6b1bea0b71b810796315f4e0aabd525ca05f66e409102a058416e10aceeb"
+    },
+    {
+      "slot": "M1_3",
+      "bucket": "1.00",
+      "assetId": "78692347661918",
+      "sha256": "caa6a17737235f0ba610ae39f5cbeaccfd74bb243f49937e27462187d5736d90"
+    },
+    {
+      "slot": "M1_3",
+      "bucket": "1.15",
+      "assetId": "78555805424251",
+      "sha256": "3c751cfc00c2ffdc0695c4b25a15be2c07db553ccfce63e600742883278f50c9"
+    },
+    {
+      "slot": "M1_3",
+      "bucket": "1.35",
+      "assetId": "90243246141340",
+      "sha256": "363468f91bc2c56de887f443eccd0d0ed329bff46f2c27ce15f7a8a2a2e8099c"
+    },
+    {
+      "slot": "M1_4",
+      "bucket": "0.90",
+      "assetId": "138569114003547",
+      "sha256": "61df46dff3a5d7123d3841a441dbf4f6cd58902d51e4b4344b4216d58b85763f"
+    },
+    {
+      "slot": "M1_4",
+      "bucket": "1.00",
+      "assetId": "131120328382481",
+      "sha256": "3ec7bd131b078240ffac11d02fbc6861ca6507ee9d757602d99ce70a0c62f646"
+    },
+    {
+      "slot": "M1_4",
+      "bucket": "1.15",
+      "assetId": "140735733027421",
+      "sha256": "325c924b43c824d52265a60e7b09f2590b25946467a4632552a1db7aeecc54b5"
+    },
+    {
+      "slot": "M1_4",
+      "bucket": "1.35",
+      "assetId": "72878836226544",
+      "sha256": "9d47241adb7f26806734eeba31ac66a315a0f0c4479d29957cb987ac12f22ee1"
+    },
+    {
+      "slot": "M1_5",
+      "bucket": "0.90",
+      "assetId": "129109173619851",
+      "sha256": "22cbdbb4d142bc2ccf2e9cb5255ca63660abbaee21429a3d70f934d5d1dc2129"
+    },
+    {
+      "slot": "M1_5",
+      "bucket": "1.00",
+      "assetId": "122400210613067",
+      "sha256": "16cabebf8ce57d6658217d10d748fcd75d95d9021d2ea8173dda61767a9b83c8"
+    },
+    {
+      "slot": "M1_5",
+      "bucket": "1.15",
+      "assetId": "86788251833750",
+      "sha256": "ac9a67f04b2c6f26f6ead1c08a5a6030f967a7bd891b5917cf3590853726a92e"
+    },
+    {
+      "slot": "M1_5",
+      "bucket": "1.35",
+      "assetId": "94657675618926",
+      "sha256": "511a79defa9d9cbf1caf5d5c70ba8ef10eb5cad08759d2845fed5411b330c049"
+    },
+    {
+      "slot": "M2",
+      "bucket": "0.90",
+      "assetId": "134764329177146",
+      "sha256": "7dcee248ec47748b95c5b34652af72e9a673e8760b29a5b3d3299c3343064b1d"
+    },
+    {
+      "slot": "M2",
+      "bucket": "1.00",
+      "assetId": "100587383285569",
+      "sha256": "915ed1df6bd663d3f4d806f34bddb8e08c610b6e0e30f7bf672416c26bb6b3ed"
+    },
+    {
+      "slot": "M2",
+      "bucket": "1.15",
+      "assetId": "96507129620475",
+      "sha256": "4e9ad9a9470f12cca8cc7d2768c4c3c939f58f8ca8df3dc378ff0050fd9aa913"
+    },
+    {
+      "slot": "M2",
+      "bucket": "1.35",
+      "assetId": "102693615248519",
+      "sha256": "43410a7845e04e794940f02e959da160eda9bc5b328e18a15e35786327be521c"
+    },
+    {
+      "slot": "Staggered",
+      "bucket": "0.90",
+      "assetId": "80942308464035",
+      "sha256": "526fcd5f2bf8b0274f49ebfccf709227c813b097c35e1a0975620f57a3c405be"
+    },
+    {
+      "slot": "Staggered",
+      "bucket": "1.00",
+      "assetId": "82439240186068",
+      "sha256": "0634a3de1d99e186351b0ca58863caf55627267122eac15b1a5241a34f7ed6d1"
+    },
+    {
+      "slot": "Staggered",
+      "bucket": "1.15",
+      "assetId": "134393741185815",
+      "sha256": "5161cf6d4208830b49efa691111fe0536862a7fa16ea0e52398f4ad2fc28cb7a"
+    },
+    {
+      "slot": "Staggered",
+      "bucket": "1.35",
+      "assetId": "135908519628184",
+      "sha256": "0eba9e9d4607d941cee4f9dabe0a1e1a76bf8692e06b384eefe44bc00e806387"
+    },
+    {
+      "slot": "Weave",
+      "bucket": "0.90",
+      "assetId": "71435895578537",
+      "sha256": "b8a5ec6899195b688eeaa7fecd6f06306a3c1da3ea64507d863c7b476a5435b8"
+    },
+    {
+      "slot": "Weave",
+      "bucket": "1.00",
+      "assetId": "96275501898070",
+      "sha256": "b7ef13e5a0a7051851b9a333222118e43f3e44f1ca391236f47c185b47dbccd1"
+    },
+    {
+      "slot": "Weave",
+      "bucket": "1.15",
+      "assetId": "114303448756294",
+      "sha256": "e1ce38717ad8545fd5c1e6bfb788e1fe9e86d27515ddeeb820d9dbd7ff652dad"
+    },
+    {
+      "slot": "Weave",
+      "bucket": "1.35",
+      "assetId": "97535609236572",
+      "sha256": "54908562289e9a0c847eb929c6f9c0e4d25d39f9f4a1815e2bb9c7173239dbbb"
+    },
+    {
+      "slot": "WeaveHold",
+      "bucket": "0.90",
+      "assetId": "120791728559752",
+      "sha256": "fb1fbfaf7bf7d00735ed3dbb001cb505043aaacfb6b22067e9bddeebd307eac6"
+    },
+    {
+      "slot": "WeaveHold",
+      "bucket": "1.00",
+      "assetId": "72213224918358",
+      "sha256": "1a96a530b5c017bce34d2afbec10f2a85cb7ae3a880a3cb727229476964afe49"
+    },
+    {
+      "slot": "WeaveHold",
+      "bucket": "1.15",
+      "assetId": "102202492009584",
+      "sha256": "de326190ca818be601b24d7128ec0826aa954555299fda43cae6b85e7d087d64"
+    },
+    {
+      "slot": "WeaveHold",
+      "bucket": "1.35",
+      "assetId": "112505533304955",
+      "sha256": "1d755e7af4dedccca14070bfc7c29409264a2e4a3abfc9f3a9b80c8e3c233df4"
+    },
+    {
+      "slot": "WeaveHoldL",
+      "bucket": "0.90",
+      "assetId": "87538344556031",
+      "sha256": "a691212a16e8c558f0644714f23d012f73fd1038fccf973b3a1bf26d15d28625"
+    },
+    {
+      "slot": "WeaveHoldL",
+      "bucket": "1.00",
+      "assetId": "89176922999364",
+      "sha256": "70a091c32ddc2d12125b17ccf9a3db3ea1a92596ced57e2ded748f568337511b"
+    },
+    {
+      "slot": "WeaveHoldL",
+      "bucket": "1.15",
+      "assetId": "88214699516801",
+      "sha256": "451c29b0c00c97ab9b7366d9e7e9049c023795cf6787bcb0e09ec75a3e0f0bef"
+    },
+    {
+      "slot": "WeaveHoldL",
+      "bucket": "1.35",
+      "assetId": "121180641433237",
+      "sha256": "64d90f59927f5ecc8783e1e61dd09c247a67079875738c630cc8e2d22c15a861"
+    },
+    {
+      "slot": "WeaveL",
+      "bucket": "0.90",
+      "assetId": "94167170099839",
+      "sha256": "6a4b476be1dbab5a5a0b9f3a42345366d1f7ad07162f7cdf449b9ec57ee7d086"
+    },
+    {
+      "slot": "WeaveL",
+      "bucket": "1.00",
+      "assetId": "112718006916578",
+      "sha256": "59c55b92487e03a17d6674c91351106d508bbdced3dc4c66bb5573c9405d65ec"
+    },
+    {
+      "slot": "WeaveL",
+      "bucket": "1.15",
+      "assetId": "130039572043382",
+      "sha256": "069e75aaa54f3ffbe58c9051a302a78dcb29de7737d04ada457722d18361138f"
+    },
+    {
+      "slot": "WeaveL",
+      "bucket": "1.35",
+      "assetId": "115375870908839",
+      "sha256": "aa96ff5e4a90b167198d85b4031dec4a24d7c92458ec92dbb694f2d4c357838c"
+    },
+    {
+      "slot": "WeaveMiss",
+      "bucket": "0.90",
+      "assetId": "134274454120207",
+      "sha256": "d0225d1b94b5152d7434f924047f3137cbe4c60914fb9f3e6cf560e7f7ecbff5"
+    },
+    {
+      "slot": "WeaveMiss",
+      "bucket": "1.00",
+      "assetId": "133591597318423",
+      "sha256": "b55871d61a9ff06d42b56a30d0196a30c160c1c46e7c8c57a3fdecfa5cf0a766"
+    },
+    {
+      "slot": "WeaveMiss",
+      "bucket": "1.15",
+      "assetId": "94950673147400",
+      "sha256": "40a683641fef4eeec7d5299ae8e0627a8aaa858042421b305e6778bb50919b5e"
+    },
+    {
+      "slot": "WeaveMiss",
+      "bucket": "1.35",
+      "assetId": "85499380162733",
+      "sha256": "5e36d5a625d021677aa4f6806b5b86295e4ff0bf9c14afe52f719326c7fca624"
+    },
+    {
+      "slot": "WeaveMissL",
+      "bucket": "0.90",
+      "assetId": "87496826302146",
+      "sha256": "b55f77f313495dd0c7ca0da5bed724ebd08ed452b913892240a9a5504ebeaeee"
+    },
+    {
+      "slot": "WeaveMissL",
+      "bucket": "1.00",
+      "assetId": "79533903689113",
+      "sha256": "6d83728186a8edba5e6723770fae89c0b7ad409872ca08a537071e4790fd994b"
+    },
+    {
+      "slot": "WeaveMissL",
+      "bucket": "1.15",
+      "assetId": "108165756614799",
+      "sha256": "b91f555bb96d3ef292d426c312cf71c18b39a69acd88f6b5f10fbb176e848745"
+    },
+    {
+      "slot": "WeaveMissL",
+      "bucket": "1.35",
+      "assetId": "85616136120933",
+      "sha256": "8f2f305fb0cbbbfea22f6d1d1edafb2e3df4bb551022b51e3cd87822e6e7f2a2"
+    }
+  ]
+}

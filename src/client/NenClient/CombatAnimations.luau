@@ -14,6 +14,20 @@
 
 	Durations always come from Config.Combat (GetAttackDuration, GetStunDuration); nothing here
 	changes gameplay.
+
+	Live servers: KeyframeSequenceProvider ids are temporary and only usable in Studio (Roblox
+	docs), so registering a placeholder may fail outside Studio. A failed registration leaves that
+	slot without a placeholder (Get returns nil and nothing plays) instead of stopping the client;
+	a slot with an uploaded animation still plays it.
+
+	Uploaded animations (tools/animation/export_rbxmx.py + upload_animations.py + write_ids_to_config.py):
+	a slot may carry AnimationIds = { ["1.35"] = "rbxassetid://..." }, one asset per rig scale bucket
+	(the exporter bakes the scaled hip drop in), and/or a single AnimationId for every scale. Get picks,
+	in this order: the id of this rig's bucket (or the nearest bucket within ExportScaleTolerance), the
+	slot's AnimationId, the Studio placeholder, then the nearest bucket however far (a live server has
+	no placeholder, and slightly off feet beat a frozen character). An id is used only once
+	ContentProvider confirms it loaded; one that fails (or is bogus) is skipped without any error from
+	this script.
 ]]
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -39,12 +53,32 @@ local ROOT_JOINT = "LowerTorso" -- RootOffset moves this part
 
 local CombatAnimations = {}
 
+local warnedRegister = false
+
+-- Temporary id for a generated placeholder, or nil when the engine refuses it (outside Studio).
+-- Warns once, and only for a slot that has no uploaded animation to fall back on.
+local function register(sequence, hasUploaded)
+	local ok, id = pcall(function()
+		return KeyframeSequenceProvider:RegisterKeyframeSequence(sequence)
+	end)
+	if ok and type(id) == "string" and id ~= "" then
+		return id
+	end
+	if not warnedRegister and not hasUploaded then
+		warnedRegister = true
+		warn("[Nen] Placeholder combat animations are unavailable here (upload them to play them in live servers):", id)
+	end
+	return nil
+end
+
 local moves = {} -- [move name] = Config.Combat.M1 step
 for step, spec in COMBAT.M1 do
 	moves["M1_" .. step] = spec
 end
 
-local slots = {} -- [slot] = { Animation, Placeholder, Procedural = bool, NominalLength, Variants = { [scale] = Animation } }
+moves.M2 = COMBAT.M2 -- the heavy attack has the same Startup / Active / Recovery / HitStun fields
+
+local slots = {} -- [slot] = { Animation?, Placeholder?, Procedural = bool, NominalLength, Variants = { [scale] = Animation | false } }
 local knownIds = {} -- every AnimationId a slot may play, to recognise replicated combat tracks
 
 -- Seconds an attack slot (move name) or a stun caused by that move lasts, from Config.Combat.
@@ -56,6 +90,25 @@ end
 function CombatAnimations.GetStunDuration(move)
 	local spec = moves[move]
 	return spec and spec.HitStun
+end
+
+-- A counter attack (started from WeaveCounter) shortens only the Startup (Config.Combat.Weave). Returns
+-- its total duration, its real Startup and the Startup's share of the full-length animation, so the
+-- animator can play that part faster and keep the impact on the moment the server starts detecting hits.
+function CombatAnimations.GetCounterTiming(move)
+	local spec = moves[move]
+	if not spec then
+		return nil
+	end
+	local startup = spec.Startup * COMBAT.Weave.CounterStartupMultiplier
+	return startup + spec.Active + spec.Recovery, startup, spec.Startup / (spec.Startup + spec.Active + spec.Recovery)
+end
+
+-- The side ("Right" / "Left") of a weave entered at server time `since`. Only a visual choice (the weave
+-- negates the hit whichever way the character slips); deriving it from the replicated entry time makes
+-- every client show the same side without any new replication.
+function CombatAnimations.GetWeaveSide(since)
+	return if math.floor((since or 0) * 1000) % 2 == 0 then "Right" else "Left"
 end
 
 local function mirrorName(name)
@@ -187,41 +240,80 @@ local function makeAnimation(id)
 	return animation
 end
 
--- Builds every slot (placeholders immediately), then tries the real ids in the background.
+-- Uploaded animations: one Animation per asset id, preloaded the first time something asks for it.
+local uploaded = {} -- [id] = { Animation, Loaded = bool }
+
+local function hasUploadedIds(slot)
+	return slot.AnimationId ~= "" or (slot.AnimationIds ~= nil and next(slot.AnimationIds) ~= nil)
+end
+
+-- The uploaded Animation for an id once it has loaded; nil while loading or if it failed to load.
+local function loadedUpload(id)
+	local record = uploaded[id]
+	if not record then
+		record = { Animation = makeAnimation(id), Loaded = false }
+		uploaded[id] = record
+		knownIds[id] = true
+		task.spawn(function()
+			-- A bad id reports Failure here (Roblox also prints its own "failed due to" line).
+			pcall(function()
+				ContentProvider:PreloadAsync({ record.Animation }, function(_, status)
+					record.Loaded = status == Enum.AssetFetchStatus.Success
+				end)
+			end)
+		end)
+	end
+	return if record.Loaded then record.Animation else nil
+end
+
+-- Bucket key of a rig scale in Slots[...].AnimationIds. Must match tools/animation/export_rbxmx.py bucket_key.
+local function bucketKey(scale)
+	return string.format("%.2f", scale)
+end
+
+-- The id exported for this scale, or else the nearest exported bucket, and how far (in scale) it is.
+local function nearestBucketId(slotConfig, scale)
+	local ids = slotConfig.AnimationIds
+	if not ids then
+		return nil, nil
+	end
+	local exact = ids[bucketKey(scale)]
+	if exact then
+		return exact, 0
+	end
+	local bestId, bestDistance
+	for key, id in ids do
+		local bucket = tonumber(key)
+		if bucket and (bestDistance == nil or math.abs(bucket - scale) < bestDistance) then
+			bestId, bestDistance = id, math.abs(bucket - scale)
+		end
+	end
+	return bestId, bestDistance
+end
+
+-- Builds every slot's Studio placeholder immediately (uploaded animations load on first use).
 function CombatAnimations.Init()
-	local pending = {}
 	for slotName, slot in ANIM.Slots do
 		local sequence, length = buildSequence(slotName, slot.Procedural, 1)
-		local id = KeyframeSequenceProvider:RegisterKeyframeSequence(sequence)
-		local placeholder = makeAnimation(id)
-		knownIds[id] = true
+		local id = register(sequence, hasUploadedIds(slot))
+		local placeholder = id and makeAnimation(id)
+		if id then
+			knownIds[id] = true
+		end
 		slots[slotName] = {
 			Animation = placeholder,
 			Placeholder = placeholder,
 			Procedural = true,
 			NominalLength = length,
-			Variants = { [1] = placeholder },
+			Variants = { [1] = placeholder or false },
 		}
+		-- Every id a slot may play is known up front, so replicated copies of it can be recognised.
 		if slot.AnimationId ~= "" then
 			knownIds[slot.AnimationId] = true
-			pending[slotName] = makeAnimation(slot.AnimationId)
 		end
-	end
-	for slotName, animation in pending do
-		task.spawn(function()
-			local loaded = false
-			-- A bad id reports Failure here (Roblox also prints its own "failed due to" line).
-			pcall(function()
-				ContentProvider:PreloadAsync({ animation }, function(_, status)
-					loaded = status == Enum.AssetFetchStatus.Success
-				end)
-			end)
-			if loaded then
-				slots[slotName].Animation = animation
-				slots[slotName].Procedural = false
-				slots[slotName].NominalLength = nil
-			end
-		end)
+		for _, assetId in slot.AnimationIds or {} do
+			knownIds[assetId] = true
+		end
 	end
 end
 
@@ -242,25 +334,56 @@ function CombatAnimations.GetRigScale(character)
 	return math.clamp(scale, ANIM.RigScaleStep, ANIM.RigScaleMax)
 end
 
--- Returns the Animation to load for a slot on a rig of the given scale, and the slot record
--- { Procedural, NominalLength }; nil for an unknown slot. Real animations ignore the scale.
+-- The Studio placeholder for a slot on a rig of this scale (built on first use), or nil.
+local function placeholderFor(slotName, slot, scale)
+	local variant = slot.Variants[scale]
+	if variant == nil then
+		local config = ANIM.Slots[slotName]
+		local sequence = buildSequence(slotName, config.Procedural, scale)
+		local id = register(sequence, hasUploadedIds(config))
+		if id then
+			knownIds[id] = true
+		end
+		variant = id and makeAnimation(id) or false -- false: registration failed, do not retry
+		slot.Variants[scale] = variant
+	end
+	return variant or nil
+end
+
+-- Returns the Animation to load for a slot on a rig of the given scale (default 1), and the slot record
+-- { Procedural, NominalLength }; nil for an unknown slot, or while nothing is available yet (an uploaded
+-- animation still loading in a live server). See the header for the order of preference.
 function CombatAnimations.Get(slotName, scale)
 	local slot = slots[slotName]
 	if not slot then
 		return nil
 	end
-	if not slot.Procedural or not scale then
-		return slot.Animation, slot
+	scale = scale or 1
+	local config = ANIM.Slots[slotName]
+	local bucketId, distance = nearestBucketId(config, scale)
+	if bucketId and distance <= ANIM.ExportScaleTolerance then
+		local animation = loadedUpload(bucketId)
+		if animation then
+			return animation, slot
+		end
 	end
-	local variant = slot.Variants[scale]
-	if not variant then
-		local sequence = buildSequence(slotName, ANIM.Slots[slotName].Procedural, scale)
-		local id = KeyframeSequenceProvider:RegisterKeyframeSequence(sequence)
-		knownIds[id] = true
-		variant = makeAnimation(id)
-		slot.Variants[scale] = variant
+	if config.AnimationId ~= "" then
+		local animation = loadedUpload(config.AnimationId)
+		if animation then
+			return animation, slot
+		end
 	end
-	return variant, slot
+	local placeholder = placeholderFor(slotName, slot, scale)
+	if placeholder then
+		return placeholder, slot
+	end
+	if bucketId then -- no placeholder here (a live server): a farther bucket still beats a frozen character
+		local animation = loadedUpload(bucketId)
+		if animation then
+			return animation, slot
+		end
+	end
+	return nil
 end
 
 function CombatAnimations.GetSlotNames()

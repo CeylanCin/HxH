@@ -17,12 +17,13 @@ def euler(R):  # inverse of angles(): R = Rx Ry Rz
     c = math.atan2(-R[0, 1], R[0, 0])
     return tuple(round(math.degrees(v), 1) for v in (a, b, c))
 
-def leg(side, hips, drop, foot):
+def leg(side, hips, drop, foot, shift=(0.0, 0.0)):
     """hips = (pitch, yaw, roll) of LowerTorso; foot = (x, forward, yawDeg, lift) in root space.
+    shift = (x, z) sideways / back displacement of the hips (RootOffset), so a sway keeps the feet planted.
     Returns thigh, knee, foot pose angles (relative to their parents)."""
     x, fwd, fyaw, lift = (list(foot) + [0, 0])[:4]
     R_lt = angles(*hips)
-    joint = ROOT_JOINT + np.array([0, -drop, 0])
+    joint = ROOT_JOINT + np.array([shift[0], -drop, shift[1]])
     hip = joint + R_lt @ np.array([HIP_X if side == "Right" else -HIP_X, 0, 0])
     ankle = np.array([x, ANKLE_HEIGHT + lift, -fwd])
     d_vec = ankle - hip
