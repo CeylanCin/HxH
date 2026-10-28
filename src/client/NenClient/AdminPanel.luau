@@ -108,7 +108,7 @@ function AdminPanel.new(gui, state, request, notify)
 				makeRow(item, order)
 			end
 			local percent = Mastery.Clamp(item.Mastery)
-			rows[item.Id].Label.Text = string.format(ADMIN.Row, item.DisplayName or item.Id, percent, Mastery.GetPublicTier(percent))
+			rows[item.Id].Label.Text = string.format(ADMIN.Row, item.DisplayName or item.Id, percent, Mastery.GetPublicTier(percent) + 1)
 			seen[item.Id] = true
 		end
 		for id, row in rows do

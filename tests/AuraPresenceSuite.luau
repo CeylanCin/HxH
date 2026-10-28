@@ -46,6 +46,14 @@ local function waitFor(predicate, timeout)
 	return predicate()
 end
 
+local BOUNDS = Config.Mastery.PublicTierBounds -- the tests follow Config (3 public tiers since 2026-10-28)
+local function tierOf(percent)
+	return Mastery.GetPublicTier(percent)
+end
+local function ten(percent)
+	return "Ten:" .. tierOf(percent)
+end
+
 local function phase(entity, id)
 	return call("TechniqueService", "GetPhase", entity, id)
 end
@@ -174,7 +182,13 @@ end
 -- NPC tests --------------------------------------------------------------------------------------
 
 local function tierTests()
-	local cases = { { 0, 0 }, { 24.9, 0 }, { 25, 1 }, { 49.9, 1 }, { 50, 2 }, { 74.9, 2 }, { 75, 3 }, { 100, 3 }, { -5, 0 }, { 150, 3 }, { 0 / 0, 0 } }
+	-- Every bound and just below it, plus the ends and bad input, from Config.Mastery.PublicTierBounds.
+	local top = #BOUNDS
+	local cases = { { 0, 0 }, { 100, top }, { -5, 0 }, { 150, top }, { 0 / 0, 0 } }
+	for index, bound in BOUNDS do
+		table.insert(cases, { bound - 0.1, index - 1 })
+		table.insert(cases, { bound, index })
+	end
 	local bad = {}
 	for _, case in cases do
 		local tier = Mastery.GetPublicTier(case[1])
@@ -182,7 +196,7 @@ local function tierTests()
 			table.insert(bad, string.format("%s -> %d (want %d)", tostring(case[1]), tier, case[2]))
 		end
 	end
-	check("GetPublicTier boundaries 0/24.9/25/49.9/50/74.9/75/100 (+ -5, 150, NaN)", #bad == 0, if #bad > 0 then table.concat(bad, "; ") else nil)
+	check("GetPublicTier at every bound, just below it, 0, 100 (+ -5, 150, NaN); bounds " .. table.concat(BOUNDS, "/"), #bad == 0, if #bad > 0 then table.concat(bad, "; ") else nil)
 
 	local exponent = Config.Ui.Aura.RefinementExponent
 	local r0, r50, r100 = Mastery.GetRefinement(0), Mastery.GetRefinement(50), Mastery.GetRefinement(100)
@@ -192,7 +206,12 @@ local function tierTests()
 
 	-- The published tier on a real NPC at each boundary.
 	local notes, good = {}, true
-	for _, case in { { 24.9, 0 }, { 25, 1 }, { 49.9, 1 }, { 50, 2 }, { 74.9, 2 }, { 75, 3 }, { 100, 3 } } do
+	local npcCases = { { 0, 0 }, { 100, #BOUNDS } }
+	for index, bound in BOUNDS do
+		table.insert(npcCases, { bound - 0.1, index - 1 })
+		table.insert(npcCases, { bound, index })
+	end
+	for _, case in npcCases do
 		local npc = makeNpc("Tier" .. case[1], case[1])
 		local ok = activateAndWait(npc, "Ten")
 		local value = npc:GetAttribute(ATTRIBUTE)
@@ -201,7 +220,7 @@ local function tierTests()
 		table.insert(notes, string.format("%g%% -> %s", case[1], tostring(value)))
 		call("TechniqueService", "Deactivate", npc, "Ten", "Test")
 	end
-	check("NPC Ten at mastery 24.9/25/49.9/50/74.9/75/100 publishes Ten:0/1/1/2/2/3/3", good, table.concat(notes, ", "))
+	check("NPC Ten at every bound and just below it publishes the matching tier", good, table.concat(notes, ", "))
 end
 
 local function lifecycleTests()
@@ -218,8 +237,8 @@ local function lifecycleTests()
 	task.wait(0.05)
 	local afterActive = npc:GetAttribute(ATTRIBUTE)
 	stop()
-	check("Activate: absent before, absent while Activating, Ten:1 once Active (mastery 37.3)",
-		before == nil and activatingPhase == "Activating" and duringActivating == nil and afterActive == "Ten:1" and onlyActive(log),
+	check("Activate: absent before, absent while Activating, " .. ten(37.3) .. " once Active (mastery 37.3)",
+		before == nil and activatingPhase == "Activating" and duringActivating == nil and afterActive == ten(37.3) and onlyActive(log),
 		string.format("before=%s activating(%s)=%s active=%s log: %s", tostring(before), activatingPhase, tostring(duringActivating), tostring(afterActive), values(log)))
 	local leak = leaksMastery(npc, 37.3)
 	check("No exact mastery (37.3) in any attribute of the NPC; value well formed", leak == nil and wellFormed(afterActive), leak)
@@ -264,7 +283,8 @@ local function lifecycleTests()
 		return dead:GetAttribute(ATTRIBUTE) == nil
 	end, 2)
 	stop()
-	check("Ten + Ren in Config order with separate tiers (Ten 60, Ren 30): Ten:2,Ren:1", both == "Ten:2,Ren:1", tostring(both))
+	local wantBoth = ten(60) .. ",Ren:" .. tierOf(30)
+	check("Ten + Ren in Config order with separate tiers (Ten 60, Ren 30): " .. wantBoth, both == wantBoth, tostring(both))
 	check("Death: the attribute is removed", dead:GetAttribute(ATTRIBUTE) == nil and onlyActive(log), values(log))
 
 	-- Depletion (aura empty) ends Ten.
@@ -278,18 +298,19 @@ local function lifecycleTests()
 	check("Depletion ends Ten: the attribute is removed", depleted and empty:GetAttribute(ATTRIBUTE) == nil,
 		string.format("phase=%s value=%s", phase(empty, "Ten"), tostring(empty:GetAttribute(ATTRIBUTE))))
 
-	-- Tier crossing by a mastery change while Active.
-	local cross = makeNpc("Cross", 24.9)
+	-- Tier crossing by a mastery change while Active (just below the first bound).
+	local first = BOUNDS[1]
+	local cross = makeNpc("Cross", first - 0.1)
 	activateAndWait(cross, "Ten")
 	local atStart = cross:GetAttribute(ATTRIBUTE)
 	log, stop = record(cross, cross, { "Ten" })
-	call("NenProfiles", "AddMastery", cross, "Ten", 0.05) -- 24.95: same tier, nothing may change
+	call("NenProfiles", "AddMastery", cross, "Ten", 0.05) -- bound - 0.05: same tier, nothing may change
 	task.wait(0.05)
 	local sameTierChanges = #log
-	call("NenProfiles", "AddMastery", cross, "Ten", 0.1) -- 25.05: tier 1
+	call("NenProfiles", "AddMastery", cross, "Ten", 0.1) -- bound + 0.05: the next tier
 	task.wait(0.05)
 	stop()
-	check("Mastery change while Active: no write inside a tier, Ten:0 -> Ten:1 when 25 is crossed",
+	check("Mastery change while Active: no write inside a tier, Ten:0 -> Ten:1 when " .. first .. " is crossed",
 		atStart == "Ten:0" and sameTierChanges == 0 and cross:GetAttribute(ATTRIBUTE) == "Ten:1" and #log == 1,
 		string.format("start=%s changes inside the tier=%d log: %s", tostring(atStart), sameTierChanges, values(log)))
 
@@ -308,7 +329,7 @@ local function lifecycleTests()
 	local zetsuValue = z:GetAttribute(ATTRIBUTE)
 	stop()
 	check("Zetsu start ends Ten and Ren at once (nothing while Zetsu activates), then Zetsu:0",
-		beforeZetsu == "Ten:3,Ren:2" and rightAfter == nil and zetsuValue == "Zetsu:0" and onlyActive(log),
+		beforeZetsu == ten(80) .. ",Ren:" .. tierOf(55) and rightAfter == nil and zetsuValue == "Zetsu:" .. tierOf(5) and onlyActive(log),
 		string.format("before=%s right after=%s active=%s log: %s", tostring(beforeZetsu), tostring(rightAfter), tostring(zetsuValue), values(log)))
 
 	-- Leaving Zetsu for Ten: Zetsu ends at once, Ten appears only after the reopen period.
@@ -322,8 +343,8 @@ local function lifecycleTests()
 	task.wait(0.05)
 	stop()
 	local shownAt = log[#log] and log[#log].At
-	check("Ten while Zetsu is Active: Zetsu removed at once, Ten:3 only once Active (after the reopen period)",
-		afterSwitch == nil and z:GetAttribute(ATTRIBUTE) == "Ten:3" and onlyActive(log),
+	check("Ten while Zetsu is Active: Zetsu removed at once, " .. ten(80) .. " only once Active (after the reopen period)",
+		afterSwitch == nil and z:GetAttribute(ATTRIBUTE) == ten(80) and onlyActive(log),
 		string.format("after switch=%s now=%s shown after %.2f s log: %s", tostring(afterSwitch), tostring(z:GetAttribute(ATTRIBUTE)),
 			shownAt and shownAt - started or -1, values(log)))
 
@@ -336,7 +357,7 @@ local function lifecycleTests()
 	log, stop = record(out, out, { "Ren" })
 	task.wait(0.3)
 	stop()
-	check("Ren ramp end and output: the value stays Ren:2 (no output or percent published)", out:GetAttribute(ATTRIBUTE) == "Ren:2" and #log == 0,
+	check("Ren ramp end and output: the value stays Ren:" .. tierOf(70) .. " (no output or percent published)", out:GetAttribute(ATTRIBUTE) == "Ren:" .. tierOf(70) and #log == 0,
 		string.format("value=%s changes=%d", tostring(out:GetAttribute(ATTRIBUTE)), #log))
 
 	-- Entity removal (model destroyed) raises no error and leaves nothing behind.

@@ -102,9 +102,10 @@ Config.Mastery = {
 	PerfectedAt = 100,
 	StarsPerTier = 4,
 	StarStep = 0.5,
-	-- Public mastery tiers (owner decision 2026-10-28, 4 tiers): tier = how many bounds the percent
-	-- has reached, so [0,25) -> 0, [25,50) -> 1, [50,75) -> 2, [75,100] -> 3. Exact mastery stays private.
-	PublicTierBounds = { 25, 50, 75 },
+	-- Public mastery tiers: tier = how many bounds the percent has reached, so [0,50) -> 0, [50,75) -> 1,
+	-- [75,100] -> 2, shown to players as tiers 1, 2, 3. Owner 2026-10-28: 4 tiers first, then the lowest
+	-- (below 25%) was scrapped and merged into the next one. Exact mastery stays private.
+	PublicTierBounds = { 50, 75 },
 }
 
 -- TEMPORARY development rule: these techniques are usable by every NEN_AWAKENED character without
@@ -1495,7 +1496,7 @@ Config.Ui = {
 		ColorCore = { SaturationScale = 0.5, ValueOffset = 0.06 },
 		ColorEdge = { SaturationScale = 1.3, ValueOffset = -0.12 },
 		RefinementExponent = 0.8, -- Mastery.GetRefinement: r = (mastery / 100) ^ exponent
-		TierRefinement = { 0, 0.4, 0.7, 1 }, -- r drawn for public tiers 0, 1, 2, 3 (owner decision Q2: same for the owner)
+		TierRefinement = { 0, 0.5, 1 }, -- r drawn for public tiers 0, 1, 2 (shown as 1, 2, 3; owner decision Q2: same for the owner)
 		UpdateHz = 30, -- one pass over the drawn characters, not every frame (30: the shell grows smoothly)
 		BlendSeconds = 1.0, -- r tween on a tier change (no popping)
 		FadeInSeconds = 0.3, -- Active start
@@ -1504,7 +1505,7 @@ Config.Ui = {
 		FirstPersonTransparency = 0.95, -- the local head's LocalTransparencyModifier at or above this = first person
 		Caps = {
 			MaxLightEmission = 0.6, -- never 1 like the hit flash
-			MaxEmittersPerCharacter = 24, -- the shell has one glow emitter per piece (20 on R15)
+			MaxEmittersPerCharacter = 24, -- the shell has one glow emitter per rounded piece and tongue (20 on R15)
 			MaxRatePerCharacter = 170, -- Ten beginner budget (§f.1 said 90; the owner's reference needs ~140 skin + 18 leak)
 			MaxAliveParticles = 240, -- per character: sum of rate x mean lifetime
 			MaxCharacters = 6, -- nearest characters drawn
@@ -1544,19 +1545,18 @@ Config.Ui = {
 						LeftUpperLeg = 0.5, LeftLowerLeg = 0.4, RightUpperLeg = 0.5, RightLowerLeg = 0.4,
 						Torso = 2.0, ["Left Arm"] = 1.3, ["Right Arm"] = 1.3, ["Left Leg"] = 0.9, ["Right Leg"] = 0.9,
 					},
-					-- One value per public tier 0, 1, 2, 3 (owner, 2026-10-28: tiers 0 and 1 approved as they are;
-					-- each tier calmer, slower and closer to the body; tier 3 very close, very slow, small).
-					Rate = { 140, 112, 115, 110 },
-					Lifetime = { { 0.5, 0.9 }, { 0.38, 0.668 }, { 0.55, 0.85 }, { 0.9, 1.3 } }, -- longer = the wisp evolves more slowly
-					Speed = { { 0.2, 0.6 }, { 0.14, 0.42 }, { 0.12, 0.3 }, { 0.1, 0.18 } }, -- outward from the surface (with Drag and Lifetime: the hug distance; below ~0.1 the wisps stay inside the parts, hidden)
-					Size = { { 0.9, 1.9 }, { 0.7, 1.36 }, { 0.6, 1.0 }, { 0.55, 0.75 } }, -- birth -> death (the wisp fills about half of its cell)
-					Opacity = { 0.95, 0.85, 0.82, 0.8 }, -- 1 - transparency at mid-life (density; the soft smoke texture needs a high value)
-					Rise = { 0.7, 0.42, 0.15, 0.03 }, -- upward acceleration, studs/s² (in the part's frame: the wisps stay with the body)
-					Drag = { 1.5, 2.5, 3.2, 3 },
-					RotSpeed = { 40, 28.8, 14, 5 }, -- ± degrees per second
-					LightEmission = { 0.25, 0.31, 0.33, 0.35 },
-					Brightness = { 2, 1.84, 1.75, 1.7 }, -- keeps the white smoke readable against a bright sky
-					ZOffset = { -0.25, -0.21, -0.12, -0.03 }, -- pushes the particles in front of the body back, so the smoke reads at the silhouette
+					-- One value per public tier (switched off; the values of the scrapped lowest tier were dropped).
+					Rate = { 112, 115, 110 },
+					Lifetime = { { 0.38, 0.668 }, { 0.55, 0.85 }, { 0.9, 1.3 } }, -- longer = the wisp evolves more slowly
+					Speed = { { 0.14, 0.42 }, { 0.12, 0.3 }, { 0.1, 0.18 } }, -- outward from the surface (with Drag and Lifetime: the hug distance; below ~0.1 the wisps stay inside the parts, hidden)
+					Size = { { 0.7, 1.36 }, { 0.6, 1.0 }, { 0.55, 0.75 } }, -- birth -> death (the wisp fills about half of its cell)
+					Opacity = { 0.85, 0.82, 0.8 }, -- 1 - transparency at mid-life (density; the soft smoke texture needs a high value)
+					Rise = { 0.42, 0.15, 0.03 }, -- upward acceleration, studs/s² (in the part's frame: the wisps stay with the body)
+					Drag = { 2.5, 3.2, 3 },
+					RotSpeed = { 28.8, 14, 5 }, -- ± degrees per second
+					LightEmission = { 0.31, 0.33, 0.35 },
+					Brightness = { 1.84, 1.75, 1.7 }, -- keeps the white smoke readable against a bright sky
+					ZOffset = { -0.21, -0.12, -0.03 }, -- pushes the particles in front of the body back, so the smoke reads at the silhouette
 					Flicker = { Amount = { 0.5, 0.32, 0.15, 0.04 }, Hz = { 7, 4.6, 2, 0.4 } }, -- noise on rate and opacity (irregular -> breathing)
 					Unevenness = { Amount = { 0.6, 0.38, 0.18, 0.05 }, Hz = { 0.7, 0.54, 0.35, 0.15 } }, -- slow per-part drift (patchy -> even)
 				},
@@ -1569,24 +1569,24 @@ Config.Ui = {
 					Shape = "Cylinder",
 					VolumeSize = Vector3.new(2.8, 4.4, 1.4), -- an invisible box welded to the root
 					VolumeOffset = Vector3.new(0, 0.5, 0),
-					Rate = { 18, 10.8, 3, 0 },
-					Lifetime = { { 0.9, 1.6 }, { 0.74, 1.28 }, { 0.7, 1.1 }, { 0.7, 1.1 } },
-					Speed = { { 0.2, 0.6 }, { 0.2, 0.52 }, { 0.1, 0.3 }, { 0.05, 0.1 } },
-					Size = { { 0.9, 2.2 }, { 0.7, 1.64 }, { 0.5, 1.0 }, { 0.4, 0.6 } },
-					Opacity = { 0.5, 0.36, 0.22, 0 },
-					Rise = { 1.2, 0.92, 0.4, 0.1 },
-					Drag = { 0.8, 1.28, 1.8, 3 },
-					RotSpeed = { 30, 22, 14, 5 },
-					LightEmission = { 0.2, 0.24, 0.25, 0.25 },
-					Brightness = { 1.6, 1.44, 1.4, 1.4 },
-					ZOffset = { 0, 0, 0, 0 },
+					Rate = { 10.8, 3, 0 },
+					Lifetime = { { 0.74, 1.28 }, { 0.7, 1.1 }, { 0.7, 1.1 } },
+					Speed = { { 0.2, 0.52 }, { 0.1, 0.3 }, { 0.05, 0.1 } },
+					Size = { { 0.7, 1.64 }, { 0.5, 1.0 }, { 0.4, 0.6 } },
+					Opacity = { 0.36, 0.22, 0 },
+					Rise = { 0.92, 0.4, 0.1 },
+					Drag = { 1.28, 1.8, 3 },
+					RotSpeed = { 22, 14, 5 },
+					LightEmission = { 0.24, 0.25, 0.25 },
+					Brightness = { 1.44, 1.4, 1.4 },
+					ZOffset = { 0, 0, 0 },
 					Flicker = { Amount = { 0.6, 0.36, 0.15, 0 }, Hz = { 5, 3.4, 1.5, 0.5 } },
 				},
 				-- The thin bright edge of the reference: an outline-only Highlight (no fill), flickering.
 				Rim = {
 					Enabled = false, -- replaced by the Shell outline
 					DepthMode = "Occluded", -- hidden behind walls like the body
-					Opacity = { 0.75, 0.79, 0.85, 0.9 },
+					Opacity = { 0.79, 0.85, 0.9 },
 					Flicker = { Amount = { 0.25, 0.17, 0.08, 0.03 }, Hz = { 6, 4, 1.5, 0.5 } },
 				},
 				--[[
@@ -1608,33 +1608,34 @@ Config.Ui = {
 					-- Accessories whose handle has one of these attachments are wrapped too (hair, UGC hair, hats).
 					HeadAccessoryAttachments = { "HairAttachment", "HatAttachment", "FaceFrontAttachment", "FaceCenterAttachment" },
 					AccessoryWaitSeconds = 5,
-					-- Flame tongues: the first part found carries it; Offset and Size in studs at tier 0. No tongue
-					-- above the head (owner: it looked goofy); the head and hair are wrapped instead.
+					-- Flame tongues: the first part found carries it; Offset and Size in studs at the loosest tier, in
+					-- that part's space. No tongue above the head (owner: it looked goofy); the head and hair are wrapped.
 					Tongues = {
 						{ Parts = { "UpperTorso" }, Offset = Vector3.new(-1.2, 1.0, 0), Size = Vector3.new(1.2, 2.2, 1.1) },
 						{ Parts = { "UpperTorso" }, Offset = Vector3.new(1.2, 1.0, 0), Size = Vector3.new(1.2, 2.2, 1.1) },
 						{ Parts = { "UpperTorso" }, Offset = Vector3.new(-1.9, 0.2, 0), Size = Vector3.new(1.0, 2.6, 1.0) },
 						{ Parts = { "UpperTorso" }, Offset = Vector3.new(1.9, 0.2, 0), Size = Vector3.new(1.0, 2.6, 1.0) },
 					},
-					-- Per public tier 0, 1, 2, 3.
-					PartScale = { 1.25, 1.2, 1.15, 1.1 }, -- body part size multiplier (an ellipsoid must be larger than its box)
-					Margin = { 0.55, 0.4, 0.25, 0.12 }, -- studs added all around
-					BodyMargin = { 0.12, 0.12, 0.11, 0.1 }, -- inflated copy of each real body mesh: the tight shell follows the avatar
-					-- Hair/hat copies stay inside the rounded head envelope on tiers 0-2 and trace the hair on tier 3.
-					HairMargin = { 0.04, 0.04, 0.05, 0.12 },
-					-- Rounded envelope around the head and its hair (box of head + head accessories): smooth on
-					-- tiers 0-2, shrunk inside the hair on tier 3 (owner, 2026-10-28).
+					-- Per public tier, shown as 1, 2, 3 (owner, 2026-10-28). Tier 1 is the look approved right after the
+					-- head-tongue removal (hair traced, rounded body); tiers 2 and 3 are unchanged from before.
+					PartScale = { 1.2, 1.15, 1.1 }, -- body part size multiplier (an ellipsoid must be larger than its box)
+					Margin = { 0.4, 0.25, 0.12 }, -- studs added all around
+					BodyMargin = { 0.12, 0.11, 0.1 }, -- inflated copy of each real body mesh: the shell follows the avatar's shape
+					-- Hair/hat copies: they trace the hair on tiers 1 and 3; on tier 2 they stay inside the round head.
+					HairMargin = { 0.33, 0.05, 0.12 },
+					-- Rounded envelope around the head and its hair (box of head + head accessories): only tier 2 shows
+					-- it; on tiers 1 and 3 it sits inside the hair copies.
 					HeadRound = {
-						Scale = { 1.15, 1.1, 1.05, 0.6 },
-						Margin = { 0.35, 0.25, 0.15, 0 },
+						Scale = { 0.6, 0.95, 0.6 },
+						Margin = { 0, 0.06, 0 },
 					},
-					TongueScale = { 1, 0.72, 0.45, 0.2 },
-					TongueReach = { 1, 0.9, 0.78, 0.65 }, -- tongue offsets move toward the body
-					Fill = { 0.36, 0.35, 0.33, 0.3 }, -- opacity of the Highlight fill (the milky inside of the envelope)
-					Outline = { 0.3, 0.38, 0.46, 0.55 }, -- opacity of the edge line (crisper when tighter; the glow makes it soft)
+					TongueScale = { 0.72, 0.45, 0.2 },
+					TongueReach = { 0.9, 0.78, 0.65 }, -- tongue offsets move toward the body
+					Fill = { 0.35, 0.33, 0.3 }, -- opacity of the Highlight fill (the milky inside of the envelope)
+					Outline = { 0.38, 0.46, 0.55 }, -- opacity of the edge line (crisper when tighter; the glow makes it soft)
 					Wave = {
-						Amount = { 0.18, 0.13, 0.08, 0.04 },
-						Hz = { 0.35, 0.28, 0.2, 0.12 },
+						Amount = { 0.13, 0.08, 0.04 },
+						Hz = { 0.28, 0.2, 0.12 },
 						SecondAxis = 1.3, -- second noise rate, so a tongue never moves in a straight line
 						TongueStretch = 3, -- tongues stretch upward more than they widen
 						TongueSway = Vector3.new(1.4, 2, 0), -- studs of sway per unit of wave
@@ -1644,17 +1645,17 @@ Config.Ui = {
 						Texture = "Mist",
 						LockedToPart = true,
 						Shape = "Sphere", -- on the ellipsoid surface of each piece
-						Rate = { 7, 7, 7, 7 }, -- per piece
-						Lifetime = { { 1.2, 2.0 }, { 1.3, 2.1 }, { 1.4, 2.2 }, { 1.5, 2.4 } },
-						Speed = { { 0, 0.05 }, { 0, 0.04 }, { 0, 0.03 }, { 0, 0.02 } },
-						Size = { { 0.9, 1.4 }, { 0.75, 1.15 }, { 0.6, 0.9 }, { 0.4, 0.6 } },
-						Opacity = { 0.3, 0.3, 0.28, 0.25 },
-						Rise = { 0.15, 0.1, 0.05, 0.02 },
-						Drag = { 2, 2, 2, 2 },
-						RotSpeed = { 8, 6, 4, 3 },
-						LightEmission = { 0.5, 0.5, 0.5, 0.5 },
-						Brightness = { 1.4, 1.4, 1.4, 1.4 },
-						ZOffset = { -1.2, -1.0, -0.8, -0.6 }, -- behind the body: the glow shows at the edge, the inside stays smooth
+						Rate = { 7, 7, 7 }, -- per piece
+						Lifetime = { { 1.3, 2.1 }, { 1.4, 2.2 }, { 1.5, 2.4 } },
+						Speed = { { 0, 0.04 }, { 0, 0.03 }, { 0, 0.02 } },
+						Size = { { 0.75, 1.15 }, { 0.6, 0.9 }, { 0.4, 0.6 } },
+						Opacity = { 0.3, 0.28, 0.25 },
+						Rise = { 0.1, 0.05, 0.02 },
+						Drag = { 2, 2, 2 },
+						RotSpeed = { 6, 4, 3 },
+						LightEmission = { 0.5, 0.5, 0.5 },
+						Brightness = { 1.4, 1.4, 1.4 },
+						ZOffset = { -1.0, -0.8, -0.6 }, -- behind the body: the glow shows at the edge, the inside stays smooth
 					},
 				},
 			},
@@ -1667,11 +1668,11 @@ Config.Ui = {
 		Padding = 8,
 		TopOffset = 190, -- from the top of the safe area, below the player list
 		SideOffset = 16, -- from the right edge, so the own character (centre) stays visible
-		QuickValues = { 0, 25, 50, 75, 100 }, -- the public tier boundaries, one click each
+		QuickValues = { 0, 50, 75, 100 }, -- the public tier boundaries, one click each
 		Title = "Admin: technique mastery",
 		Hint = "Changes your saved mastery (server-checked). F2 to close.",
 		Set = "Set",
-		Row = "%s   %.1f%%   tier %d",
+		Row = "%s   %.1f%%   tier %d", -- the tier as players see it (1, 2, 3)
 		Invalid = "Enter a number from 0 to 100.",
 	},
 	NoticeSeconds = 4,
