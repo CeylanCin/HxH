@@ -102,6 +102,9 @@ Config.Mastery = {
 	PerfectedAt = 100,
 	StarsPerTier = 4,
 	StarStep = 0.5,
+	-- Public mastery tiers (owner decision 2026-10-28, 4 tiers): tier = how many bounds the percent
+	-- has reached, so [0,25) -> 0, [25,50) -> 1, [50,75) -> 2, [75,100] -> 3. Exact mastery stays private.
+	PublicTierBounds = { 25, 50, 75 },
 }
 
 -- TEMPORARY development rule: these techniques are usable by every NEN_AWAKENED character without
@@ -109,6 +112,14 @@ Config.Mastery = {
 -- progression exists) instantly restores the normal unlock requirement.
 Config.Development = {
 	AvailableWhenAwakened = { "Ten", "Zetsu", "Ren" },
+	-- Admin test panel (owner request 2026-10-28): set your own technique mastery to any value to test
+	-- the tier visuals. The server decides who is an admin: everyone in Studio (StudioAlways), and in
+	-- live servers only these user ids. The change is a real mastery change and is saved like any other.
+	Admin = {
+		Enabled = true,
+		StudioAlways = true,
+		UserIds = { 135157861 }, -- Natsu_Game (the owner)
+	},
 	-- Permanent test fixtures near spawn (TestArena): an attacker dummy that keeps throwing M1s
 	-- (turning to the nearest player in FaceRadius), an immortal idle dummy that can still be hit,
 	-- a pad that heals to full and a pad that refills aura. StudioOnly = true keeps them out of live
@@ -162,7 +173,17 @@ Config.Development = {
 	EndsOnDepletion ends (or cancels activation) when current aura reaches 0
 	CancelActivationOnHit  a validated hit on the user cancels this technique's activation
 	Modifiers       { Field = { Base = at 0% mastery, Mastered = at 100% } }, multiplicative,
-	                1 = no change; combined across active techniques by multiplication
+	                1 = no change; combined across active techniques by multiplication.
+	                With Scale = "Output" the field is 1 + interpolated x effective output, so
+	                Base/Mastered are the bonus (or, negative, the reduction) at 100% output
+	Output          (optional) selectable output, per session, never saved. The player picks a step
+	                (Steps); the server ramps an effective output toward it and derives the sustain
+	                drain, Output-scaled modifiers and Ren pressure from that effective value.
+	                Replaces SustainPerSecond for this technique:
+	                drain = Drain.Full x output^Drain.Exponent x (1 - Drain.Efficiency x mastery/100)
+	MinOutputByMastery  lowest allowed output by mastery for an Output technique:
+	                { { Mastery = %, MinOutput = value } }; the highest Mastery <= current mastery
+	                applies; below every entry only the highest step is allowed
 	Key             default keyboard key (presentation only; players can rebind it per session)
 	Kanji, Translation, Description  slot and menu presentation (provisional wording)
 ]]
@@ -229,20 +250,37 @@ Config.Techniques = {
 		Toggleable = true,
 		ActivationDelay = 1,
 		ActivationDelayMin = 0.4,
-		ActivationCost = 10,
-		SustainPerSecond = 4,
+		ActivationCost = 10, -- does not depend on output
 		CooldownSeconds = 2,
 		Requires = { "Ten" }, -- learning prerequisite only; Ren does not need Ten to be active
 		RequiresActive = {},
 		ExclusiveWith = {},
 		EndsOnDepletion = true,
 		CancelActivationOnHit = false,
+		-- Output-scaled: 1 + value x output. At 100% output: x1.4 -> x1.8 damage dealt, x0.8 -> x0.7 taken.
 		Modifiers = {
-			PhysicalDamageMultiplier = { Base = 1.25, Mastered = 1.5 },
-			DamageTakenMultiplier = { Base = 0.85, Mastered = 0.75 },
-			AuraDamageTakenMultiplier = { Base = 0.85, Mastered = 0.75 },
+			PhysicalDamageMultiplier = { Base = 0.4, Mastered = 0.8, Scale = "Output" },
+			DamageTakenMultiplier = { Base = -0.2, Mastered = -0.3, Scale = "Output" },
+			AuraDamageTakenMultiplier = { Base = -0.2, Mastered = -0.3, Scale = "Output" },
 		},
-		Mastery = { GainPerActiveSecond = 0.02, Efficiency = { ActivationCost = 0.3, SustainPerSecond = 0.4 } },
+		-- Output % (NEN_TRAINING_DESIGN.md section d, owner requirements 2026-10-28). Provisional.
+		Output = {
+			Steps = { 0.25, 0.5, 0.75, 1.0 }, -- the request sends a step index (1..#Steps)
+			DefaultStep = 4, -- a new session starts at 100%
+			ActivationOutput = 0.25, -- activation completes here, then ramps to the chosen step
+			Drain = { Full = 16, Exponent = 2, Efficiency = 0.6 }, -- per second at 100% output, 0% mastery
+			RampUp = { Base = 0.75, Mastered = 3.0 }, -- output per second, by mastery
+			RampDown = 4, -- output per second at every mastery
+			RampTickSeconds = 0.1,
+		},
+		-- A beginner is locked at 100% and unlocks lower output with mastery (owner requirement).
+		MinOutputByMastery = {
+			{ Mastery = 0, MinOutput = 1.0 },
+			{ Mastery = 15, MinOutput = 0.75 },
+			{ Mastery = 35, MinOutput = 0.5 },
+			{ Mastery = 60, MinOutput = 0.25 },
+		},
+		Mastery = { GainPerActiveSecond = 0.02, Efficiency = { ActivationCost = 0.3 } },
 	},
 }
 
@@ -252,6 +290,18 @@ Config.RenPressure = {
 	Radius = 30,
 	TickSeconds = 0.5,
 	IntensitySteps = 10, -- intensity is quantized so the client is only told about real changes
+	-- Scaled by the source's effective Ren output o: radius x (OutputRadiusBase + (1 - OutputRadiusBase) x o),
+	-- intensity x o.
+	OutputRadiusBase = 0.5,
+}
+
+-- Public Nen presentation state (NenPresence, server; AuraFx reads it on every client). The
+-- character attribute lists the entity's Active techniques of this list, in this order, each with
+-- its public mastery tier (Mastery.GetPublicTier): "Ten:2,Ren:1". Absent when none is Active.
+-- Activating techniques and exact mastery are never published (AURA_VFX_DESIGN.md §d).
+Config.Presence = {
+	ActiveAttribute = "NenActive",
+	Techniques = { "Ten", "Ren", "Zetsu" },
 }
 
 --[[
@@ -1104,6 +1154,8 @@ Config.Net = {
 	-- Actions with their own bucket, so spamming one can never starve the others.
 	Limits = {
 		Combat = { RequestsPerSecond = 15, Burst = 10 },
+		TechniqueOutput = { RequestsPerSecond = 10, Burst = 5 },
+		AdminSetMastery = { RequestsPerSecond = 5, Burst = 5 },
 	},
 }
 
@@ -1114,6 +1166,7 @@ Config.Input = {
 	Meditate = { Keyboard = "M", Gamepad = "ButtonY" },
 	Wheel = { Keyboard = "G", Gamepad = "ButtonL1" },
 	Menu = { Keyboard = "N", Gamepad = "DPadUp" },
+	AdminPanel = { Keyboard = "F2" }, -- only does anything for admins (Config.Development.Admin)
 	-- Keyboard/gamepad wheel mode is a player setting (Config.Ui.Settings.Defaults.WheelMode):
 	-- "Hold": hold the wheel key, aim, release to use. "Toggle": press to open, then click/confirm.
 	TouchWheelMode = "Toggle", -- touch always opens with the on-screen button
@@ -1129,13 +1182,20 @@ Config.Input = {
 		-- Q is the physical key labelled "A" on AZERTY. Touch: a tap button (Config.Ui.Combat.WeaveButton*).
 		Weave = { Keyboard = "Q", Gamepad = "ButtonB" },
 	},
+	-- Rebindable per session like technique keys (Nen menu, under the technique). They only act
+	-- while the technique is Activating or Active (gamepad: Active only). X and V sit either side
+	-- of C on QWERTY and AZERTY alike: left lowers, right raises, like the D-pad.
+	TechniqueActions = {
+		RenOutputUp = { Technique = "Ren", Delta = 1, Label = "Ren output +", Keyboard = "V", Gamepad = "DPadRight" },
+		RenOutputDown = { Technique = "Ren", Delta = -1, Label = "Ren output -", Keyboard = "X", Gamepad = "DPadLeft" },
+	},
 	-- Keys a technique can never be bound to: movement, camera, chat and Roblox core keys.
 	-- The Meditate/Wheel/Menu and Combat keyboard keys above are reserved automatically.
 	ReservedKeys = {
 		"W", "A", "S", "D", "Space", "Up", "Down", "Left", "Right", "I", "O",
 		"Tab", "Escape", "Return", "KeypadEnter", "Slash", "Backquote", "Backspace",
 		"LeftShift", "RightShift", "LeftControl", "RightControl", "LeftAlt", "RightAlt",
-		"LeftSuper", "RightSuper", "F9", "F10", "F11", "F12", "Unknown",
+		"LeftSuper", "RightSuper", "F2", "F9", "F10", "F11", "F12", "Unknown", -- F2: the admin panel
 	},
 }
 
@@ -1165,6 +1225,9 @@ Config.Ui = {
 		MaxWidth = 760,
 		BottomOffset = 12,
 		TouchBottomOffset = 20,
+		OutputTextSize = 13, -- the "Ren output: NN%" readout above an Output technique's slot
+		OutputButtonSize = 30, -- touch -/+ buttons beside that readout
+		OutputLockedNoticeSeconds = 1, -- the "locked" notice repeats at most this often
 		LabelMinTextSize = 11,
 		LabelMaxTextSize = 14,
 		KeyTextSize = 12,
@@ -1411,6 +1474,206 @@ Config.Ui = {
 		CameraShake = { AttackerDegrees = 0.7, TargetDegrees = 1.6, HeavyMultiplier = 1.8, Seconds = 0.2,
 			Frequency = 42, HeavyFovKick = 4 },
 	},
+	--[[
+		Aura look (AuraFx, client presentation only; AURA_VFX_DESIGN.md §c, §f). Drawn from the public
+		Config.Presence.ActiveAttribute; only Ten is drawn so far. Owner, 2026-10-28 (second round): the
+		look must match the reference almost exactly, the earlier no-Highlight rule is lifted, and no
+		particle may stay in the air or trail: every layer is locked to the body. Every look value is
+		either a { Beginner, Master } pair blended by the refinement r (0 beginner .. 1 master) or one
+		value per public tier (at the TierRefinement points, blended piecewise); ranges are
+		{ min, max } pairs. Rates are per second for the whole character.
+
+		Owner reference (Gyazo gif, 2026-10-28, beginner Ten): pale, nearly white smoke clinging to the
+		silhouette (shoulders, sides, arms, hair), the body itself stays readable; patchy and shifting
+		from side to side; wisps curl up and drift off slowly; fades in over a fraction of a second.
+	]]
+	Aura = {
+		VisibleTo = "Awakened", -- owner decision Q1: "Awakened" (viewer is NEN_AWAKENED) | "Everyone" (testing)
+		-- The one aura colour (owner decision Q9: from the reference). Every layer derives from it.
+		DefaultColor = Color3.fromRGB(205, 222, 245), -- pale blue-white of the anime reference (2026-10-28, second reference)
+		-- Layer colours over a particle's life: young (Core) to old (Edge), as HSV changes of DefaultColor.
+		ColorCore = { SaturationScale = 0.5, ValueOffset = 0.06 },
+		ColorEdge = { SaturationScale = 1.3, ValueOffset = -0.12 },
+		RefinementExponent = 0.8, -- Mastery.GetRefinement: r = (mastery / 100) ^ exponent
+		TierRefinement = { 0, 0.4, 0.7, 1 }, -- r drawn for public tiers 0, 1, 2, 3 (owner decision Q2: same for the owner)
+		UpdateHz = 30, -- one pass over the drawn characters, not every frame (30: the shell grows smoothly)
+		BlendSeconds = 1.0, -- r tween on a tier change (no popping)
+		FadeInSeconds = 0.3, -- Active start
+		FadeOutSeconds = 0.35, -- Active end: emission stops and live particles fade with it
+		HideOwnInFirstPerson = true, -- the own aura would fill the screen in first person
+		FirstPersonTransparency = 0.95, -- the local head's LocalTransparencyModifier at or above this = first person
+		Caps = {
+			MaxLightEmission = 0.6, -- never 1 like the hit flash
+			MaxEmittersPerCharacter = 24, -- the shell has one glow emitter per piece (20 on R15)
+			MaxRatePerCharacter = 170, -- Ten beginner budget (§f.1 said 90; the owner's reference needs ~140 skin + 18 leak)
+			MaxAliveParticles = 240, -- per character: sum of rate x mean lifetime
+			MaxCharacters = 6, -- nearest characters drawn
+			MaxSceneParticles = 800,
+		},
+		-- Distance bands from the camera (§f.2). Beyond the last band nothing is drawn.
+		Lod = {
+			{ MaxDistance = 40, SkinRate = 1, Leak = true, Flicker = true, Rim = true, Ten = true },
+			{ MaxDistance = 100, SkinRate = 0.5, Leak = false, Flicker = false, Rim = true, Ten = true },
+			{ MaxDistance = 150, SkinRate = 0, Leak = false, Flicker = false, Rim = false, Ten = false }, -- Ren flare only (later)
+		},
+		-- Id: the uploaded asset ("" until uploaded). StudioPreview: a copy of the PNG in Studio's own
+		-- content folder (content/textures/nen/), visible in Studio only, so the look can be tuned before
+		-- any upload. Fallback: a built-in texture (single image) used everywhere else meanwhile.
+		Textures = {
+			Mist = { Id = "", Fallback = "rbxasset://textures/particles/smoke_main.dds" },
+			-- art/vfx/aura_wisp_soft (Blender script): curly white wisp, 4x4 flipbook played once per particle.
+			Wisp = { Id = "", StudioPreview = "rbxasset://textures/nen/aura_wisp_soft_4x4.png", Grid = "Grid4x4",
+				Fallback = "rbxasset://textures/particles/smoke_main.dds" },
+		},
+		Layers = {
+			Ten = {
+				-- Surface emitters on the body parts, locked to them so the aura hugs while moving. Weights
+				-- split the rate (R15 names, R6 names); hands and feet have none (covered by the lower limbs).
+				-- Smoke layers of the first reference (gif 1). Switched off on 2026-10-28 when the owner chose the
+				-- anime look (Shell below); kept so it can come back with Enabled = true.
+				Skin = {
+					Enabled = false,
+					Texture = "Wisp",
+					LockedToPart = true,
+					-- A Cylinder surface (axis = the part's up) emits all around the part; a Box surface emits only
+					-- from the face of EmissionDirection (tested 2026-10-28: only the tops of the parts emitted).
+					Shape = "Cylinder",
+					Parts = {
+						Head = 1.0, UpperTorso = 1.5, LowerTorso = 0.5,
+						LeftUpperArm = 0.7, LeftLowerArm = 0.6, RightUpperArm = 0.7, RightLowerArm = 0.6,
+						LeftUpperLeg = 0.5, LeftLowerLeg = 0.4, RightUpperLeg = 0.5, RightLowerLeg = 0.4,
+						Torso = 2.0, ["Left Arm"] = 1.3, ["Right Arm"] = 1.3, ["Left Leg"] = 0.9, ["Right Leg"] = 0.9,
+					},
+					-- One value per public tier 0, 1, 2, 3 (owner, 2026-10-28: tiers 0 and 1 approved as they are;
+					-- each tier calmer, slower and closer to the body; tier 3 very close, very slow, small).
+					Rate = { 140, 112, 115, 110 },
+					Lifetime = { { 0.5, 0.9 }, { 0.38, 0.668 }, { 0.55, 0.85 }, { 0.9, 1.3 } }, -- longer = the wisp evolves more slowly
+					Speed = { { 0.2, 0.6 }, { 0.14, 0.42 }, { 0.12, 0.3 }, { 0.1, 0.18 } }, -- outward from the surface (with Drag and Lifetime: the hug distance; below ~0.1 the wisps stay inside the parts, hidden)
+					Size = { { 0.9, 1.9 }, { 0.7, 1.36 }, { 0.6, 1.0 }, { 0.55, 0.75 } }, -- birth -> death (the wisp fills about half of its cell)
+					Opacity = { 0.95, 0.85, 0.82, 0.8 }, -- 1 - transparency at mid-life (density; the soft smoke texture needs a high value)
+					Rise = { 0.7, 0.42, 0.15, 0.03 }, -- upward acceleration, studs/s² (in the part's frame: the wisps stay with the body)
+					Drag = { 1.5, 2.5, 3.2, 3 },
+					RotSpeed = { 40, 28.8, 14, 5 }, -- ± degrees per second
+					LightEmission = { 0.25, 0.31, 0.33, 0.35 },
+					Brightness = { 2, 1.84, 1.75, 1.7 }, -- keeps the white smoke readable against a bright sky
+					ZOffset = { -0.25, -0.21, -0.12, -0.03 }, -- pushes the particles in front of the body back, so the smoke reads at the silhouette
+					Flicker = { Amount = { 0.5, 0.32, 0.15, 0.04 }, Hz = { 7, 4.6, 2, 0.4 } }, -- noise on rate and opacity (irregular -> breathing)
+					Unevenness = { Amount = { 0.6, 0.38, 0.18, 0.05 }, Hz = { 0.7, 0.54, 0.35, 0.15 } }, -- slow per-part drift (patchy -> even)
+				},
+				-- Beginner wisps escaping from a volume around the body (locked to it, so they move with the
+				-- character and never hang in the air). Fewer each tier, none at tier 3.
+				Leak = {
+					Enabled = false,
+					Texture = "Wisp",
+					LockedToPart = true, -- owner: no trails, the aura stays around the character
+					Shape = "Cylinder",
+					VolumeSize = Vector3.new(2.8, 4.4, 1.4), -- an invisible box welded to the root
+					VolumeOffset = Vector3.new(0, 0.5, 0),
+					Rate = { 18, 10.8, 3, 0 },
+					Lifetime = { { 0.9, 1.6 }, { 0.74, 1.28 }, { 0.7, 1.1 }, { 0.7, 1.1 } },
+					Speed = { { 0.2, 0.6 }, { 0.2, 0.52 }, { 0.1, 0.3 }, { 0.05, 0.1 } },
+					Size = { { 0.9, 2.2 }, { 0.7, 1.64 }, { 0.5, 1.0 }, { 0.4, 0.6 } },
+					Opacity = { 0.5, 0.36, 0.22, 0 },
+					Rise = { 1.2, 0.92, 0.4, 0.1 },
+					Drag = { 0.8, 1.28, 1.8, 3 },
+					RotSpeed = { 30, 22, 14, 5 },
+					LightEmission = { 0.2, 0.24, 0.25, 0.25 },
+					Brightness = { 1.6, 1.44, 1.4, 1.4 },
+					ZOffset = { 0, 0, 0, 0 },
+					Flicker = { Amount = { 0.6, 0.36, 0.15, 0 }, Hz = { 5, 3.4, 1.5, 0.5 } },
+				},
+				-- The thin bright edge of the reference: an outline-only Highlight (no fill), flickering.
+				Rim = {
+					Enabled = false, -- replaced by the Shell outline
+					DepthMode = "Occluded", -- hidden behind walls like the body
+					Opacity = { 0.75, 0.79, 0.85, 0.9 },
+					Flicker = { Amount = { 0.25, 0.17, 0.08, 0.03 }, Hz = { 6, 4, 1.5, 0.5 } },
+				},
+				--[[
+					The anime Ten (owner's second reference, 2026-10-28): a smooth translucent envelope with a
+					bright soft edge and slow flame-like tongues. Invisible inflated ellipsoids around the body
+					parts plus tongues; one Highlight on them (fill + edge); soft glow particles on their surfaces,
+					pushed behind the body. Same aura at every tier, only tighter, smaller and calmer.
+				]]
+				Shell = {
+					Enabled = true,
+					DepthMode = "Occluded",
+					ProxyTransparency = 0.99,
+					FillShade = { SaturationScale = 1.2, ValueOffset = -0.04 },
+					Parts = { -- R15 only (owner, 2026-10-28)
+						"Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm",
+						"RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg",
+						"RightFoot",
+					},
+					-- Accessories whose handle has one of these attachments are wrapped too (hair, UGC hair, hats).
+					HeadAccessoryAttachments = { "HairAttachment", "HatAttachment", "FaceFrontAttachment", "FaceCenterAttachment" },
+					AccessoryWaitSeconds = 5,
+					-- Flame tongues: the first part found carries it; Offset and Size in studs at tier 0. No tongue
+					-- above the head (owner: it looked goofy); the head and hair are wrapped instead.
+					Tongues = {
+						{ Parts = { "UpperTorso" }, Offset = Vector3.new(-1.2, 1.0, 0), Size = Vector3.new(1.2, 2.2, 1.1) },
+						{ Parts = { "UpperTorso" }, Offset = Vector3.new(1.2, 1.0, 0), Size = Vector3.new(1.2, 2.2, 1.1) },
+						{ Parts = { "UpperTorso" }, Offset = Vector3.new(-1.9, 0.2, 0), Size = Vector3.new(1.0, 2.6, 1.0) },
+						{ Parts = { "UpperTorso" }, Offset = Vector3.new(1.9, 0.2, 0), Size = Vector3.new(1.0, 2.6, 1.0) },
+					},
+					-- Per public tier 0, 1, 2, 3.
+					PartScale = { 1.25, 1.2, 1.15, 1.1 }, -- body part size multiplier (an ellipsoid must be larger than its box)
+					Margin = { 0.55, 0.4, 0.25, 0.12 }, -- studs added all around
+					BodyMargin = { 0.12, 0.12, 0.11, 0.1 }, -- inflated copy of each real body mesh: the tight shell follows the avatar
+					-- Hair/hat copies stay inside the rounded head envelope on tiers 0-2 and trace the hair on tier 3.
+					HairMargin = { 0.04, 0.04, 0.05, 0.12 },
+					-- Rounded envelope around the head and its hair (box of head + head accessories): smooth on
+					-- tiers 0-2, shrunk inside the hair on tier 3 (owner, 2026-10-28).
+					HeadRound = {
+						Scale = { 1.15, 1.1, 1.05, 0.6 },
+						Margin = { 0.35, 0.25, 0.15, 0 },
+					},
+					TongueScale = { 1, 0.72, 0.45, 0.2 },
+					TongueReach = { 1, 0.9, 0.78, 0.65 }, -- tongue offsets move toward the body
+					Fill = { 0.36, 0.35, 0.33, 0.3 }, -- opacity of the Highlight fill (the milky inside of the envelope)
+					Outline = { 0.3, 0.38, 0.46, 0.55 }, -- opacity of the edge line (crisper when tighter; the glow makes it soft)
+					Wave = {
+						Amount = { 0.18, 0.13, 0.08, 0.04 },
+						Hz = { 0.35, 0.28, 0.2, 0.12 },
+						SecondAxis = 1.3, -- second noise rate, so a tongue never moves in a straight line
+						TongueStretch = 3, -- tongues stretch upward more than they widen
+						TongueSway = Vector3.new(1.4, 2, 0), -- studs of sway per unit of wave
+						BodyPulse = 0.5, -- body pieces breathe at half the wave
+					},
+					Glow = {
+						Texture = "Mist",
+						LockedToPart = true,
+						Shape = "Sphere", -- on the ellipsoid surface of each piece
+						Rate = { 7, 7, 7, 7 }, -- per piece
+						Lifetime = { { 1.2, 2.0 }, { 1.3, 2.1 }, { 1.4, 2.2 }, { 1.5, 2.4 } },
+						Speed = { { 0, 0.05 }, { 0, 0.04 }, { 0, 0.03 }, { 0, 0.02 } },
+						Size = { { 0.9, 1.4 }, { 0.75, 1.15 }, { 0.6, 0.9 }, { 0.4, 0.6 } },
+						Opacity = { 0.3, 0.3, 0.28, 0.25 },
+						Rise = { 0.15, 0.1, 0.05, 0.02 },
+						Drag = { 2, 2, 2, 2 },
+						RotSpeed = { 8, 6, 4, 3 },
+						LightEmission = { 0.5, 0.5, 0.5, 0.5 },
+						Brightness = { 1.4, 1.4, 1.4, 1.4 },
+						ZOffset = { -1.2, -1.0, -0.8, -0.6 }, -- behind the body: the glow shows at the edge, the inside stays smooth
+					},
+				},
+			},
+		},
+	},
+	-- Admin test panel (AdminPanel, admins only): one row per available technique.
+	Admin = {
+		Width = 440,
+		RowHeight = 34,
+		Padding = 8,
+		TopOffset = 190, -- from the top of the safe area, below the player list
+		SideOffset = 16, -- from the right edge, so the own character (centre) stays visible
+		QuickValues = { 0, 25, 50, 75, 100 }, -- the public tier boundaries, one click each
+		Title = "Admin: technique mastery",
+		Hint = "Changes your saved mastery (server-checked). F2 to close.",
+		Set = "Set",
+		Row = "%s   %.1f%%   tier %d",
+		Invalid = "Enter a number from 0 to 100.",
+	},
 	NoticeSeconds = 4,
 	-- Top-centre messages sit below the status bars so they never cover them.
 	BannerTop = 82, -- forced-awakening emergency banner
@@ -1466,6 +1729,13 @@ Config.Ui = {
 		BindNeedsKeyboard = "Key bindings need a keyboard.",
 		BindSessionNote = "Key bindings last for this session only. While choosing a key, Backspace removes the binding.",
 		RequiresActive = "%s must be active first.",
+		OutputReadout = "%s output: %d%%",
+		OutputLockedTag = "locked",
+		-- Lower output unlocks with mastery; shown as stars, never as a percent.
+		OutputLockedWhite = "Lower %s output unlocks at %s white stars.",
+		OutputLockedGold = "Lower %s output unlocks at %s gold stars.",
+		OutputLockedNever = "Lower %s output is not available yet.",
+		BindOutputButton = "%s: %s", -- "Ren output +: V" (Nen menu)
 		LeakingTag = "LEAKING",
 		EmergencyExhausted = "AURA EXHAUSTED - your life is draining! Meditate now!",
 		EmergencyHolding = "Hold it in: pull each leaking node back into the flow.",
@@ -1489,7 +1759,7 @@ Config.Ui = {
 			Staggered = "Not while staggered.",
 			Meditating = "Not while meditating.",
 		},
-		GamepadKeys = { ButtonY = "Y", ButtonL1 = "L1", DPadUp = "D-pad Up", ButtonA = "A", ButtonB = "B" },
+		GamepadKeys = { ButtonY = "Y", ButtonL1 = "L1", DPadUp = "D-pad Up", DPadLeft = "D-pad Left", DPadRight = "D-pad Right", ButtonA = "A", ButtonB = "B" },
 	},
 }
 

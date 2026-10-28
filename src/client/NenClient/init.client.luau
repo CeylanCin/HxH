@@ -6,9 +6,11 @@
 	Input (defaults in Config.Input): Meditate M / gamepad Y, technique wheel G / L1, menu N /
 	d-pad up, technique keys from Bindings (session-only, defaults Config.Techniques[id].Key),
 	M1 left click / R2, M2 C / R1 (right click while the mouse is locked) and hold-to-block F / L2
-	(CombatInput). Touch uses the on-screen buttons and slots. Every combat character gets a guard bar (GuardBar).
+	(CombatInput), Ren output +/- V / X, d-pad Right / Left while Ren is Active (OutputControl,
+	rebindable). Touch uses the on-screen buttons and slots. Every combat character gets a guard bar (GuardBar)
+	and, while it shows Ten, an aura (AuraFx).
 
-	Presentation modules (animations, hit effects, guard bars) are started through `present`, so an
+	Presentation modules (animations, hit effects, guard bars, auras) are started through `present`, so an
 	error in one of them is logged and never stops the input, the controls or the menus.
 ]]
 
@@ -27,6 +29,7 @@ local Bindings = require(script.Bindings)
 local StatusHud = require(script.StatusHud)
 local MeditationUi = require(script.MeditationUi)
 local TechniqueBar = require(script.TechniqueBar)
+local OutputControl = require(script.OutputControl)
 local TechniqueWheel = require(script.TechniqueWheel)
 local Menu = require(script.Menu)
 local PressureFx = require(script.PressureFx)
@@ -34,6 +37,8 @@ local CombatInput = require(script.CombatInput)
 local CombatAnimator = require(script.CombatAnimator)
 local CombatFx = require(script.CombatFx)
 local GuardBar = require(script.GuardBar)
+local AuraFx = require(script.AuraFx)
+local AdminPanel = require(script.AdminPanel)
 
 local Colors = Ui.Colors
 local TEXT = Config.Ui.Text
@@ -116,9 +121,21 @@ end
 
 -- Techniques: slots, wheel, menu ----------------------------------------------------------------
 
-TechniqueBar.new(gui, ClientState, request)
+local outputControl -- created below, once the wheel and menu exist
+TechniqueBar.new(gui, ClientState, request, function(techniqueId, delta)
+	outputControl.Step(techniqueId, delta)
+end)
 local wheel = TechniqueWheel.new(gui, ClientState, request)
 local menu = Menu.new(gui, { State = ClientState, Request = request, Notify = notify }, script.MenuTabs)
+-- Output +/- keys and d-pad stay silent over the wheel, the menu and meditation.
+outputControl = OutputControl.new({
+	State = ClientState,
+	Request = request,
+	Notify = notify,
+	CanAct = function()
+		return ClientState.Session == nil and not wheel.IsOpen() and not menu.IsOpen()
+	end,
+})
 
 local function closeOverlays()
 	wheel.Close()
@@ -157,6 +174,8 @@ CombatInput.new(gui, {
 })
 present("CombatFx", CombatFx.new, CombatAnimator)
 present("GuardBar", GuardBar.new)
+present("AuraFx", AuraFx.new) -- auras from the public NenActive attribute
+present("AdminPanel", AdminPanel.new, gui, ClientState, request, notify) -- F2, admins only (server-decided)
 
 -- Buttons (touch and mouse): bottom right on desktop, right middle on touch (clear of the jump
 -- button and thumbstick).
@@ -241,7 +260,9 @@ ClientState.Changed:Connect(function(kind, payload)
 	if kind == "Notice" then
 		notify(payload.Text, payload.Tone)
 	elseif kind == "TechniqueRejected" then
-		notify(rejectionText(payload), "Info")
+		if payload.Reason ~= "OutputLocked" then -- OutputControl explains the lock in stars
+			notify(rejectionText(payload), "Info")
+		end
 	elseif kind == "CombatRejected" then
 		if payload.Op == "M1" or payload.Op == "M2" then
 			CombatAnimator.CancelPrediction(payload.Op) -- rejected M1 and M2 presses stay silent (spam)

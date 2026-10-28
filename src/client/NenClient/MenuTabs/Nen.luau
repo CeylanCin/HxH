@@ -3,7 +3,8 @@
 	framework exists). Techniques: every technique the server reports as available, shown only by
 	its earned stars (white tier, then gold, half-star steps from Mastery.GetDisplay); the mastery
 	percent itself is never shown. Below the list, Info describes the selected technique and offers
-	its session-only key binding (Bindings).
+	its session-only key binding (Bindings), plus the bindings of its technique actions
+	(Config.Input.TechniqueActions, e.g. "Ren output +" and "Ren output -" under Ren).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +19,7 @@ local MENU = Config.Ui.Menu
 local TEXT = Config.Ui.Text
 local STAR = "★"
 local STARS = Config.Mastery.StarsPerTier
+local ACTIONS = Config.Input.TechniqueActions
 
 local Nen = { Id = "Nen", Title = TEXT.TabNen, Order = 1 }
 
@@ -126,37 +128,61 @@ function Nen.Build(areas, context)
 	local infoTitle = textLabel({ Name = "InfoTitle", Size = UDim2.new(1, 0, 0, MENU.BodyTextSize + 6), TextSize = MENU.BodyTextSize, LayoutOrder = 502, Parent = list }, "Accent")
 	local infoBody = textLabel({ Name = "InfoBody", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, Font = Ui.FontMedium, TextSize = MENU.SmallTextSize, LayoutOrder = 503, Parent = list }, "Text")
 	local bind = Ui.button({ Name = "Bind", Size = UDim2.fromOffset(MENU.BindButtonWidth, MENU.SmallTextSize + 11), MaxTextSize = MENU.SmallTextSize, LayoutOrder = 504, Parent = list })
+	-- One button per technique action, shown under its technique ("+" before "-").
+	local actionIds = {}
+	for id in ACTIONS do
+		table.insert(actionIds, id)
+	end
+	table.sort(actionIds, function(a, b)
+		return ACTIONS[a].Delta > ACTIONS[b].Delta
+	end)
+	local actionButtons = {} -- [actionId] = button
+	for index, id in actionIds do
+		actionButtons[id] = Ui.button({ Name = "Bind" .. id, Size = UDim2.fromOffset(MENU.BindButtonWidth, MENU.SmallTextSize + 11), MaxTextSize = MENU.SmallTextSize, LayoutOrder = 504 + index / 10, Parent = list })
+	end
 	local note = textLabel({ Name = "SessionNote", Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, Font = Ui.FontRegular, TextSize = MENU.SmallTextSize, TextColor3 = Colors.Muted, Text = TEXT.BindSessionNote, LayoutOrder = 505, Parent = list })
 
 	local refresh
 
-	local function bindText(techniqueId)
-		local keyCode = Bindings.Get(techniqueId)
-		return string.format(TEXT.BindButton, if keyCode then Ui.keyText(keyCode) else TEXT.BindNone)
+	-- id is a technique id or a technique action id.
+	local function bindText(id)
+		local keyCode = Bindings.Get(id)
+		local keyName = if keyCode then Ui.keyText(keyCode) else TEXT.BindNone
+		if ACTIONS[id] then
+			return string.format(TEXT.BindOutputButton, ACTIONS[id].Label, keyName)
+		end
+		return string.format(TEXT.BindButton, keyName)
 	end
 
-	bind.Activated:Connect(function()
-		local techniqueId = selectedId
-		if not techniqueId then
-			return
-		end
+	local function beginBind(id, button)
 		if not UserInputService.KeyboardEnabled then
 			notify(TEXT.BindNeedsKeyboard, "Info")
 			return
 		end
-		Bindings.BeginCapture(techniqueId, function(ok, detail, keyCode)
+		Bindings.BeginCapture(id, function(ok, detail, keyCode)
 			capturingId = nil
 			if ok and detail and detail ~= "Cleared" then
-				notify(string.format(TEXT.BindReplaced, Ui.keyText(keyCode), Config.Techniques[detail].DisplayName, Config.Techniques[techniqueId].DisplayName), "Info")
+				notify(string.format(TEXT.BindReplaced, Ui.keyText(keyCode), Bindings.DisplayName(detail), Bindings.DisplayName(id)), "Info")
 			elseif not ok and detail == "Reserved" then
 				notify(string.format(TEXT.BindReserved, Ui.keyText(keyCode)), "Danger")
 			end
 			refresh()
 		end)
 		-- After BeginCapture: it cancels any previous capture, whose callback resets capturingId.
-		capturingId = techniqueId
-		bind.Text = TEXT.BindPrompt
+		capturingId = id
+		button.Text = TEXT.BindPrompt
+	end
+
+	bind.Activated:Connect(function()
+		if selectedId then
+			beginBind(selectedId, bind)
+		end
 	end)
+	for id, button in actionButtons do
+		button.Activated:Connect(function()
+			beginBind(id, button)
+		end)
+	end
 
 	local function buildRow(item)
 		local definition = Config.Techniques[item.Id]
@@ -219,6 +245,12 @@ function Nen.Build(areas, context)
 		note.Visible = bind.Visible
 		if definition and selectedId ~= capturingId then
 			bind.Text = bindText(selectedId)
+		end
+		for id, button in actionButtons do
+			button.Visible = bind.Visible and ACTIONS[id].Technique == selectedId
+			if id ~= capturingId then
+				button.Text = bindText(id)
+			end
 		end
 	end
 

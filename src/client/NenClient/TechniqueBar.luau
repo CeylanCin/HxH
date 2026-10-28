@@ -5,6 +5,10 @@
 	Active / Cooldown, plus the Zetsu reopen transition. Mastery is shown in the menu, never here.
 	Pressing a slot or its bound key only sends a request.
 
+	Output techniques (Ren) also get a readout above their slot while Activating or Active
+	("Ren output: 75%", the server's wanted step, with a "locked" tag when the mastery floor blocks
+	lowering it). On touch, -/+ buttons beside the readout call onOutputStep (OutputControl).
+
 	Layout: slots shrink from SlotMaxSize to SlotMinSize to fit the available width, then wrap into
 	up to MaxRows rows; beyond that the bar scrolls horizontally (every technique is also on the
 	wheel), so any number of techniques fits without overflowing the screen.
@@ -224,9 +228,91 @@ local function paint(widget, item, view, now, showKeys)
 	setIfChanged(widget.Timer, "TextColor3", timerColor)
 end
 
-function TechniqueBar.new(gui, state, request)
+-- Readout row above an Output technique's slot: [-] "Ren output: 75%" [+] (buttons on touch only).
+local function buildOutputReadout(gui, techniqueId, onOutputStep)
+	local root = Ui.make("Frame", {
+		Name = "Output" .. techniqueId,
+		AnchorPoint = Vector2.new(0.5, 1),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, BAR.OutputButtonSize),
+		BackgroundTransparency = 1,
+		Visible = false,
+		Parent = gui,
+	}, {
+		Ui.make("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 4),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	local label = Ui.make("TextLabel", {
+		Name = "Readout",
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, BAR.OutputTextSize + 8),
+		BackgroundColor3 = Colors.Panel,
+		BackgroundTransparency = 0.25,
+		Font = Ui.Font,
+		TextSize = BAR.OutputTextSize,
+		TextColor3 = Colors.Text,
+		RichText = true,
+		Text = "",
+		LayoutOrder = 2,
+		Parent = root,
+	}, { Ui.corner(0, 6), Ui.make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }) })
+	Ui.textStroke(label, 1)
+	local function outputButton(name, text, order, delta)
+		local button = Ui.button({
+			Name = name,
+			Size = UDim2.fromOffset(BAR.OutputButtonSize, BAR.OutputButtonSize),
+			Text = text,
+			LayoutOrder = order,
+			Visible = false,
+			Parent = root,
+		})
+		button.Activated:Connect(function()
+			onOutputStep(techniqueId, delta)
+		end)
+		return button
+	end
+	local minus = outputButton("Minus", "-", 1, -1)
+	local plus = outputButton("Plus", "+", 3, 1)
+	return { Root = root, Label = label, Minus = minus, Plus = plus }
+end
+
+local MUTED_HEX = "#" .. Colors.Muted:ToHex()
+
+-- Applies the server-reported output state; returns true while the readout is shown.
+local function paintOutput(readout, item, slot, gui, touch)
+	local running = item.Phase == "Active" or item.Phase == "Activating"
+	setIfChanged(readout.Root, "Visible", running)
+	if not running then
+		return false
+	end
+	local definition = Config.Techniques[item.Id]
+	local output = item.Output
+	local text = string.format(TEXT.OutputReadout, definition.DisplayName, math.round(definition.Output.Steps[output.Step] * 100))
+	local locked = output.Step <= output.FloorStep and output.FloorStep > 1
+	if locked then
+		text ..= string.format('  <font color="%s">%s</font>', MUTED_HEX, TEXT.OutputLockedTag)
+	end
+	setIfChanged(readout.Label, "Text", text)
+	local showButtons = touch and item.Phase == "Active"
+	setIfChanged(readout.Minus, "Visible", showButtons)
+	setIfChanged(readout.Plus, "Visible", showButtons)
+	setIfChanged(readout.Minus, "TextTransparency", if locked then 0.6 else 0)
+	local position = slot.AbsolutePosition - gui.AbsolutePosition
+	setIfChanged(readout.Root, "Position", UDim2.fromOffset(position.X + slot.AbsoluteSize.X / 2, position.Y - 4))
+	return true
+end
+
+-- onOutputStep(techniqueId, delta) (optional) asks for one output step; used by the touch buttons.
+function TechniqueBar.new(gui, state, request, onOutputStep)
 	local widgets = {} -- [id] = slot widget
+	local readouts = {} -- [id] = output readout of an Output technique
 	local count = 0
+	local hintBottom = 0
 
 	local root = Ui.make("ScrollingFrame", {
 		Name = "TechniqueBar",
@@ -287,7 +373,8 @@ function TechniqueBar.new(gui, state, request)
 		root.CanvasSize = UDim2.fromOffset(if result.Scroll then result.CanvasWidth else 0, 0)
 		local bottom = if touch then BAR.TouchBottomOffset else BAR.BottomOffset
 		root.Position = UDim2.new(0.5, 0, 1, -bottom)
-		hint.Position = UDim2.new(0.5, 0, 1, -bottom - height - 6)
+		hintBottom = bottom + height + 6
+		hint.Position = UDim2.new(0.5, 0, 1, -hintBottom)
 		hint.Size = UDim2.fromOffset(math.min(screen.X - 24, BAR.HintMaxWidth), BAR.HintTextSize * 2 + 10)
 	end
 
@@ -300,6 +387,9 @@ function TechniqueBar.new(gui, state, request)
 				if not widgets[item.Id] then
 					widgets[item.Id] = buildSlot(root, item.Id, press)
 				end
+				if Config.Techniques[item.Id].Output and not readouts[item.Id] then
+					readouts[item.Id] = buildOutputReadout(gui, item.Id, onOutputStep or function() end)
+				end
 			end
 		end
 		count = 0
@@ -309,6 +399,10 @@ function TechniqueBar.new(gui, state, request)
 			else
 				widget.Slot:Destroy()
 				widgets[id] = nil
+				if readouts[id] then
+					readouts[id].Root:Destroy()
+					readouts[id] = nil
+				end
 			end
 		end
 		layout()
@@ -336,11 +430,16 @@ function TechniqueBar.new(gui, state, request)
 		local view = state.Techniques
 		if not view or count == 0 then
 			setIfChanged(hint, "Visible", false)
+			for _, readout in readouts do
+				setIfChanged(readout.Root, "Visible", false)
+			end
 			return
 		end
 		local now = workspace:GetServerTimeNow()
-		local showKeys = Ui.inputMode() == "Keyboard"
+		local mode = Ui.inputMode()
+		local showKeys = mode == "Keyboard"
 		local zetsuActive
+		local readoutShown = false
 		for _, item in view.Techniques do
 			local widget = widgets[item.Id]
 			if widget then
@@ -348,8 +447,15 @@ function TechniqueBar.new(gui, state, request)
 				if item.ClosesNodes and item.Phase == "Active" then
 					zetsuActive = item
 				end
+				local readout = readouts[item.Id]
+				if readout and item.Output then
+					readoutShown = paintOutput(readout, item, widget.Slot, gui, mode == "Touch") or readoutShown
+				end
 			end
 		end
+		-- The hint moves above a shown readout so they never overlap.
+		local lift = if readoutShown then BAR.OutputButtonSize + 6 else 0
+		setIfChanged(hint, "Position", UDim2.new(0.5, 0, 1, -hintBottom - lift))
 		local hintText = nil
 		if view.ReopenAt and view.ReopenAt > now then
 			hintText = string.format(TEXT.ReopenHint, view.ReopenAt - now)
@@ -363,7 +469,7 @@ function TechniqueBar.new(gui, state, request)
 	end)
 
 	rebuild()
-	return { Root = root, Hint = hint, Press = press, Layout = layout }
+	return { Root = root, Hint = hint, Press = press, Layout = layout, Readouts = readouts }
 end
 
 return TechniqueBar

@@ -3,6 +3,9 @@
 	skips that iteration instead of stopping the loop for the rest of the server's life (audit L4).
 	Errors are logged with a per-loop throttle (Config.Loops) so a repeating failure cannot flood
 	the output; the count of suppressed repeats is included in the next log line.
+
+	A loop whose body returns false ends (on-demand loops, e.g. the Ren output ramp); an error
+	never ends it.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,7 +14,7 @@ local Config = require(ReplicatedStorage.Nen.Config)
 
 local SafeLoop = {}
 
--- Runs body every intervalSeconds, forever, on its own thread.
+-- Runs body every intervalSeconds on its own thread, until body returns false.
 function SafeLoop.Run(name, intervalSeconds, body)
 	local lastLog = -math.huge
 	local suppressed = 0
@@ -19,7 +22,9 @@ function SafeLoop.Run(name, intervalSeconds, body)
 		while true do
 			task.wait(intervalSeconds)
 			local ok, err = xpcall(body, debug.traceback)
-			if not ok then
+			if ok and err == false then
+				break
+			elseif not ok then
 				local now = os.clock()
 				if now - lastLog >= Config.Loops.ErrorLogIntervalSeconds then
 					warn(string.format("[Nen] %s loop error (%d repeats suppressed): %s", name, suppressed, tostring(err)))

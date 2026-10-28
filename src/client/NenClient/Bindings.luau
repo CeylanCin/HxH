@@ -2,6 +2,8 @@
 	Session-only technique key bindings (client input only). Defaults come from
 	Config.Techniques[id].Key; changes last until the player leaves. A key maps to at most one
 	technique and a technique has at most one key. Pressing a bound key only sends a request.
+	Technique actions (Config.Input.TechniqueActions, e.g. RenOutputUp) are bound the same way and
+	share the same keys, so an id here is either a technique id or an action id.
 
 	Saving bindings is deferred: it needs a versioned profile schema (AUDIT_REPORT M3), so nothing
 	here is ever sent to the server.
@@ -17,8 +19,10 @@ local Signal = require(Shared:WaitForChild("Signal"))
 local Bindings = {}
 Bindings.Changed = Signal.new()
 
-local keyById = {} -- [techniqueId] = Enum.KeyCode
-local idByKey = {} -- [Enum.KeyCode] = techniqueId
+local ACTIONS = Config.Input.TechniqueActions
+
+local keyById = {} -- [techniqueId or actionId] = Enum.KeyCode
+local idByKey = {} -- [Enum.KeyCode] = techniqueId or actionId
 local reserved = {} -- [Enum.KeyCode] = true
 
 local capture = nil -- { Id, OnDone, Connection } while waiting for a key
@@ -51,6 +55,14 @@ for _, action in reservedActions do
 	end
 end
 
+function Bindings.IsBindable(id)
+	return Config.Techniques[id] ~= nil or ACTIONS[id] ~= nil
+end
+
+function Bindings.DisplayName(id)
+	return if ACTIONS[id] then ACTIONS[id].Label else Config.Techniques[id].DisplayName
+end
+
 function Bindings.IsReserved(keyCode)
 	return reserved[keyCode] == true
 end
@@ -65,7 +77,7 @@ end
 
 -- Returns ok, detail. detail is the technique that lost the key (replaced) or a failure reason.
 function Bindings.Assign(techniqueId, keyCode)
-	if not Config.Techniques[techniqueId] then
+	if not Bindings.IsBindable(techniqueId) then
 		return false, "UnknownTechnique"
 	end
 	if typeof(keyCode) ~= "EnumItem" or keyCode.EnumType ~= Enum.KeyCode then
@@ -110,11 +122,23 @@ function Bindings.ResetDefaults()
 	table.sort(ids, function(a, b)
 		return (Config.Techniques[a].Order or 99) < (Config.Techniques[b].Order or 99)
 	end)
+	local defaults = {}
 	for _, id in ids do
-		local keyCode = Bindings.KeyCode(Config.Techniques[id].Key)
+		table.insert(defaults, { Id = id, Key = Config.Techniques[id].Key })
+	end
+	local actionIds = {}
+	for id in ACTIONS do
+		table.insert(actionIds, id)
+	end
+	table.sort(actionIds)
+	for _, id in actionIds do
+		table.insert(defaults, { Id = id, Key = ACTIONS[id].Keyboard })
+	end
+	for _, default in defaults do
+		local keyCode = Bindings.KeyCode(default.Key)
 		if keyCode and not reserved[keyCode] and not idByKey[keyCode] then
-			keyById[id] = keyCode
-			idByKey[keyCode] = id
+			keyById[default.Id] = keyCode
+			idByKey[keyCode] = default.Id
 		end
 	end
 	Bindings.Changed:Fire()

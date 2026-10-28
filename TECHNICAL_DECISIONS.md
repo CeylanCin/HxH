@@ -4,7 +4,7 @@ Long-term technical and design reference. Unlike `PROJECT_STATUS.md` (what exist
 
 - Roblox place: **Hxh proto** (placeId 112377685848522)
 - Language: Luau, built and tested directly in Roblox Studio through Roblox MCP
-- Last reviewed: 2026-10-25 (combat phase 3: M2, guard break, KnockedBack, §4.16; before that 2026-10-24: combat phase 2: blocking and the guard bar, §4.15; before that the animation method locked in: `ANIMATION_GUIDE.md`; combat animation pass: the M1 part of combat phase 5 pulled forward with the owner's approval, §4.14; before that, combat phase 1, the approved combat decisions m-1..m-16, stabilization H1, M1, L4 and the roadmap change)
+- Last reviewed: 2026-10-28 (Ren output % with the beginner lock, §4.18; training sources, aura capacity and save versioning PARKED; before that the same day: combat phase 6 deferred, Nen resumes, In and Ko changes, Nen training design in `NEN_TRAINING_DESIGN.md`; before that 2026-10-25: combat phase 3: M2, guard break, KnockedBack, §4.16; before that 2026-10-24: combat phase 2: blocking and the guard bar, §4.15; before that the animation method locked in: `ANIMATION_GUIDE.md`; combat animation pass: the M1 part of combat phase 5 pulled forward with the owner's approval, §4.14; before that, combat phase 1, the approved combat decisions m-1..m-16, stabilization H1, M1, L4 and the roadmap change)
 
 ---
 
@@ -56,6 +56,8 @@ Long-term technical and design reference. Unlike `PROJECT_STATUS.md` (what exist
 | **`MeleeService`** (2026-10-23) | Melee attacks: the M1 chain, phase timers, hit detection, finisher push; (phase 2) defence resolution and the block input | `RequestM1(entity)` → ok, reason; **`SetBlock(entity, active)`** → ok, reason; `Init` (Heartbeat sampling; movement and the guard mode follow `CombatState.Changed`). Internal: `resolveDefence` (state + frontal arc + `canBlockDamageType`), the weapon extension point (§4.15) |
 | **`GuardService`** (2026-10-24) | Guard values per entity (never saved), regeneration, the public `NenGuard` attribute | `Add, Remove, Has, Get, GetMode, Drain(entity, amount) → value, broken, Refill(entity, fraction), SetMode(entity, "Open"/"Guarding"/"Broken"), Reset, Init` (SafeLoop regen tick) |
 | **`TestArena`** (2026-10-24, development) | Permanent test fixtures near spawn (`Config.Development.TestArena`, Studio only by default): an M1 attacker dummy, an immortal training dummy, heal and aura pads | `Init` (no-op unless enabled; SafeLoop tick drives the attacker, returns pushed dummies home, respawns dead ones) |
+| **`NenProfiles.SetMastery`** (2026-10-28) | Admin/test write of an exact mastery percent (clamped); the caller (`NenServer`'s `AdminSetMastery` handler) checks admin rights (`Config.Development.Admin`) and the range | — |
+| **`NenPresence`** (2026-10-28) | The public `NenActive` character attribute (presentation only) | `Format(entity)`, `Refresh(entity)`, `Init` (follows `TechniqueService.Changed` and `NenProfiles.Changed`) |
 | `Persistence` | DataStore input/output | `Load`, `Save` |
 | `NenEntities` | Adding and removing entities across every service | `Add` (also `CombatState.Add`, `GuardService.Add`), `Remove` (also combat state, movement and guard), **`OnDied`** (techniques end, state Dead and held block dropped, movement reset, full guard; players and NPCs), **`OnCharacterAdded`** (Idle, base movement, full guard), `AddNpc` |
 | `EntityUtil` | Helpers | unchanged |
@@ -88,6 +90,8 @@ Long-term technical and design reference. Unlike `PROJECT_STATUS.md` (what exist
 | `Menu` + `MenuTabs/*` | Tab shell; a tab is a module in `MenuTabs` (`Id, Title, Order, Build`). Tabs: `Nen` (mastery % and stars, key binding), `Stats` (placeholder) |
 | `PressureFx` | Renders only the server-authorised Ren pressure intensity |
 | **`CombatInput`** (2026-10-23) | Sends `Combat {Op = "M1"}` on left click, gamepad R2 or the touch Attack button; (phase 2) `Combat {Op = "Block", Active}` on F / L2 / a touch Block hold button: true on press, false on release, window focus loss, death, character removal and as soon as it may no longer act (menu, wheel, key capture, meditation). Silent while the wheel or menu is open, a key is being captured, meditating or dead, and for processed input. Calls an optional `OnM1` after sending (the predicted animation) |
+| **`AdminPanel`** (2026-10-28) | F2 test panel, admins only (the server sends `Profile.Admin`): one row per available technique, typed % or tier-boundary buttons; sends `AdminSetMastery { Id, Mastery }` only |
+| **`AuraFx`** (2026-10-28) | Aura look from the public `NenActive` attribute: per-character pooled emitters + outline rim, refinement by public tier, fades, 1 s tier tween, awakened-viewer rule, 6 nearest, distance bands (`Config.Ui.Aura`) |
 | **`GuardBar`** (2026-10-24) | One thin `BillboardGui` bar beside every combat character, driven by the public `NenGuard` attribute: shown only below full, fades out `BarHoldAfterFullSeconds` after it is full again, colour white → amber → red, red pulses on a guard break. Parented to the character; one per character |
 | **`CombatAnimations`** (2026-10-24) | Animation slots: builds each slot's placeholder `KeyframeSequence` from `Config.Combat.Animations` and registers it; swaps in a real `AnimationId` once it preloads; one placeholder variant per rig scale (`GetRigScale`); durations from `Config.Combat` (`GetAttackDuration`, `GetStunDuration`); `IsCombatId` |
 | **`CombatAnimator`** (2026-10-24) | One controller per `NenCombatant` character: cached tracks, plays the attack / stun / block slot on each replicated state entry (`BlockHold` loop, `BlockHit`, `GuardBroken`; the `BlockStance` legs only while standing still), stretches it to the Config duration, suppresses replicated copies of combat tracks, M1 prediction (`PredictM1`, `CancelPrediction`), `HitStop`. §4.14 |
@@ -124,13 +128,16 @@ Unchanged (see `AwakeningStates.CheckInvariants`). The development availability 
   ClosesNodes = bool, ReopenDelay, ReopenDelayMin, -- node-closing technique (Zetsu)
   EndsOnDepletion = bool,                       -- default true
   CancelActivationOnHit = bool,                 -- a validated hit on the user cancels the activation
-  Modifiers = { Field = { Base, Mastered } },   -- see §4.8
+  Modifiers = { Field = { Base, Mastered, Scale? } },   -- see §4.8; Scale = "Output" (2026-10-28)
+  Output = { Steps, DefaultStep, ActivationOutput, Drain = { Full, Exponent, Efficiency },
+             RampUp = { Base, Mastered }, RampDown, RampTickSeconds },   -- optional (Ren), §4.18
+  MinOutputByMastery = { { Mastery, MinOutput } },   -- Output techniques only, §4.18
   Mastery = { GainPerActiveSecond, Efficiency = { [costParam] = maxReduction } },
 }
 ```
 
 ### 3.4 Technique client view (owner only)
-`{ Techniques = { { Id, DisplayName, Order, Key, ClosesNodes, ReopenDelay, Phase, StartedAt, CompletesAt, CooldownEndsAt, ActivationDelay, Mastery, Display } }, Active = {id=true}, ReopenAt }`. All times are server time (`workspace:GetServerTimeNow()`).
+`{ Techniques = { { Id, DisplayName, Order, Key, ClosesNodes, ReopenDelay, Phase, StartedAt, CompletesAt, CooldownEndsAt, ActivationDelay, Mastery, Display, Output? } }, Active = {id=true}, ReopenAt }`. `Output` (Output techniques only) = `{ Step, FloorStep, Effective, UnlockStars = { WhiteStars, GoldStars, Mastered }? }`: the unlock requirement is sent as stars, never as a percent. All times are server time (`workspace:GetServerTimeNow()`).
 
 ### 3.5 Modifier table (`TechniqueService.GetModifiers`)
 `{ DamageTakenMultiplier, AuraDamageTakenMultiplier, PhysicalDamageMultiplier, AuraRegenMultiplier }`. All neutral at 1.
@@ -207,6 +214,7 @@ Unchanged. Zetsu does **not** make anyone invisible or undetectable; concealment
   - `PhysicalDamageMultiplier`: outgoing physical damage. Aura-attack output is a later decision (Output/Hatsu).
   - `AuraRegenMultiplier`: also applied to `AuraService` as the regen modifier `Technique:<id>` while Active.
 - **Physical hit damage** = `raw × attacker.PhysicalDamageMultiplier × target.DamageTakenMultiplier`. **Aura hit damage** = `raw × target.AuraDamageTakenMultiplier`.
+- **Output axis (2026-10-28, owner-approved interface change for Ren output %):** a field spec may carry `Scale = "Output"`. Its value is then `1 + Interpolate(Base, Mastered, mastery) × effectiveOutput`, so `Base`/`Mastered` are the bonus (negative: the reduction) at 100% output. `GetModifiers` reads the effective output from the technique record; combat still only queries modifiers. No hit context, `GuardDamageMultiplier` or lifecycle field was added.
 - **New fields** are added only when a planned feature needs them. Candidates: `StaminaRegenMultiplier` (Zetsu, with stamina) and `PerceptionFlags` (Gyo/In, with visibility).
 
 ### 4.9 Core technique mechanics (provisional balance values, all in Config)
@@ -214,14 +222,14 @@ Unchanged. Zetsu does **not** make anyone invisible or undetectable; concealment
 |---|---|---|---|
 | Activation delay (0% → 100% mastery) | 0.5 → 0.2 s | 1.5 → 0.6 s | 1.0 → 0.4 s |
 | Activation cost | 0 | 0 | 10 (−30% at 100%) |
-| Sustain | 0.5/s (−50% at 100%) | 0 | 4/s (−40% at 100%) |
+| Sustain | 0.5/s (−50% at 100%) | 0 | **by output (§4.18):** 16 × o² × (1 − 0.6 × m/100) |
 | Cooldown after ending | 1 s | 1 s | 2 s |
 | Requires active | — | — | — (since 2026-10-23; Ten is still the learning prerequisite) |
 | Ends on depletion | yes | **no** | yes |
 | Activation cancelled by hit | no | **yes** | no |
-| DamageTaken | 0.92 → 0.85 | 1.25 | 0.85 → 0.75 |
-| AuraDamageTaken | 0.85 → 0.75 | 1.6 | 0.85 → 0.75 |
-| PhysicalDamage | — | — | 1.25 → 1.5 |
+| DamageTaken | 0.92 → 0.85 | 1.25 | 1 − (0.2 → 0.3) × o |
+| AuraDamageTaken | 0.85 → 0.75 | 1.6 | 1 − (0.2 → 0.3) × o |
+| PhysicalDamage | — | — | 1 + (0.4 → 0.8) × o |
 | Aura regen | — | ×2 → ×3 | none |
 | Other | — | Closes nodes; leaving takes **2.5 → 1.2 s** to reopen | Pressure on characters without Nen |
 
@@ -237,7 +245,8 @@ Unchanged. Zetsu does **not** make anyone invisible or undetectable; concealment
 - **Who is affected:** the server samples every `RenPressure.TickSeconds` (0.5 s). Affected players are those in UNAWAKENED or AWAKENING_TRAINING, alive, and within `Radius` (30 studs) of an alive entity whose Ren is **Active**.
 - **Intensity** = `1 − distance / Radius`, using the strongest source, rounded up to steps of 1/`IntensitySteps` (0.1). It is sent to that player only, and only when it changes.
 - **Presentation only:** darkened screen edges, a tint and a text cue. No damage, movement or input effects (those need approval).
-- **Not modelled yet:** line of sight, the Ren user's Output, NPC targets, audio.
+- **Output (2026-10-28):** the source's effective Ren output o scales the radius (`Radius × (OutputRadiusBase + (1 − OutputRadiusBase) × o)`, base 0.5) and the intensity (× o). Forced awakening is unchanged.
+- **Not modelled yet:** line of sight, NPC targets, audio.
 
 ### 4.11 Temporary development availability [Approval to remove or replace]
 - `Config.Development.AvailableWhenAwakened = { "Ten", "Zetsu", "Ren" }`.
@@ -260,6 +269,7 @@ Unchanged. Zetsu does **not** make anyone invisible or undetectable; concealment
   - Banner and notices sit below the status bars.
   - Touch puts the side buttons right-middle, clear of the jump button.
 - **Input** (`Config.Input`):
+  - Ren output (2026-10-28): "Ren output +" V and "Ren output -" X, rebindable per session in the Nen menu under Ren (`Config.Input.TechniqueActions`); gamepad D-pad Right / Left while Ren is Active; touch -/+ buttons beside the Ren slot while Active. X and V sit either side of C on QWERTY and AZERTY, with the same labels.
   - Defaults: wheel G / L1, menu N / D-pad Up, meditate M / Y. Tab, Escape, Enter, "/" and the backquote are never used: Roblox core and chat keys stay reserved.
   - Key codes are physical positions; labels use `GetStringForKeyCode`, so AZERTY players see their own key names.
   - Wheel modes: `WheelMode = "Hold"` (keyboard/gamepad), `TouchWheelMode = "Toggle"`. Both are implemented.
@@ -471,7 +481,38 @@ Measured in a solo Studio playtest with `settings().Network.IncomingReplicationL
 - New Config values not in the design: the four movement multipliers.
 - No `CounterStartupMultiplier` per move; one value for M1 and M2, as in the design.
 
+### 4.18 Ren output % (built 2026-10-28)
+Reference: `NEN_TRAINING_DESIGN.md` §d, adapted to steps by the owner's requirements of 2026-10-28 (they override the design where they differ).
+
+#### Owner requirements [Approval, owner, 2026-10-28]
+- Four steps: 25 / 50 / 75 / 100%. Output changes the aura drain **and** the buffs. One key raises one step, another lowers one step; the owner sees "Ren output: NN%".
+- **Beginner lock:** a new Ren user is at 100% and cannot lower it until Ren mastery reaches a threshold (`Config.Techniques.Ren.MinOutputByMastery`). Raising is always allowed. The server enforces the floor. The locked "-" key explains the requirement in stars, never as a percent.
+- A lower floor applies at once while Ren is on; if mastery ever fell below a threshold the output is raised to the new floor.
+- High output drains much faster, and mastery lowers the cost more than it raises the buff.
+- Output is a per-session value and is **not saved**. Mastery gain is unchanged.
+
+#### Rules as built
+- **Request:** `TechniqueOutput { Id = "Ren", OutputStep = 1..4 }` on its own `Net` bucket (10/s, burst 5). A step index, not a value: the payload is an exact integer, so there is nothing to round or clamp and no float can slip between steps. The handler drops non-tables, non-string ids, ids without `Output`, non-numbers, non-integers, NaN, infinities and out-of-range steps silently. `TechniqueService.SetOutputStep` refuses a step below the floor (`OutputLocked`, sent back as `TechniqueRejected`), accepts a duplicate as a no-op, applies a step while Activating/Active and stores it for the next activation while Inactive.
+- **Floor:** the lowest step whose value ≥ the smallest `MinOutput` among entries with `Mastery` ≤ current mastery; with no entry reached, only the highest step is allowed. A one-entry table works. `NenProfiles.Changed` re-applies it: a stored step below the floor is raised, and a running Ren re-reads its drain and ramps.
+- **Effective output:** activation completes at `ActivationOutput` (25%), then ramps to the wanted step at `RampUp` (0.75 → 3.0 per second with mastery) or down at `RampDown` (4/s). The ramp runs on a `SafeLoop` started when a record starts ramping; its body returns false when nothing is ramping, which ends the loop (new `SafeLoop` convention: a body returning false stops; an error never does). Each step calls `AuraService.SetDrain("Technique:Ren", …)`. Activation cost and delay do not depend on output.
+- **Drain:** `Drain.Full × o^Exponent × (1 − Drain.Efficiency × m/100)` (16, 2, 0.6). Ren's old `SustainPerSecond` and its sustain efficiency were removed from Config; other techniques keep `SustainPerSecond`.
+- **Buffs:** `PhysicalDamageMultiplier = 1 + (0.4 → 0.8) × o`, `DamageTakenMultiplier = 1 − (0.2 → 0.3) × o` through the new modifier output axis (§4.8).
+- **Choice made here (smallest reversible):** `AuraDamageTakenMultiplier` uses the same output-scaled spec as `DamageTakenMultiplier` (the design named only physical defence; the owner said output changes "the buffs"). Nothing deals aura damage yet.
+- **Unlock requirement in stars:** `Mastery.GetDisplayAtLeast(percent)` gives the first half-star step at or above a threshold (15% → 1.5 white stars, 35% → 3, 60% → 1 gold). Because stars move in 6.25% steps, a threshold between steps unlocks slightly before the stars shown (see the tuning proposal in `PROJECT_STATUS.md`).
+- **Client:** `OutputControl` sends only the wanted step and never sends a step it knows is below the floor (it shows the star message instead, at most once per `OutputLockedNoticeSeconds`). `TechniqueBar` shows "Ren output: NN%" above the Ren slot while Activating/Active (the server's wanted step), a muted "locked" tag when the floor blocks lowering, and on touch -/+ buttons while Active. Bindings accept technique-action ids beside technique ids.
+
+#### Parked [Approval, owner, 2026-10-28]
+- **Training sources, aura capacity and save versioning are PARKED** until the owner calls them back. `NEN_TRAINING_DESIGN.md` stays the reference for them. Nothing of them was built.
+
 ---
+
+### 4.19 Aura visuals: Ten, Ren, Zetsu (Ten built 2026-10-28)
+- **Owner decisions 2026-10-28:** Q1 only NEN_AWAKENED viewers see others' auras (`Config.Ui.Aura.VisibleTo`); Q2 the owner sees their own at the same public tier; Q3 four public tiers; Q4 `NenActive` publishes Active Ten/Ren/Zetsu (never Activating); Q9 one colour `DefaultColor` from the reference; Q10 §f budget as a start. **Second round:** the look must match the owner's reference almost exactly; the no-Highlight / particles-only rule is lifted; no aura particle may stay in the air or trail (every layer `LockedToPart`).
+- Built: `NenPresence` (server, writes `NenActive`, removed when empty; nothing requires it but `NenServer`), `Mastery.GetRefinement` / `GetPublicTier`, `AuraFx` (client; skin emitters per body part on a Cylinder surface, a locked leak emitter on a welded massless box, an outline-only Highlight rim; flipbook wisp from `art/vfx/aura_wisp_soft`). Textures: `Id` (upload) > `StudioPreview` (Studio only) > built-in `Fallback`. Round 4 (owner's anime reference): the active Ten look is the `Shell` layer (inflated ellipsoid + box copies of the body parts and flame tongues, one fill+outline Highlight, surface glow particles); the smoke layers stay in code with `Enabled = false`. Look values are either `{ Beginner, Master }` or one value per public tier (piecewise between the `TierRefinement` points, round 3: the owner approved tiers 0 and 1 and wanted each higher tier calmer and closer).
+- **Exception to rule 7:** `NenActive` is public (like the combat state, rule 17): which techniques are Active and a 2-bit mastery tier, never the percent.
+- Design: `AURA_VFX_DESIGN.md`. Ren, Zetsu and texture upload are not built.
+- Proposed direction (to be confirmed by the owner): client-only presentation from new public character attributes (`NenActive = "Ten:2,Ren:1"`, `NenAuraOutput`) written by a small server module `NenPresence`; exact mastery never public (4 tiers); pooled particle layers (skin, leak, flare) in a client `AuraFx`, Zetsu fade via `LocalTransparencyModifier` in a client `ZetsuFx`; one colour source `Config.Ui.Aura.DefaultColor`; no Highlight, SelectionBox, body tint or PointLight.
+- **Differences from `NEN_TRAINING_DESIGN.md` §g:** Zetsu must be published (other clients need it for the fade); up to 14 emitters per character instead of 6 (surface emission per body part is what hugs the skin).
 
 ## 5. Future requirements that shape the current architecture
 
@@ -512,10 +553,11 @@ Bump `SchemaVersion` and add ordered migration steps inside `Normalize`. Adding 
 |---|---|---|
 | Ken | Requires Ren unlock; RequiresActive Ten; ExclusiveWith Ren (optionally HandoffFrom); strong DamageTaken; heavy sustain | Handoff field; talent activation source |
 | Gyo | RequiresActive Ten; drain; conflicts with Zetsu automatically | Per-viewer visibility layer and perception flags |
-| In | Conceals the user's aura and effects; conflicts with Zetsu | Visibility layer |
+| In | **Changed 2026-10-28 [Approval, owner]:** In does **not** make the user invisible or hide the user's aura. It conceals **aura-made (conjured) objects and some future Hatsu abilities only**. Conflicts with Zetsu | Hatsu framework (conjured objects), per-viewer concealment (`NEN_TRAINING_DESIGN.md` §f) |
 | En | Sustained; radius from output and mastery; server sampling like `RenPressure`; owner-only detections | Detection rules versus Zetsu/In |
 | Shu | Aura into objects | Weapons and items (combat phase) |
-| Ko, Ryu | Aura allocation per body region | Body-part targeting, offence/defence allocation (combat phase) |
+| Ko | **New technique, added 2026-10-28 [Approval, owner]:** all aura in the fists; massive damage and much more guard damage dealt (guard damage also depends on the defender's technique), much more damage taken while it is on. Trained by uses, guards broken with Ko and damage dealt with Ko | Per-move striking limb in `Config.Combat`, `GuardDamageMultiplier`, duration model (proposal in `NEN_TRAINING_DESIGN.md` §e) |
+| Ryu | Aura allocation per body region (owner: a body-diagram UI splits 100% of aura; works as Ken + Gyo; trained mainly by fighting) | Per-move limb and target region, allocation UI, Ken and Gyo (`NEN_TRAINING_DESIGN.md` §e, §f) |
 
 ### 5.6 Nen colour (cosmetic, planned)
 - **Unlocking:** at a high enough Nen progression or mastery threshold, a player chooses an aura colour or rolls a random one, and can later reroll it with in-game currency.
@@ -541,6 +583,8 @@ Bump `SchemaVersion` and add ordered migration steps inside `Normalize`. Adding 
 | Optional per-technique behaviour modules (`OnActivate` / `OnDeactivate`) | Not needed yet; every current effect is expressed as data |
 | Per-viewer aura visibility replication | Planned (Gyo/In) |
 | Ren/Ken handoff | Planned (with Ken) |
+| Modifier output axis (`Scale = "Output"`), `TechniqueService.SetOutputStep` / `GetOutput` / `GetOutputFloorStep`, `TechniqueOutput` request | **Built** (2026-10-28, Ren output %) |
+| Stoppable `SafeLoop` (body returns false) | **Built** (2026-10-28) |
 
 ---
 
@@ -620,13 +664,22 @@ Bump `SchemaVersion` and add ordered migration steps inside `Normalize`. Adding 
 | 2026-10-25 | **[Approval, owner]** `Config.Combat.Weave.CooldownSeconds` 1.0 → **4.0** (still counted from the press, hit or miss; every other weave value and `LatencyGraceMaxSeconds = 0` unchanged). `tests/CombatDummies.luau` WeaveSuite now reads the cooldown from Config in its cooldown check, its spam check (window length and expected count derive from it) and its player section | A weave every second was too often for PvP: a defender could answer every string. The only server-side change of the weave presentation task |
 | 2026-10-25 | Weave / WeaveMiss / Staggered placeholder animations, weave VFX (speed lines, afterimage ribbons, whiff streak, camera shift, swish) and M2 client prediction (§4.14); counter attacks reuse the M1 / M2 slots with a split playback speed | Presentation only; no gameplay timing changed |
 | 2026-10-25 | **[Approval, owner]** Live animations (bug P2): every slot exported from `Config` as real Animation assets through the Open Cloud Assets API, one per rig scale bucket (0.90 / 1.00 / 1.15 / 1.35), ids stored in each slot's `AnimationIds` (key = scale as `%.2f`); `CombatAnimations.Get` order: bucket id (or nearest within `ExportScaleTolerance` 0.15) > `AnimationId` > Studio placeholder > nearest bucket (live). Tools: `tools/animation/export_rbxmx.py`, `upload_animations.py`, `write_ids_to_config.py`, non-secret manifest `animation_ids.json` | `RegisterKeyframeSequence` ids only work in Studio, so characters did not animate in the published game. One bucket per scale because an uploaded animation cannot scale its hip drop. `Config` stays the only source of pose data (the exporter parses it); no gameplay or server script changed. The API key lives only in the owner's `ROBLOX_API_KEY` environment variable (never in a file, command line or log) |
+| 2026-10-28 | **[Approval, owner]** Combat phase 6 (hardening) deferred; Nen work resumes | Nen techniques come next; phase 6 must still be done before any public test |
+| 2026-10-28 | **[Approval, owner]** In conceals aura-made (conjured) objects and some future Hatsu abilities only; it never makes the user invisible | Owner design; In now depends on the Hatsu framework, and its old "sneak past NPCs" training source is replaced (proposal in `NEN_TRAINING_DESIGN.md` §b.6) |
+| 2026-10-28 | **[Approval, owner]** New technique Ko (all aura in the fists) | Owner design (`NEN_TRAINING_DESIGN.md` §0, §e) |
+| 2026-10-28 | Nen training design written (`NEN_TRAINING_DESIGN.md`): combined training sources per technique, derived aura capacity, Ren output %, Ko, mastery-driven aura visuals, schema v2 with version guard. **Proposal only**; it changes [Approval] items §4.4 (mastery source of truth), §4.7 and §4.8, so nothing is built before the owner approves | Owner requirements, recorded in the design's §0 |
+| 2026-10-28 | **[Approval, owner]** Ren output % with the beginner lock (§4.18): 4 steps, per-session target, server ramp, drain and buffs by output, `MinOutputByMastery` floor, `TechniqueOutput` request, V / X and D-pad Right / Left, touch -/+, readout above the Ren slot. Modifier specs gain the `Scale = "Output"` axis (the one approved interface change) | Owner requirements of 2026-10-28; makes output a combat choice |
+| 2026-10-28 | **[Approval, owner]** Training sources, aura capacity and save versioning PARKED until the owner calls them back; `NEN_TRAINING_DESIGN.md` is the reference | Owner scope decision |
+| 2026-10-28 | `SafeLoop.Run`: a body returning false ends the loop | The Ren output ramp must run only while something ramps; existing loops never return false |
+| 2026-10-28 | Studio-only `Debug.GetLastHit(target)` on the test hook | Tests read the real `HitResolved` Damage (the MCP test VM cannot connect to the live signal) |
+| 2026-10-28 | Aura visual phase started (Ten, Ren, Zetsu): design in `AURA_VFX_DESIGN.md`, §4.19, **pending approval**; nothing built | Owner brief: tooling check + visual design before reference pictures |
 
 ---
 
 ## 9. Roadmap order [Approval]
 1. Audit and stabilise the existing Nen foundation. **(audit done; B1, H1, M1, L4 fixed; B2/B3 decisions proposed in `COMBAT_DESIGN.md` §m)**
-2. Complete the core Nen techniques. **(Ten, Zetsu, Ren done; Ken, Gyo + In, En, Shu, Ko, Ryu remain)**
-3. **Combat, integrating Nen techniques.** **(moved before Hatsu on 2026-10-23 by the owner, because the Nen techniques need combat to be tested; design approved 2026-10-23; phase 1 built; the M1 animations of phase 5 pulled forward on 2026-10-24 by the owner because attacks were unreadable without them; phase 2 approved and built 2026-10-24; phase 3 (M2, guard break, KnockedBack) approved and built 2026-10-25; phase 4 (weave and counters) approved and built 2026-10-25; phases 5–6 wait for approval)**
+2. Complete the core Nen techniques. **(Ten, Zetsu, Ren done; Ken, Gyo + In, En, Shu, Ko, Ryu remain. Nen work resumes on 2026-10-28 with the training design in `NEN_TRAINING_DESIGN.md`. Ren output % built 2026-10-28; training sources, aura capacity and save versioning PARKED by the owner)**
+3. **Combat, integrating Nen techniques.** **(moved before Hatsu on 2026-10-23 by the owner, because the Nen techniques need combat to be tested; design approved 2026-10-23; phase 1 built; the M1 animations of phase 5 pulled forward on 2026-10-24 by the owner because attacks were unreadable without them; phase 2 approved and built 2026-10-24; phase 3 (M2, guard break, KnockedBack) approved and built 2026-10-25; phase 4 (weave and counters) approved and built 2026-10-25; phase 5 built per the owner; **phase 6 (hardening: movement sanity check, optional rewind, soak test) DEFERRED on 2026-10-28 by the owner so Nen work can resume. It must be done before any public test**, because positions are client-owned (C3) and saved training progress will make exploits pay)**
 4. Hatsu framework.
 5. Character stats and training.
 6. Expanded awakening and node progression.

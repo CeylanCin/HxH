@@ -4,6 +4,12 @@ The living project report, updated after every implementation task. Design rules
 
 - Roblox place: **Hxh proto** (placeId 112377685848522)
 - Repository: **https://github.com/CeylanCin/HxH** (private, branch `main`)
+- **2026-10-28 (latest): Ten redone after the anime reference (second Gyazo).** A smooth translucent shell with a glowing edge and slow flame tongues; each tier the same aura, tighter and calmer (§3i round 4). The smoke layers are switched off in Config, not deleted.
+- **2026-10-28 (earlier): admin mastery panel (F2, admins only).** Set your own mastery of any available technique (type a % or click 0/25/50/75/100) to test the aura tiers. **Tested and passed** in a solo playtest (details §3j). The change is a real, saved mastery change.
+- **2026-10-28 (earlier): Ten aura look, beginner first.** Server `NenPresence` writes the public `NenActive` attribute ("Ten:2", Active only, 4 tiers, never the percent); `Mastery.GetRefinement` / `GetPublicTier`; client `AuraFx` (pooled skin + leak emitters, built-in smoke, fades, 1 s tier tween, awakened viewers only, 6 nearest, distance bands). **Tested and passed:** `tests/AuraPresenceSuite.luau` NPC 17/17, Player 7/7; older suites unchanged (NenRegression 10/10, Suite 34/34, BlockSuite 28/28, M2Suite 35/35, WeaveSuite 40/40, RenOutput Main 30/30, Pressure 6/6; Matrix not re-run). Beginner look close to the owner's gif (puffier, no thin rim); master tier almost invisible, not tuned. Screenshots in `art/vfx/references/ten/` (git-ignored). Details §3i.
+- **2026-10-28 (earlier): aura visual phase started: tooling check + design only (no code, Config or gameplay changed).** New `AURA_VFX_DESIGN.md` (Ten, Ren, Zetsu looks; public attributes; budget; build plan). Tooling: Studio MCP **Works**; Blender MCP **Does not work** (Blender app not open) but headless Blender 5.2.3 **Works** (rendered an MP4 and extracted PNG frames); Figma MCP **Works partially** (View seat); VFX STUDIO plugin installed, **no programmatic API** (use by hand, I read the inserted instances); ffmpeg **not installed** (Blender replaces it); texture upload **Untested**. **Design pending your approval and your reference pictures** (checklist: `AURA_VFX_DESIGN.md` §g; open questions §h). Nothing is built.
+- **2026-10-28 (later): Ren output % with the beginner lock (owner-approved).** 4 steps (25/50/75/100%), drain and buffs by output, server ramp, mastery floor (`Config.Techniques.Ren.MinOutputByMastery`), "Ren output: NN%" above the Ren slot, V / X (D-pad Right / Left, touch -/+). Server tests: **RenOutputSuite Main 30/30, Matrix 16/16, Pressure 6/6; network requests from the client all as expected; real keyboard X / V Tested-pass; Suite 34/34, BlockSuite 28/28, M2Suite 35/35, WeaveSuite 40/40, NenRegression 10/10**, 0 server warnings outside the deliberate L4 test errors. Gamepad and touch **Untested**. **Tuning:** a locked beginner empties a full aura bar in **about 8 s** at 100% output; proposal waiting for you (§6 item 0d). **Training sources, aura capacity and save versioning are PARKED** until you call them back (`NEN_TRAINING_DESIGN.md` stays the reference). Details: §3h. **Next task:** your answer on the tuning proposal, then the next phase you pick.
+- **2026-10-28: Nen training design (design only, no code or Config changed).** New `NEN_TRAINING_DESIGN.md`: owner requirements, the training-source model, aura capacity, Ren output %, Ko, mastery-driven aura visuals, persistence v2 (audit M3), a phased plan and the open questions. **Combat phase 6 (hardening) is deferred by the owner and must be done before any public test.** Nen work resumes. **Next task:** the owner's answers to `NEN_TRAINING_DESIGN.md` §j, then phase 1 (Ren output %), which needs a go-ahead. Facts found: there is **no aura VFX controller** and no aura colour setting yet (the brief assumed one); technique state is owner-only (others cannot see who has Ten on); `AuraService` has no way to change `Max` (always 100).
 - Last updated: **2026-10-25**, after the **live (uploaded) combat animations, bug P2** (88 ids in `Config`; §3g). Before that the **weave animations, weave effects and M2 client prediction** (presentation only; weave cooldown 1.0 -> 4.0 by owner decision; §3f). Before that the **published-game fix** (menus and combat input missing outside Studio; §8l). Before that: **combat phase 4: weave and counters** (owner-approved; §3e, §8k). Before that the same day: the **M2 / KnockedBack animations and M2 impact VFX** (presentation only; §3d). Before that the same day: **combat phase 3: M2, guard break, KnockedBack** (owner-approved). Before that (2026-10-24) **combat phase 2: blocking and the guard bar** (owner-approved). Before that the same day: *locking in the animation method* (`ANIMATION_GUIDE.md`; the owner approved the current animations). Before that the same day: the second animation feedback round (fluid punches like the reference, combat idle, impact VFX, hit feel) and *Combat animations (M1 string, reactions, hit feedback)*. Before that (2026-10-23): combat phase 1, the stabilization pass, the combat design, the technique UI rework, the audit, the GitHub setup, and the core technique lifecycle (Ten, Zetsu, Ren).
 - **Roadmap change (owner-approved 2026-10-23):** combat now comes **before** the Hatsu framework, because the Nen techniques need combat to be tested. Combat phases 1–4 come before Ken, Gyo/In and En (m-15). See `TECHNICAL_DECISIONS.md` §9.
 - **Roadmap change (owner-approved 2026-10-24):** the **M1 animations of combat phase 5** were pulled forward before phase 2, because attacks were unreadable without them (`TECHNICAL_DECISIONS.md` §4.14).
@@ -18,6 +24,8 @@ The living project report, updated after every implementation task. Design rules
 **Status vocabulary:** **Implemented** · **Tested-pass** · **Tested-fail** · **Untested** · **Planned**.
 
 > **Studio notes**
+> - **Ren output % (2026-10-28):** `Config`, `Mastery`, `SafeLoop`, `TechniqueService`, `RenPressure`, `NenServer`, `NenClient`, `Bindings`, `TechniqueBar`, `MenuTabs/Nen` were changed and `OutputControl` was created in the open place through MCP; Studio and `src/` match on all **46** scripts (length + Adler-32, final run after deleting the test modules: Config 101370 / 906284539, TechniqueService 20775 / 20264684, NenServer 11130 / 469615614, TechniqueBar 17245 / 2508526921, OutputControl 4073 / 4177159101). **Save the place, then publish again.** `Config.Techniques.Ren.MinOutputByMastery` was set to one entry `{ Mastery = 0, MinOutput = 0.25 }` for the Matrix run only and restored (checksum re-checked). The temporary test modules were deleted (ServerStorage is empty); `RespawnTime` is 3.
+> - **What the Ren output tests did to your character (Natsu_Game):** your Ren was Active for about 10 s in total (one request test, two real-key tests), so your saved Ren mastery rose from **8.25% to 8.48%** (test data; tell me if you want it set back). Your profile was swapped twice for a few seconds and restored from a copy (UNAWAKENED for the pressure test; Ren 20% for the real-key decrease test); the restored values were read back equal (Ren 8.4812, Ten 18.5906, Zetsu 15.1032). NenRegression killed you once; WeaveSuite respawned you 4 times (RespawnTime 0.3, restored to 3). Not re-read from the DataStore.
 > - **Live animations (2026-10-25):** `Config` (ids + `ExportScaleTolerance`) and `CombatAnimations` were written into the open place through MCP; Studio and `src/` match (Config 98052 B / Adler-32 2231482417, CombatAnimations 15079 B / 2956921520; 45 scripts in the three roots). **Save the place, then publish again**: the live game only changes when you publish. The temporary test modules were deleted (ServerStorage is empty); `Players.RespawnTime` is back to 3. The tests killed your character 9 times (the regression file once; the WeaveSuite player section 4 times in each of its two runs, the first run's result was lost to an MCP timeout) and respawned it; Ten was started and cancelled while Activating (free). Not re-read from the DataStore.
 > - **Weave rework (2026-10-25, later):** `Config`, `CombatAnimations`, `CombatAnimator` and `CombatFx` were written into the open place through MCP; Studio and `src/` match (length + Adler-32: Config 93490 / 958003519, CombatAnimator 27042 / 2701850817, CombatAnimations 11943 / 2571359597, CombatFx 33878 / 747952585). **Save the place, then publish again.** The temporary test module was deleted from ServerStorage.
 > - **Weave presentation task (2026-10-25):** `Config`, `CombatAnimations`, `CombatAnimator`, `CombatFx`, `CombatInput` and `NenClient` were written into the open place through MCP (the weave cooldown in `Config` is the only server-side change). Studio and `src/` match on all 45 scripts (length + Adler-32, final run: Config 88623 B / 4138949983, CombatAnimator 23488 B / 206978810, CombatFx 33469 B / 748835895). **Save the place, then publish again.** The temporary test modules were deleted (ServerStorage is empty). Test lighting and camera changes were client-only and ended with the playtest.
@@ -102,6 +110,13 @@ The living project report, updated after every implementation task. Design rules
 | Ten / Zetsu / Ren effects | Tested-pass (earlier task) | Modifier values re-checked live this task (see §3) |
 | **Ren without Ten** (rule change) | **Tested-pass** | Real R key with Ten inactive → Ren Active, Ten stays Inactive; ending Ten leaves Ren Active |
 | Ren pressure on characters without Nen | Tested-pass | This task: overlay and cue shown on your unawakened player near an NPC with Ren alone |
+| **Ren output %: drain and buffs by output (4 steps), server ramp, activation at 25%** | **Tested-pass** (server) | §3h: 12 output x mastery cells within 1% (drain, physical, damage taken, aura damage taken), real aura loss over 1 s, ramp timings on the server clock |
+| **Ren beginner lock (`MinOutputByMastery`), floor enforced by the server** | **Tested-pass** (server and real network) | §3h: refused at 0%, each threshold while Ren is on, forged request below the floor refused, increase always allowed |
+| **Ren output in combat** (real M1, `HitResolved` Damage) | **Tested-pass** (dummies) | 3.48 at 25% vs 4.92 at 100% dealt; 2.805 vs 2.22 taken (60% mastery) |
+| **Ren pressure scaled by output** | **Tested-pass** | Radius 30 -> 18.75 and intensity x o at 25%; forced awakening unchanged (existing suites) |
+| **Ren output keys V / X, readout, locked message in stars** | **Tested-pass on desktop** (real MCP keys, solo Studio) | §3h; the readout was not looked at in a screenshot (text, position and visibility read from the client) |
+| Ren output on gamepad (D-pad) and touch (-/+ buttons) | **Untested** | No device through MCP |
+| Ren output: output raised when mastery falls below a threshold | **Implemented, Untested** | No code path lowers mastery today, so it cannot be triggered |
 | **Status bars** (health, aura, stamina placeholder) | **Tested-pass on desktop** | Screenshots; health trail after a hit |
 | **Technique slots** (kanji, translation, key, states) | **Tested-pass on desktop** | Real keys and screenshots; layout simulated at 6 sizes |
 | **Technique wheel** (Hold and Toggle) | **Tested-pass** (keyboard/mouse; simulated gamepad buttons) | Request log on the server |
@@ -128,16 +143,17 @@ ServerScriptService.Nen
 StarterPlayer.StarterPlayerScripts.NenClient (LocalScript)
   ClientState, Ui, Bindings, StatusHud, TechniqueBar, TechniqueWheel, Menu,
   MenuTabs/Nen, MenuTabs/Stats, MenuTabs/Settings, Settings, CombatInput+, CombatFx+,
-  CombatAnimations*, CombatAnimator*, GuardBar#,
+  CombatAnimations*, CombatAnimator*, GuardBar#, OutputControl%,
   MeditationUi, PressureFx, Views/NodePulse, Views/TenCirculation
-(+ = new in combat phase 1, * = new in the animation pass, # = new in combat phase 2)
+(+ = new in combat phase 1, * = new in the animation pass, # = new in combat phase 2, % = new with Ren output %)
 ```
-45 scripts in total. Studio and `src/` match byte for byte (length + Adler-32, checked after each change; 45 after the test arena). No scripts exist outside these three roots.
+46 scripts in total since Ren output % (2026-10-28). Studio and `src/` match byte for byte (length + Adler-32, checked after each change; 45 after the test arena). No scripts exist outside these three roots.
 
 **Tools (not part of the place):** `tools/animation/genposes.py` + `ik3d.py` + `armik.py` generate the placeholder pose table (planted-foot leg IK; arms solved from target points for the block guard). See `ANIMATION_SLOTS.md`. **Live animations (2026-10-25):** `export_rbxmx.py` (Config -> `.rbxmx` per slot and scale), `upload_animations.py` (Open Cloud Assets API, dry run by default, key only from the `ROBLOX_API_KEY` environment variable), `write_ids_to_config.py` (manifest -> `Config`), settings in `animation_config.json` and the non-secret manifest `animation_ids.json` (slot, bucket, assetId, SHA-256).
 
 **Tests (not part of the place):** both live in `tests/`, outside `default.project.json`, so they are never built into the game. How to run each is written at the top of the file.
 - `tests/NenRegression.luau`: H1, M1, L4.
+- `tests/RenOutputSuite.luau` (2026-10-28): `_G.NenRenOutputMode = "Main"` (floor, phases, ramp, depletion, Zetsu, combat, tuning measurements), `"Matrix"` (needs the one-entry floor, see the file header), `"Pressure"` (swaps the first player's profile to UNAWAKENED for a few seconds and restores it).
 - `tests/CombatDummies.luau`: `MODE = "Suite"` (combat phase 1, 34 checks), `MODE = "BlockSuite"` (combat phase 2, 28 checks), `MODE = "WeaveSuite"` (combat phase 4, 40 checks, 13 sections, `_G.NenWeaveOnly` reruns one; the last section uses the player, `_G.NenWeavePlayer = false` skips it), `MODE = "M2Suite"` (combat phase 3, 35 checks; run once at `GuardDamageFraction` 1 and once at 0.6, `_G.NenM2Only = "<section>"` reruns one section), `MODE = "Sparring"` (an Idle dummy, a **Blocking dummy** that turns to face you, a **Weaver dummy** that weaves 0.1 s before the Active window of every attack you start and counters with an M1, and a scripted attacker that throws full 5-hit strings with a 1.5 s pause, `SPARRING_PATTERN = "Strings"`, or mashes, `"Mash"`). The mode can also be set with `_G.NenCombatTestMode` so one pasted copy serves every mode. Dummies are always destroyed, then a leftover check runs.
 
 ### UI structure
@@ -168,10 +184,102 @@ StarterPlayer.StarterPlayerScripts.NenClient (LocalScript)
 | **Block (hold)** | F | L2 | Block button (hold; left of Attack) |
 | **M2 (heavy)** | C, or right click **only while the mouse is locked** (Shift Lock / first person) | R1 | Heavy button (above Attack) |
 | **Weave** | Q (the key labelled "A" on AZERTY) | B | Weave button (above Block) |
+| **Ren output + / -** | V / X (rebindable in NEN > TECHNIQUES > Ren > Info; act while Ren is Activating or Active) | D-pad Right / Left (Ren Active) | - / + buttons beside the Ren slot (Ren Active) |
 
 Key labels follow the player's keyboard layout (`GetStringForKeyCode`). On your AZERTY keyboard the default keys show as **T, W, R** and Meditate as **","**. These are the physical keys you press, because Roblox key codes are physical positions.
 
 ---
+
+## 3j. Admin mastery panel (2026-10-28, owner request)
+
+- **Files:** `Config.Development.Admin` (Enabled, StudioAlways, UserIds = { 135157861 } = Natsu_Game), `Config.Net.Limits.AdminSetMastery` (5/s, burst 5), `Config.Input.AdminPanel` (F2, also added to ReservedKeys), `Config.Ui.Admin`; `NenProfiles.SetMastery`; `NenServer` (`isAdmin`, `Profile.Admin` flag, `AdminSetMastery { Id, Mastery }` handler); new client `AdminPanel.luau` (started through `present`).
+- **Rules:** the server decides who is an admin (everyone in Studio, only the listed user ids in live servers); it drops the request unless the id is a configured technique and the value a finite number in 0..100. The value is written by `NenProfiles` (the owner of mastery), so the Profile/Techniques syncs, the Ren output floor and the public `NenActive` tier all follow on their own. **The change is saved** like any mastery.
+- **Tests (solo Studio playtest, MCP):** valid requests applied (Ten 60, Ren 37.5); 150, -5, NaN, infinity, a string, a non-string id, an unknown id and a non-table all dropped (Ren stayed 37.5); F2 opened the panel with the server values; clicking 100 on Ten set 100% and switched the live aura to `Ten:3`; typing 30 + Enter set 30% (`Ten:1`). Your profile was saved before and restored after (Ten 23.1417, Ren 8.8729, Zetsu 15.3308). **Untested:** a non-admin player in a live server (Studio makes everyone admin), gamepad/touch (keyboard only).
+
+## 3i. Ten aura look, beginner first (2026-10-28)
+
+- Files: `Config.Presence`, `Config.Mastery.PublicTierBounds`, `Config.Ui.Aura`; `Mastery` (2 functions); new `server/Nen/NenPresence.luau`; `NenServer` (Init, Refresh on CharacterAdded, debug hook); new `client/NenClient/AuraFx.luau`; entry script `present("AuraFx")`; `tests/AuraPresenceSuite.luau`, `tests/AuraLookSetup.luau`. TechniqueService unchanged.
+- Reference taken from the gif: near-white cool smoke clinging to the silhouette, body readable, patchy, slow rising wisps, quick fade-in. Not copied: the fire burst and the thin outline rim (looks like a Highlight).
+- Client tests (MCP, solo playtest): 12 emitters per character, 0 Highlight/lights; fade-in 0.3 s / out 0.35 s; tier 0->1 blended over ~1 s, no pop; unawakened viewer sees no aura (profile swapped and restored, mastery identical); own aura at the public tier; 6 nearest drawn, 40-100 studs half rate and no leak, >100 off; cleanup on destroy and respawn; no Output errors; pass cost 0.10 ms at 15 Hz with 5 characters.
+- Choices: attribute removed when empty; Cylinder surface (Box surface emitted only from the top face, tested); rate cap 90 -> 170 (picture wins).
+- Limits of round 1: puffier than the reference (built-in `smoke_main`); master look not tuned.
+
+**Round 2 (owner, same day): "almost 100% like the gif", earlier bans lifted, no particle may stay in the air or trail.**
+- Blender MCP connected (Blender 5.2.3; add-on protocol 14 vs 15 expected, execution works). New generator `art/vfx/aura_wisp_soft/aura_wisp_soft.py` (domain-warped 4D noise, 16 cells from a dense puff to a broken thin wisp, colour forced white, alpha = shape) -> `aura_wisp_soft_4x4.png`. Runs in its own temporary scene; the open .blend is untouched and not saved.
+- **No upload.** Studio preview only: the PNG is copied into Studio's local `content/textures/nen/` and used through `Config.Ui.Aura.Textures.Wisp.StudioPreview` (Studio only). Outside Studio the built-in smoke fallback is used until the texture is uploaded and its id written to `Wisp.Id` (decision Q7 still open). A Studio update replaces that folder: copy the PNG again.
+- `AuraFx`: every layer `LockedToPart` (the leak too: no trail), flipbook played once per particle (wisps dissipate in place), new outline-only `Highlight` rim (fill off, depth Occluded, flickers, fades with the aura). Config: wisp texture, sizes x~1.8 (the wisp fills half its cell), rise 1.6 -> 0.7, rim opacity 0.75 -> 0.85.
+- Tests (solo playtest, MCP): 12 emitters + 1 Highlight per character; texture, Grid4x4 and LockedToPart read back on the live emitters; walking dummy keeps its smoke on the body, nothing left behind (`studio_v2_walking_no_trail.png`); your profile restored (Ten mastery 22.3478 before and after); no game error in the Output. Fades and caps not re-measured in round 2 (the code paths are unchanged; the rim uses the same fade).
+- **Look:** close to the gif (`art/vfx/references/ten/ten_beginner_compare_v2.png`): white outline + curly white smoke clinging to hair, shoulders, arms and legs. Remaining difference: my smoke band is a little wider/denser at the sides. Tier 3 now reads as the outline with almost no smoke (not tuned as a master look).
+
+**Round 3 (owner, same day): tiers 0 and 1 approved; each higher tier calmer, slower, closer to the body; tier 3 very close, very slow, small. Four tiers kept.**
+- `AuraFx`: a look value list may now hold one value per public tier (blended piecewise between the `TierRefinement` points, so a tier change still tweens); two-value lists still mean beginner/master.
+- `Config.Ui.Aura.Layers.Ten`: Skin, Leak and Rim values are now per tier. Tiers 0 and 1 are the exact values they had (copied from the old blend at r = 0 and 0.4). Tiers 2 -> 3: flicker 0.15 @ 2 Hz -> 0.04 @ 0.4 Hz, unevenness 0.18 -> 0.05, spin 14 -> 5 °/s, rise 0.15 -> 0.03, size 0.6-1.0 -> 0.55-0.75 stud, leak 3/s -> 0, rim 0.85 -> 0.9 and steadier, lifetime up to 1.3 s (the wisp evolves slowly).
+- Found while tuning: below ~0.1 stud/s outward speed the wisps stay inside the parts and are hidden; tier 3 uses 0.1-0.18 with a light drag.
+- Tests (solo playtest): values read back on the live emitters per tier; tier 1 -> 2 by `AddMastery` blended over ~1 s with no jump (largest frame step 0.015 stud/s); no game error in the Output. Side by side: `art/vfx/references/ten/ten_tiers_0-3.png`. Motion calmness is shown by the values above; stills cannot show speed.
+
+**Round 4 (owner, same day): new reference (anime Ten, Gyazo 285cb479...): "that exact effect on a Roblox avatar; each tier the same aura, enveloping the body more tightly".**
+- What I took from it: a continuous translucent pale blue-white envelope about a head's width around the body, milky inside, brighter soft edge, slow candle-flame tongues on the outline (tallest above the head), grows in then settles. No smoke puffs.
+- Built: new `Shell` layer in `AuraFx`: per body part an invisible inflated ellipsoid plus a box copy (an ellipsoid would need ~1.7x its box to contain it, so tight tiers let the blocky corners poke through without the box), 5 flame-tongue ellipsoids (head, shoulders, arm sides), welded with `Weld`s; one outline+fill `Highlight` on the shell model; one soft glow emitter (built-in smoke, behind the body) on each ellipsoid surface. Slow noise waves the tongues and breathes the body pieces (mesh scale only); sizes follow tier and fade (the shell grows out of the body and shrinks back). Config: `Layers.Ten.Shell` (all per-tier values), `Skin`/`Leak`/`Rim` `Enabled = false`, `DefaultColor` (205, 222, 245), `UpdateHz` 15 -> 30, caps 24 emitters / 240 alive particles.
+- No uploaded texture is needed for this look: the glow uses the built-in smoke, so it works in the published game as it is.
+- Tests (solo playtest): 35 shell pieces, 20 glow emitters, 1 Highlight per character, old layers absent; fade-in grows the torso piece 1.94 -> 2.38 studs (tier 3) in ~0.3 s, fade-out shrinks it back; tier 3 -> 0 while Active (`SetMastery`) blends 2.38 -> 3.53 studs over ~1 s (largest frame step 0.1 stud); pass cost 0.095 ms; no game error in the Output. Side by side: `art/vfx/references/ten/ten_shell_compare.png`, all tiers `ten_shell_tiers_0-3.png`.
+- Honest differences: the anime fill is more even and its edge a wider soft band (mine has a thin line plus particle glow); tiers 2-3 follow the blocky body, so their outline has straight edges and corners.
+- Untested: R6 rigs, accessories far from the body (they are not inside the shell), the combat hit flash Highlight on the same character (it now also covers the shell pieces: the flash silhouette is the shell's).
+- Your Ten mastery was 0.42% at the start of this test (it was 23.14% after the admin-panel test, so it was probably set with the panel); it was restored to that 0.42% afterwards.
+
+**Round 5 (owner, same day): the tongue above the head looked goofy; wrap the head and the hair (UGC hair too). R15 only (owner: no R6 tests needed).**
+- Head tongue removed (4 tongues left: shoulders and arm sides). R6 part names removed from `Shell.Parts`.
+- The box copies are replaced by **inflated copies of the real meshes**: each R15 body part and every accessory whose handle has a head attachment (`Shell.HeadAccessoryAttachments`: Hair, Hat, FaceFront, FaceCenter) is cloned without its children (joints, wraps, decals; a classic `SpecialMesh` is kept and scaled), made invisible, welded to the original and grown by `BodyMargin` / `HairMargin` per tier. The tight tiers now follow the avatar's own shape and the hair spikes. Accessories added later (avatar loading) are wrapped when their handle arrives.
+- Tests (solo playtest, your avatar): 15 rounded pieces + 4 tongues + 15 body copies + 2 head-accessory copies (your hair `HairAttachment` and the `FaceCenterAttachment` head accessory); the waist sword is not wrapped; all 4 tiers captured (`art/vfx/references/ten/ten_shell_own_tiers_0-3.png`, head close-up `studio_shell_head_tier0.png`); no game error in the Output; your profile restored (Ten 0.7953% before and after).
+- Honest notes: the hair outline traces every spike (busy on very spiky hair); late-loading accessories are covered by the code but that path was not exercised in the test.
+
+**Round 6 (owner, same day): round the head shape on tiers 0-2; from tier 3 the hair's own shape may show.**
+- New shell piece `HeadRound`: one ellipsoid around the box of the head and its head accessories (computed in the head's space, recomputed when hair arrives late), welded at that box's centre. `Config.Ui.Aura.Layers.Ten.Shell.HeadRound` Scale { 1.15, 1.1, 1.05, 0.6 } and Margin { 0.35, 0.25, 0.15, 0 }: smooth on tiers 0-2, shrunk inside the hair on tier 3. `HairMargin` lowered to { 0.04, 0.04, 0.05, 0.12 }, so the hair copies stay inside the round shape on tiers 0-2 and trace the hair on tier 3.
+- Tested on your avatar (solo playtest): all 4 tiers captured (`art/vfx/references/ten/ten_shell_head_tiers_0-3.png`): tiers 0-2 a smooth round head envelope, tier 3 the tight hair outline; no game error in the Output; your profile restored (Ten 52.9497% before and after).
+- Note: a Highlight per drawn character (6 max); Roblox renders about 31 at once, and the combat hit flash Highlight on the same character may compete with it (Untested).
+
+## 3h. Ren output % (2026-10-28, owner-approved)
+
+**What changed (server):** `Config.Techniques.Ren` (`Output`, `MinOutputByMastery`, output-scaled modifiers; `SustainPerSecond` and its efficiency removed), `Config.RenPressure.OutputRadiusBase`, `Config.Net.Limits.TechniqueOutput` (10/s, burst 5); `TechniqueService` (target step per session, effective output, ramp, floor, drain from output, `Scale = "Output"` in `GetModifiers`, `Output` in the client view), `NenServer` (`TechniqueOutput` request; Studio-only `Debug.GetLastHit`), `RenPressure` (radius and intensity by output), `Mastery.GetDisplayAtLeast`, `SafeLoop` (a body returning false ends the loop). **Client:** new `OutputControl`; `Bindings` (technique actions), `TechniqueBar` (readout, touch -/+), `MenuTabs/Nen` (two bind buttons under Ren), `NenClient` (wiring; the `OutputLocked` rejection is explained by `OutputControl`). **Config (client):** `Config.Input.TechniqueActions`, `Config.Ui.Hotbar.Output*`, texts. Decisions: `TECHNICAL_DECISIONS.md` §4.18.
+
+**Request format chosen:** `{ Id = "Ren", OutputStep = 1..4 }`, a step index rather than a value: an exact integer, nothing to round, and no value between steps can be forged.
+
+**Default keys:** V = raise, X = lower. They sit either side of C (M2) on QWERTY and AZERTY with the same labels, and mirror the D-pad (right raises, left lowers). Neither was used or reserved.
+
+### Tests (all run in a solo Studio playtest through MCP)
+| Test | How | Result |
+|---|---|---|
+| Matrix: drain and the 3 Ren modifiers at 25/50/75/100% x 0/50/100% mastery | `RenOutputSuite` Matrix on NPCs (floor relaxed in Config for this run only); drain = regen - `Rate` of the live pool, modifiers from `GetModifiers` | **Tested-pass 16/16**: every cell exact (e.g. 0%: drain 1/4/9/16, physical 1.1/1.2/1.3/1.4, taken 0.95/0.9/0.85/0.8; 100%: drain 0.4/1.6/3.6/6.4, physical 1.2/1.4/1.6/1.8, taken 0.925/0.85/0.775/0.7). Real aura loss over 1 s at 100% output: 14.23 / 9.36 / 4.47 vs 14.0 / 9.2 / 4.4 expected (within 3%; includes a frame of timing). The one-entry floor table was accepted |
+| Floor at 0% | Main: NPC at 0% mastery, Ren Active, `SetOutputStep(3)` | **Tested-pass**: `OutputLocked`, output stays 100% |
+| Floor while Ren is on, after each threshold | Main: `AddMastery` to 15, 35, 60% | **Tested-pass**: decrease works down to 75 / 50 / 25% and is refused one step below; increase to 100% always works; no unlock left at 60% |
+| Unlock requirement in stars | Main: client view at 0% | **Tested-pass**: 1.5 white stars, no percent field |
+| Phases | Main: step sent while Inactive (stored, survives ending Ren), while Activating (completes at 25%, ramps to 75%), duplicate while Active | **Tested-pass** |
+| Activation cost independent of output | Main, 100% mastery, target 25% vs 100% | **Tested-pass**: 6.97 spent both times (7.0 expected; the rest is a few ms of drain) |
+| Ramp up 25 -> 100% (server clock) | Main: sampled every server frame | **Tested-pass**: 1.100 s at 0% (1.0 expected), 0.434 s at 50% (0.4), 0.332 s at 100% (0.25); the extra is the 0.1 s tick |
+| Ramp down | Main | **Tested-pass**: 100->25% 0.250 s (0.1875), 100->50% 0.232 s (0.125), 100->75% 0.134 s (0.0625) |
+| Drain follows the ramp | Main: drain read mid-ramp | **Tested-pass**: output 0.563 -> drain 5.069 = formula |
+| Depletion at 100% output | Main: 10 aura left, 0% mastery | **Tested-pass**: Ren ends, modifiers back to 1 |
+| Zetsu / Ren | Main | **Tested-pass**: Zetsu ends when Ren starts; Ren completes 2.517 s later (reopen 2.5 s); starting Zetsu ends Ren |
+| Combat (real M1 on R15 dummies, Damage from `HitResolved`) | Main, 60% mastery | **Tested-pass**: dealt 3.48 at 25% / 4.92 at 100% (3 x 1.16 / 3 x 1.64); taken 2.805 / 2.22 (3 x 0.935 / 3 x 0.74) |
+| Ren pressure | Pressure mode, your profile UNAWAKENED for a few seconds, NPC Ren at 60% mastery | **Tested-pass 6/6**: 15 studs: 0.5 at 100%, 0.1 at 25%; 22 studs: 0.3 at 100%, 0 at 25% (radius 18.75); profile restored |
+| Requests through the real remote | Client `FireServer` as your player (floor = 100% at 8.25% mastery) | **Tested-pass**: 15 malformed payloads (nil, string, number, `{}`, numeric id, no step, "3", 0, 5, 2.5, NaN, +inf, -inf, Ten, unknown id) -> no reply, no change; duplicate step 4 -> nothing; forged step 1 -> `OutputLocked`; 50 locked requests in one frame -> 5 replies (burst 5), one more 1.5 s later; a Technique request right after the spam still activated Ren (own bucket) |
+| Locked feedback | Same | **Tested-pass**: notice "Lower Ren output unlocks at 1.5 white stars." (repeats at most once per second) |
+| Readout | Client: Ren activated by request | **Tested-pass** (read from the client, no screenshot): "Ren output: 100%  locked" visible 0.13 s after the request, centred 4 px above the Ren slot, hidden when Ren ends |
+| Real keyboard | MCP key presses: R, X, V, R at 8.25% mastery; again with your profile at Ren 20% | **Tested-pass**: at 8.25% X shows the star notice and sends nothing, V at 100% does nothing; at 20% X -> "Ren output: 75%  locked", a second X -> "Lower Ren output unlocks at 3 white stars.", V -> 100% |
+| Gamepad D-pad, touch -/+ | | **Untested** (no device) |
+| Existing suites | Same playtest family | **Tested-pass**: Suite 34/34, BlockSuite 28/28, M2Suite 35/35 (fraction 1), WeaveSuite 40/40, NenRegression 10/10. Their Ren expectations were updated to the new formula (Ren x1.4 at the default 100%, 0% mastery) and they now wait for the end of the ramp before hitting |
+| Errors | `LogService` listener in the server VM for the whole runs | 0 warnings or errors from game scripts; only the 2 deliberate L4 test errors (`NenTestLoop`, `AuraTick` in the test copy) |
+
+### Tuning report (measured on the server; from 100 aura at the moment Ren is Active, regen 2/s, ramp included)
+| Ren mastery | 100% | 75% | 50% | 25% |
+|---|---|---|---|---|
+| 0% (locked) | **8.0 s** | locked | locked | locked |
+| 5.9% (locked) | **8.1 s** | locked | locked | locked |
+| 15% | 8.6 s | 16.8 s | locked | locked |
+| 35% | 9.8 s | 20.0 s | 86.6 s | locked |
+| 60% | 12.6 s | 26.9 s | > 120 s (formula 179 s) | never (drain 0.64 < regen) |
+| 100% | 23.0 s | 62.9 s | never (1.6 < 2) | never |
+
+**Verdict:** a locked beginner gets about **7 s of Ren after paying the 10-aura activation from a full bar** (8 s from 100), about 3 M1 strings, then needs 50 s to refill. Before this task Ren cost 4/s (about 50 s). That is a burst, not a usable fight window, and it conflicts with the owner rule "capacity must not run out too fast". Proposal in §6 item 0d. **No number was changed.**
 
 ## 3g. Live (uploaded) combat animations, bug P2 (2026-10-25, presentation only, no gameplay change)
 **What was done.** Every animation slot is exported from `Config` as a real `KeyframeSequence` (`export_rbxmx.py`), uploaded as an Animation asset through the Open Cloud Assets API (`upload_animations.py`, creator: user 135157861 = Natsu_Game, API key read only from the `ROBLOX_API_KEY` environment variable) and its id written into the slot (`write_ids_to_config.py`): 22 slots x 4 rig scale buckets (0.90, 1.00, 1.15, 1.35) = 88 ids, 79 distinct assets (slots without a hip drop share one asset). `CombatAnimations.Get` picks the bucket's id (or the nearest bucket within `ExportScaleTolerance` 0.15), then `AnimationId`, then the Studio placeholder, then (live) the nearest bucket. Uploaded ids load lazily the first time a rig of that scale needs them. The Roblox docs followed: `POST /assets/v1/assets` (multipart: `request` JSON with `assetType` "Animation" + `fileContent` as `model/x-rbxm`), then `GET /assets/v1/operations/{id}` until `done`. The first live upload (`Weave`, scale 1.00) was accepted by Roblox without any workaround and was tested alone before the owner's "go"; then the other 78 distinct assets followed in one run (several minutes; no 429 or 5xx retry was printed).
@@ -579,6 +687,8 @@ These remain valid, except two statements that the rule change superseded: "Ren 
 | H1 | Aura depletion could be skipped | **Fixed and tested** (2026-10-23) |
 | M1 | Techniques could be started while dead | **Fixed and tested** (2026-10-23) |
 | L4 | Server loops had no error protection | **Fixed and tested** (2026-10-23, `SafeLoop`) |
+| A1 | Ten master tier (3) look | Built in round 3 (§3i); waiting for your review |
+| A2 | Wisp texture only in Studio (local preview copy); the published game shows the built-in fallback until the upload (§3i round 2) | Open, needs your upload decision (Q7) |
 | L1 | NPCs removed without `Destroy` keep Nen state | Open. Not needed for the planned combat dummies, which are always destroyed (`COMBAT_DESIGN.md` §j) |
 | M2–M4, L2, L3, L5–L9 | See `AUDIT_REPORT.md` | Open |
 | B3 | Post-modifier forced-awakening threshold | **Fixed and tested** (2026-10-23, m-1: raw damage, unblocked hits only) |
@@ -624,6 +734,12 @@ These remain valid, except two statements that the rule change superseded: "Ren 
 ---
 
 ## 5. Next work
+**Aura visual phase (started 2026-10-28, design only):** waiting for your reference pictures/videos (`AURA_VFX_DESIGN.md` §g) and your answers to its §h open questions; then phase 0/1 with your go-ahead. Still open as well: §6 item 0d (Ren tuning).
+
+**Now (2026-10-28, after Ren output %):** your choice in §6 item 0d (tuning), then the next phase you pick. Training sources, aura capacity and save versioning are **parked** until you call them back.
+
+**Plan before parking (2026-10-28):** Nen training per `NEN_TRAINING_DESIGN.md` §i. Recommended order: Ren output % → training framework + save versioning + capacity → Ken → Ko → mastery visuals (Ten, Ken) → visibility system (+ En) → Gyo (Zetsu side) + Zetsu sneaks → Ryu → Hatsu framework → In → Ren minigame → Shu with weapons. Each phase needs the owner's go-ahead. Combat phase 6 (hardening) is deferred and must run before any public test. The older text below is kept for history.
+
 **Next task:** your review of the weave look and sounds (§3f), then combat phase 5 (rest of animations, combat UI) and 6 (hardening), each with its own approval. Still open from before: your review of the M2 / KnockedBack look (§3d), M2 client prediction, moving the M1 finisher to `KnockedBack` (C1). Combat phases 3 and 4 are built (§3c, §3e, §8j, §8k).
 
 **Remaining core techniques** (after combat phases 1–4, decision m-15):
@@ -637,6 +753,12 @@ New techniques need only a `Config.Techniques` entry (with `Kanji` and `Translat
 ---
 
 ## 6. Decisions needed from the owner
+0d. **Ren output tuning (2026-10-28), nothing applied yet; please choose:**
+   - **A (recommended):** `Drain.Full` 16 -> **12** and thresholds on star boundaries **12.5 / 37.5 / 62.5 %** (1 white star, 3 white stars, 1 gold star). Beginner at 100%: about 10 s; at 12.5% the 75% step lasts about 24 s; a master at 100% about 36 s, at 75% about 143 s. The star message then matches the real unlock exactly (today 15% shows "1.5 stars" and unlocks at 15%, before 1.5 stars = 18.75%).
+   - **B:** keep `Drain.Full` 16, `Efficiency` 0.6 -> **0.7**, same star thresholds. Beginner unchanged (8 s); helps only trained players.
+   - **C:** keep everything (8 s beginner burst, intended as "Ren is expensive until trained").
+   - Also choose: should `AuraDamageTakenMultiplier` follow output like physical damage taken (built that way, smallest reversible; nothing deals aura damage yet)?
+0c. **Nen training design (2026-10-28):** all of `NEN_TRAINING_DESIGN.md` §j. These need approval because they change [Approval] rules: j.13 (counters become the source of truth for mastery, §4.4), j.8 (modifier and lifecycle interface changes, §4.7 / §4.8) and the phase order in §i (training framework moved before Ken).
 0b. **Combat phase 4 (2026-10-25), choices I made (smallest reversible); say if you want any changed:**
    - **"One window negates every hit"** is bounded by the defender still being in Weaving or WeaveCounter: once you counter-attack or raise your guard inside the 0.2 s, later hits are resolved normally (no armour on the counter).
    - **WeaveCounter allows technique start and meditation start** ("any other action is gated as in Idle", your rule 5; the design table had technique ✘).
@@ -688,6 +810,7 @@ New techniques need only a `Config.Techniques` entry (with `Kanji` and `Translat
 ---
 
 ## 7. Outstanding tests
+- Ren output %: gamepad D-pad Right / Left and the touch -/+ buttons on real devices; the readout seen in a screenshot and on a phone; output raised after a mastery drop (no code path lowers mastery yet); a second player feeling your Ren pressure at different outputs; the published game.
 - Combat phase 4: the touch Weave button and gamepad B on real devices (W4); a second real player weaving your hits and countering; the weave under real internet latency; the timing by hand (Q on AZERTY is the key labelled "A").
 - Combat phase 3: M2 on gamepad R1 and the touch Heavy button on real devices; a second real player being knocked back by your M2 (the player's own client simulates the push); M2 under real network lag; the feel of the timings by hand (Startup 0.35 s, cooldown) with the test arena.
 - Combat phase 2: block with gamepad L2 and the touch Block hold button on real devices; window focus loss releasing the block; a second real player seeing your guard bar and block animations (Test → Clients and Servers).

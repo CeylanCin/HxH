@@ -57,6 +57,14 @@ local REPLICATION = COMBAT.Replication
 local TOLERANCE = 0.035 -- about two server frames of timer overshoot and event delivery
 local AREA = Vector3.new(600, 50, 600)
 
+-- Ren's modifiers scale with its effective output (Scale = "Output"); dummies (0% Ren mastery) run
+-- at the default output once the activation ramp is over.
+local REN_OUTPUT = Config.Techniques.Ren.Output
+local REN_DEFAULT_OUTPUT = REN_OUTPUT.Steps[REN_OUTPUT.DefaultStep]
+local function renValue(field)
+	return 1 + Config.Techniques.Ren.Modifiers[field].Base * REN_DEFAULT_OUTPUT
+end
+
 local function call(service, method, ...)
 	return hook:Invoke(service, method, ...)
 end
@@ -471,14 +479,14 @@ local function runSuite()
 		call("TechniqueService", "Activate", attacker, "Ren")
 		call("TechniqueService", "Activate", target, "Ten")
 		local ready = waitFor(function()
-			return call("TechniqueService", "IsActive", attacker, "Ren") and call("TechniqueService", "IsActive", target, "Ten")
-		end, 3)
+			return call("TechniqueService", "GetOutput", attacker, "Ren") == REN_DEFAULT_OUTPUT and call("TechniqueService", "IsActive", target, "Ten")
+		end, 4)
 		local log, stop = record(target)
 		m1(attacker)
 		task.wait(0.5)
 		stop()
 		local hits = damageEvents(log)
-		local ren = Config.Techniques.Ren.Modifiers.PhysicalDamageMultiplier.Base
+		local ren = renValue("PhysicalDamageMultiplier")
 		local ten = Config.Techniques.Ten.Modifiers.DamageTakenMultiplier.Base
 		local expected = COMBAT.M1[1].Damage * ren * ten
 		check("Modifiers in a real M1 (Ren attacker x Ten target, 0% mastery)", ready and #hits == 1 and math.abs(hits[1].Amount - expected) < 0.001,
@@ -644,11 +652,15 @@ local function entriesOf(log, wanted)
 	return list
 end
 
+-- Waits for Active, and for an Output technique (Ren) also for the end of its output ramp.
 local function activate(entity, technique)
 	call("TechniqueService", "Activate", entity, technique)
 	return waitFor(function()
+		if Config.Techniques[technique].Output then
+			return call("TechniqueService", "GetOutput", entity, technique) == REN_DEFAULT_OUTPUT
+		end
 		return call("TechniqueService", "IsActive", entity, technique)
-	end, 3)
+	end, 4)
 end
 
 local function runBlockSuite()
@@ -686,7 +698,7 @@ local function runBlockSuite()
 	local techniques = Config.Techniques
 	local formulaCases = {
 		{ "no technique", nil, nil, 1 },
-		{ "Ren attacker", "Ren", nil, techniques.Ren.Modifiers.PhysicalDamageMultiplier.Base },
+		{ "Ren attacker", "Ren", nil, renValue("PhysicalDamageMultiplier") },
 		{ "Ten defender", nil, "Ten", techniques.Ten.Modifiers.DamageTakenMultiplier.Base },
 		{ "Zetsu defender", nil, "Zetsu", techniques.Zetsu.Modifiers.DamageTakenMultiplier.Base },
 	}
@@ -1080,7 +1092,7 @@ end
 -- M2 suite (combat phase 3) ---------------------------------------------------------------------------
 
 local M2 = COMBAT.M2
-local REN_PHYSICAL = Config.Techniques.Ren.Modifiers.PhysicalDamageMultiplier.Base
+local REN_PHYSICAL = renValue("PhysicalDamageMultiplier")
 local TEN_TAKEN = Config.Techniques.Ten.Modifiers.DamageTakenMultiplier.Base
 local BASE_WALK = COMBAT.Movement.BaseWalkSpeed
 

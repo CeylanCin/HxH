@@ -47,5 +47,6 @@ Defaults live in `Config.Input` (key codes are physical positions; labels follow
 | T / Z / R | (wheel) | Toggle Ten / Zetsu / Ren once Nen is awakened (rebindable per session in the menu) |
 | G (hold, aim, release) | L1 (hold; stick or d-pad; release) | Technique wheel |
 | N | D-pad Up (B closes) | Menu |
+| V / X | D-pad Right / Left (Ren Active) | Ren output +25% / -25% while Ren is on (rebindable per session in the menu, under Ren). Lowering is locked until enough Ren mastery; the locked key shows the stars needed |
 
-Touch devices use the on-screen slots and buttons.
+Touch devices use the on-screen slots and buttons (Ren output: small - / + buttons beside the Ren slot while Ren is Active).

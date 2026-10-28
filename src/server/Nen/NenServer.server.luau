@@ -25,14 +25,25 @@ local MovementService = require(Nen.MovementService)
 local GuardService = require(Nen.GuardService)
 local TestArena = require(Nen.TestArena)
 local RenPressure = require(Nen.RenPressure)
+local NenPresence = require(Nen.NenPresence)
 local SafeLoop = require(Nen.SafeLoop)
 
 local loadStatus = {} -- [player] = "Loaded" | "New" | "Disabled" | "Failed"
+
+-- Admin test tools (Config.Development.Admin): decided here, never by the client.
+local function isAdmin(player)
+	local admin = Config.Development.Admin
+	if not admin or not admin.Enabled then
+		return false
+	end
+	return (admin.StudioAlways and RunService:IsStudio()) or table.find(admin.UserIds, player.UserId) ~= nil
+end
 
 local function sendProfile(player)
 	local view = NenProfiles.GetClientView(player)
 	if view then
 		view.Persistence = loadStatus[player]
+		view.Admin = isAdmin(player) or nil
 		Net.Send(player, "Profile", view)
 	end
 end
@@ -65,6 +76,7 @@ local function onCharacterAdded(player, character)
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	if humanoid and player.Character == character then
 		NenEntities.OnCharacterAdded(player)
+		NenPresence.Refresh(player) -- the new body shows the techniques that are still Active
 		humanoid.Died:Connect(function()
 			NenEntities.OnDied(player)
 		end)
@@ -107,6 +119,7 @@ end
 Net.Init()
 AuraService.Init()
 TechniqueService.Init()
+NenPresence.Init() -- public NenActive attribute (presentation only)
 MeditationService.Init(Nen.Exercises)
 AwakeningService.Init()
 RenPressure.Init()
@@ -204,6 +217,40 @@ Net.On("Technique", function(player, payload)
 	end
 end)
 
+-- Output of an Output technique (Ren): { Id = "Ren", OutputStep = integer 1..#Steps }. A step index,
+-- not a value, so the payload is an exact integer with nothing to round. Floor (mastery), phase and
+-- duplicates are TechniqueService's job; a refused step is reported. Malformed payloads are dropped.
+-- Own rate limit, so spamming it never starves Technique or Combat requests.
+Net.On("TechniqueOutput", function(player, payload)
+	if type(payload) ~= "table" or type(payload.Id) ~= "string" then
+		return
+	end
+	local definition = Config.Techniques[payload.Id]
+	local step = payload.OutputStep
+	if not definition or not definition.Output or type(step) ~= "number" or step ~= math.floor(step)
+		or step < 1 or step > #definition.Output.Steps then
+		return -- also rejects NaN and infinities
+	end
+	local ok, reason = TechniqueService.SetOutputStep(player, payload.Id, step)
+	if not ok then
+		Net.Send(player, "TechniqueRejected", { Id = payload.Id, Reason = reason })
+	end
+end, Config.Net.Limits.TechniqueOutput)
+
+-- Admin test tool: { Id = techniqueId, Mastery = 0..100 } sets the sender's own mastery. Dropped
+-- silently unless the sender is an admin, the id is a configured technique and the value is a finite
+-- number in range. Own rate limit. The usual Profile and Techniques syncs follow (NenProfiles.Changed).
+Net.On("AdminSetMastery", function(player, payload)
+	if not isAdmin(player) or type(payload) ~= "table" or type(payload.Id) ~= "string" then
+		return
+	end
+	local value = payload.Mastery
+	if not Config.Techniques[payload.Id] or type(value) ~= "number" or value ~= value or value < 0 or value > 100 then
+		return -- also rejects NaN and infinities
+	end
+	NenProfiles.SetMastery(player, payload.Id, value)
+end, Config.Net.Limits.AdminSetMastery)
+
 -- Combat intents: { Op = "M1" }, { Op = "M2" }, { Op = "Weave" } and { Op = "Block", Active = boolean }
 -- (hold-to-block: true on press, false on release). The client never sends a target, position, timing
 -- or damage; the weave window is timed from the server's receipt of the press. Unknown ops and
@@ -273,15 +320,22 @@ if RunService:IsStudio() then
 		MovementService = MovementService,
 		GuardService = GuardService,
 		RenPressure = RenPressure,
+		NenPresence = NenPresence,
 	}
-	-- HitResolved counts per target, so tests can prove that a hit never reached CombatService.
+	-- HitResolved counts per target, so tests can prove that a hit never reached CombatService, and
+	-- the last resolved hit per target, so tests can read its real Damage.
 	local hitCounts = setmetatable({}, { __mode = "k" })
+	local lastHits = setmetatable({}, { __mode = "k" })
 	CombatService.HitResolved:Connect(function(hit)
 		hitCounts[hit.Target] = (hitCounts[hit.Target] or 0) + 1
+		lastHits[hit.Target] = { Damage = hit.Damage, RawDamage = hit.RawDamage, Move = hit.Move, Outcome = hit.Outcome }
 	end)
 	services.Debug = {
 		GetHitResolvedCount = function(target)
 			return hitCounts[target] or 0
+		end,
+		GetLastHit = function(target)
+			return lastHits[target]
 		end,
 	}
 	local hook = Instance.new("BindableFunction")

@@ -4,6 +4,8 @@
 	tells each affected player only a quantized intensity (0..1); no source identity, position or
 	aura values are sent. Presentation only: no damage, movement or input effects.
 
+	The source's effective Ren output scales the radius and the intensity (Config.RenPressure).
+
 	This is deliberately isolated from the future aura-visibility system: it models a felt
 	presence, not seeing aura.
 ]]
@@ -36,9 +38,10 @@ local function computeIntensity(player, sources)
 	local strongest = 0
 	for _, source in sources do
 		if source.Entity ~= player then
+			local radius = cfg.Radius * (cfg.OutputRadiusBase + (1 - cfg.OutputRadiusBase) * source.Output)
 			local distance = (source.Position - root.Position).Magnitude
-			if distance < cfg.Radius then
-				strongest = math.max(strongest, 1 - distance / cfg.Radius)
+			if distance < radius then
+				strongest = math.max(strongest, (1 - distance / radius) * source.Output)
 			end
 		end
 	end
@@ -53,7 +56,8 @@ local function tick()
 	for _, entity in TechniqueService.GetEntitiesWithActive("Ren") do
 		local root = EntityUtil.GetRoot(entity)
 		if root and EntityUtil.IsAlive(entity) then
-			table.insert(sources, { Entity = entity, Position = root.Position })
+			local output = TechniqueService.GetOutput(entity, "Ren") or 1
+			table.insert(sources, { Entity = entity, Position = root.Position, Output = output })
 		end
 	end
 	for _, player in Players:GetPlayers() do

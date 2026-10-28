@@ -77,8 +77,9 @@ local function makeNpc(name)
 end
 
 -- H1 ------------------------------------------------------------------------------------------
--- NPC with Ten + Ren Active at 0% mastery: regen 2 - drains (0.5 + 4) = -2.5/s. Aura is set to
--- 0.5, so it empties about 0.2 s later. Modes copy the audit's runs: Control (no reads), Spam
+-- NPC with Ten + Ren Active at 0% mastery: regen 2 - drains (Ten 0.5 + Ren 16 x output^2; output
+-- ramps 0.25 -> 1.0 in 1 s, net below 0 from output 0.31) < 0. Aura is set to 0.5, so it empties
+-- about 0.2 s later. Modes copy the audit's runs: Control (no reads), Spam
 -- (GetSnapshot every 0.03 s), Single (one GetSnapshot just after empty).
 
 local function depletionRun(label, mode)

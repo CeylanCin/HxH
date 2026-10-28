@@ -39,10 +39,43 @@ function Mastery.GetDisplay(percent)
 	}
 end
 
+-- Star display of the first half-star step at or above percent: what a player must reach (in
+-- stars, the only form they see) to pass a mastery threshold. Never below the threshold itself.
+function Mastery.GetDisplayAtLeast(percent)
+	local cfg = Config.Mastery
+	percent = Mastery.Clamp(percent)
+	local stepsPerTier = cfg.StarsPerTier / cfg.StarStep
+	local tierStart, tierSize = 0, cfg.MasteredAt
+	if percent > cfg.MasteredAt then
+		tierStart, tierSize = cfg.MasteredAt, cfg.PerfectedAt - cfg.MasteredAt
+	end
+	local step = tierSize / stepsPerTier
+	return Mastery.GetDisplay(tierStart + math.ceil((percent - tierStart) / step - 1e-9) * step)
+end
+
 -- Moves linearly from baseValue (0% mastery) to masteredValue (100% mastery). Floors and caps are
 -- simply the configured masteredValue, so mastery can never push a value past it.
 function Mastery.Interpolate(baseValue, masteredValue, percent)
 	return baseValue + (masteredValue - baseValue) * Mastery.Clamp(percent) / 100
+end
+
+-- Presentation refinement r in 0..1 (AURA_VFX_DESIGN.md §c.1): r = (percent / 100) ^ exponent.
+-- Every aura look parameter moves from its beginner value (r = 0) to its master value (r = 1).
+function Mastery.GetRefinement(percent)
+	return (Mastery.Clamp(percent) / 100) ^ Config.Ui.Aura.RefinementExponent
+end
+
+-- Public mastery tier 0..#PublicTierBounds: the number of bounds the percent has reached. The only
+-- form in which another player's mastery is ever published.
+function Mastery.GetPublicTier(percent)
+	percent = Mastery.Clamp(percent)
+	local tier = 0
+	for _, bound in Config.Mastery.PublicTierBounds do
+		if percent >= bound then
+			tier += 1
+		end
+	end
+	return tier
 end
 
 -- Applies a technique's mastery efficiency to one of its parameters. Only parameters listed in

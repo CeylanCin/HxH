@@ -15,6 +15,11 @@
 
 	Effects are data (Config.Techniques[id].Modifiers) read through GetModifiers. Techniques never
 	call combat; combat and future systems read modifiers. All aura changes go through AuraService.
+
+	Output techniques (definition.Output, Ren): the player picks a target step for the session (never
+	saved); the server keeps an effective output that ramps toward it on a tick that runs only while
+	some record is ramping. The sustain drain and Scale = "Output" modifiers follow the effective
+	output. Lower steps unlock with mastery (MinOutputByMastery); the floor is enforced here.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,6 +32,7 @@ local Signal = require(Shared.Signal)
 local NenProfiles = require(script.Parent.NenProfiles)
 local AuraService = require(script.Parent.AuraService)
 local EntityUtil = require(script.Parent.EntityUtil)
+local SafeLoop = require(script.Parent.SafeLoop)
 
 local TechniqueService = {}
 TechniqueService.Changed = Signal.new() -- (entity)
@@ -40,9 +46,12 @@ local NEUTRAL_MODIFIERS = {
 	AuraRegenMultiplier = 1, -- applied to AuraService regen while active
 }
 
-local records = {} -- [entity] = { [techniqueId] = { Phase, Generation, StartedAt, CompletesAt, ActivatedAt } }
+local records = {} -- [entity] = { [techniqueId] = { Phase, Generation, StartedAt, CompletesAt, ActivatedAt, Output? } }
 local cooldowns = {} -- [entity] = { [techniqueId] = readyAt }
 local reopenAt = {} -- [entity] = os.clock() before which aura techniques cannot complete
+local outputSteps = {} -- [entity] = { [techniqueId] = wanted step index } (session only, never saved)
+local ramping = {} -- [record] = { Entity, Id, LastStep } while an effective output moves toward its target
+local rampLoopRunning = false
 local generation = 0
 
 local function effectKey(techniqueId)
@@ -72,6 +81,164 @@ end
 local function masteryValue(entity, techniqueId, spec)
 	return Mastery.Interpolate(spec.Base, spec.Mastered, NenProfiles.GetMastery(entity, techniqueId))
 end
+
+-- Output ------------------------------------------------------------------------------------
+
+-- Lowest step index allowed at the entity's current mastery (MinOutputByMastery).
+function TechniqueService.GetOutputFloorStep(entity, techniqueId)
+	local definition = Config.Techniques[techniqueId]
+	local steps = definition.Output.Steps
+	local mastery = NenProfiles.GetMastery(entity, techniqueId)
+	local minOutput = steps[#steps]
+	for _, entry in definition.MinOutputByMastery or {} do
+		if mastery >= entry.Mastery then
+			minOutput = math.min(minOutput, entry.MinOutput)
+		end
+	end
+	for index, value in steps do
+		if value >= minOutput - 1e-9 then
+			return index
+		end
+	end
+	return #steps
+end
+
+-- The nearest mastery threshold above the current mastery that lowers the floor, or nil.
+local function nextFloorUnlock(entity, techniqueId)
+	local definition = Config.Techniques[techniqueId]
+	local floorValue = definition.Output.Steps[TechniqueService.GetOutputFloorStep(entity, techniqueId)]
+	local mastery = NenProfiles.GetMastery(entity, techniqueId)
+	local best
+	for _, entry in definition.MinOutputByMastery or {} do
+		if entry.Mastery > mastery and entry.MinOutput < floorValue - 1e-9 and (not best or entry.Mastery < best.Mastery) then
+			best = entry
+		end
+	end
+	return best
+end
+
+-- The wanted step, never below the current floor. A new session starts at DefaultStep.
+local function targetStep(entity, techniqueId)
+	local stored = outputSteps[entity] and outputSteps[entity][techniqueId]
+	local step = stored or Config.Techniques[techniqueId].Output.DefaultStep
+	return math.max(step, TechniqueService.GetOutputFloorStep(entity, techniqueId))
+end
+
+-- Sustain per second of an Active technique; Output techniques derive it from the effective output.
+local function sustainFor(entity, techniqueId, record)
+	local definition = Config.Techniques[techniqueId]
+	local mastery = NenProfiles.GetMastery(entity, techniqueId)
+	local output = definition.Output
+	if output then
+		local drain = output.Drain
+		return drain.Full * record.Output ^ drain.Exponent * (1 - drain.Efficiency * Mastery.Clamp(mastery) / 100)
+	end
+	return Mastery.ApplyEfficiency(definition, "SustainPerSecond", definition.SustainPerSecond or 0, mastery)
+end
+
+local function applySustain(entity, techniqueId, record)
+	local sustain = sustainFor(entity, techniqueId, record)
+	if sustain > 0 or Config.Techniques[techniqueId].Output then
+		AuraService.SetDrain(entity, effectKey(techniqueId), if sustain > 0 then sustain else nil)
+	end
+end
+
+-- One ramp step for every ramping record. Returns false (ending the loop) once none is left.
+local function rampTick()
+	local now = os.clock()
+	for record, ramp in table.clone(ramping) do
+		local entity, id = ramp.Entity, ramp.Id
+		if getRecord(entity, id) ~= record or record.Phase ~= "Active" then
+			ramping[record] = nil
+			continue
+		end
+		local output = Config.Techniques[id].Output
+		local target = output.Steps[targetStep(entity, id)]
+		local elapsed = now - ramp.LastStep
+		ramp.LastStep = now
+		if record.Output < target then
+			local rate = Mastery.Interpolate(output.RampUp.Base, output.RampUp.Mastered, NenProfiles.GetMastery(entity, id))
+			record.Output = math.min(target, record.Output + rate * elapsed)
+		else
+			record.Output = math.max(target, record.Output - output.RampDown * elapsed)
+		end
+		applySustain(entity, id, record)
+		if record.Output == target then
+			ramping[record] = nil
+			fireChanged(entity)
+		end
+	end
+	if next(ramping) == nil then
+		rampLoopRunning = false
+		return false
+	end
+	return nil
+end
+
+-- Starts moving an Active Output technique toward its target step (no-op when already there).
+local function startRamp(entity, techniqueId, record)
+	local output = Config.Techniques[techniqueId].Output
+	local target = output.Steps[targetStep(entity, techniqueId)]
+	if record.Phase ~= "Active" or record.Output == target or ramping[record] then
+		return
+	end
+	ramping[record] = { Entity = entity, Id = techniqueId, LastStep = os.clock() }
+	if not rampLoopRunning then
+		rampLoopRunning = true
+		SafeLoop.Run("OutputRamp", output.RampTickSeconds, rampTick)
+	end
+end
+
+-- Effective output (0..1) of an Active Output technique, or nil.
+function TechniqueService.GetOutput(entity, techniqueId)
+	local record = getRecord(entity, techniqueId)
+	return record and record.Phase == "Active" and record.Output or nil
+end
+
+-- Sets the wanted output step (the remote handler has checked type and range). Accepted while
+-- Activating or Active; otherwise kept for the next activation. Returns ok, reason.
+function TechniqueService.SetOutputStep(entity, techniqueId, step)
+	local definition = Config.Techniques[techniqueId]
+	if not definition or not definition.Output then
+		return false, "NoOutput"
+	end
+	if not TechniqueService.IsAvailable(entity, techniqueId) then
+		return false, "NotAvailable"
+	end
+	if step < TechniqueService.GetOutputFloorStep(entity, techniqueId) then
+		return false, "OutputLocked"
+	end
+	if step == targetStep(entity, techniqueId) then
+		return true -- duplicate request: nothing changes
+	end
+	outputSteps[entity] = outputSteps[entity] or {}
+	outputSteps[entity][techniqueId] = step
+	local record = getRecord(entity, techniqueId)
+	if record then
+		startRamp(entity, techniqueId, record)
+	end
+	fireChanged(entity)
+	return true
+end
+
+-- After a mastery change: a wanted step below the new floor is raised to it, and running Output
+-- techniques re-read their drain and ramp toward the (possibly raised) target.
+local function enforceOutputFloors(entity)
+	for id, step in table.clone(outputSteps[entity] or {}) do
+		local floor = TechniqueService.GetOutputFloorStep(entity, id)
+		if step < floor then
+			outputSteps[entity][id] = floor
+		end
+	end
+	for id, record in records[entity] or {} do
+		if Config.Techniques[id].Output and record.Phase == "Active" then
+			applySustain(entity, id, record)
+			startRamp(entity, id, record)
+		end
+	end
+end
+
+-- Lifecycle -----------------------------------------------------------------------------------
 
 function TechniqueService.GetDefinition(techniqueId)
 	return Config.Techniques[techniqueId]
@@ -127,7 +294,11 @@ function TechniqueService.GetModifiers(entity)
 	for id, record in records[entity] or {} do
 		if record.Phase == "Active" then
 			for field, spec in Config.Techniques[id].Modifiers or {} do
-				result[field] *= masteryValue(entity, id, spec)
+				local value = masteryValue(entity, id, spec)
+				if spec.Scale == "Output" then
+					value = 1 + value * (record.Output or 1)
+				end
+				result[field] *= value
 			end
 		end
 	end
@@ -141,6 +312,7 @@ function TechniqueService.Deactivate(entity, techniqueId, reason)
 		return false
 	end
 	records[entity][techniqueId] = nil
+	ramping[record] = nil
 	local definition = Config.Techniques[techniqueId]
 
 	if record.Phase == "Active" then
@@ -207,9 +379,12 @@ local function completeActivation(entity, techniqueId, token)
 
 	record.Phase = "Active"
 	record.ActivatedAt = os.clock()
-	local sustain = Mastery.ApplyEfficiency(definition, "SustainPerSecond", definition.SustainPerSecond, mastery)
-	if sustain > 0 then
-		AuraService.SetDrain(entity, effectKey(techniqueId), sustain)
+	if definition.Output then
+		record.Output = definition.Output.ActivationOutput -- then ramps to the wanted step
+	end
+	applySustain(entity, techniqueId, record)
+	if definition.Output then
+		startRamp(entity, techniqueId, record)
 	end
 	local regen = definition.Modifiers and definition.Modifiers.AuraRegenMultiplier
 	if regen then
@@ -292,6 +467,19 @@ function TechniqueService.RemoveEntity(entity)
 	records[entity] = nil
 	cooldowns[entity] = nil
 	reopenAt[entity] = nil
+	outputSteps[entity] = nil
+end
+
+-- Owner presentation of an Output technique. The unlock requirement is sent as stars only.
+local function outputView(entity, techniqueId, record)
+	local unlock = nextFloorUnlock(entity, techniqueId)
+	local stars = unlock and Mastery.GetDisplayAtLeast(unlock.Mastery)
+	return {
+		Step = targetStep(entity, techniqueId),
+		FloorStep = TechniqueService.GetOutputFloorStep(entity, techniqueId),
+		Effective = record and record.Output or nil,
+		UnlockStars = stars and { WhiteStars = stars.WhiteStars, GoldStars = stars.GoldStars, Mastered = stars.Mastered } or nil,
+	}
 end
 
 -- Owner presentation: every available technique with its phase, timings (server time) and mastery.
@@ -320,6 +508,7 @@ function TechniqueService.GetClientView(entity)
 				ActivationDelay = TechniqueService.GetActivationDelay(entity, id),
 				Mastery = mastery,
 				Display = Mastery.GetDisplay(mastery),
+				Output = if definition.Output then outputView(entity, id, record) else nil,
 			})
 		end
 	end
@@ -345,6 +534,8 @@ function TechniqueService.Init()
 	NenProfiles.Changed:Connect(function(entity, _, newState)
 		if not AwakeningStates.CanUseTechniques(newState) then
 			TechniqueService.DeactivateAll(entity, "StateChanged")
+		else
+			enforceOutputFloors(entity) -- mastery may have moved the output floor
 		end
 	end)
 end

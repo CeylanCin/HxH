@@ -266,6 +266,19 @@ function NenProfiles.AddMastery(entity, techniqueId, amount)
 	return true
 end
 
+-- Admin/test tool: sets a technique's mastery to an exact percent (clamped 0..100). The caller has
+-- validated who asks and the value; this only owns the write. Returns false for an unknown technique.
+function NenProfiles.SetMastery(entity, techniqueId, percent)
+	local data = profiles[entity]
+	local technique = data and data.Techniques[techniqueId]
+	if not technique or type(percent) ~= "number" or percent ~= percent then
+		return false
+	end
+	technique.Mastery = Mastery.Clamp(percent)
+	NenProfiles.Changed:Fire(entity, data.State, data.State)
+	return true
+end
+
 -- What the owning client needs for presentation.
 function NenProfiles.GetClientView(entity)
 	local data = profiles[entity]
