@@ -1,6 +1,6 @@
 # Aura VFX (Ten, Ren, Zetsu): Tooling Check and Visual Design
 
-Status (2026-10-28): **Ten is built** (public state + look; owner decisions Q1–Q4, Q9, Q10 approved; second round lifted the no-Highlight rule and forbade trails). Ren, Zetsu, uploads and the settings option are not built. What was built and tested: `PROJECT_STATUS.md` §3i and `TECHNICAL_DECISIONS.md` §4.19; where they differ from this design, they win.
+Status (2026-10-28): **Ten is built** (public state + look; owner decisions Q1–Q4, Q9, Q10 approved; second round lifted the no-Highlight rule and forbade trails). **Ren at 100% output: round 4 look approved by the owner ("perfect"; a fire-shaped flame shell from Blender, white edge fading to clear inside, + a little body smoke; Ten hidden while Ren is on); round 6 made it one billboard, the same from every camera angle, with gentler lower output steps**; rounds 1-3 were rejected (`NenAuraOutput` published; 25/50/75% are a placeholder; `PROJECT_STATUS.md` §3n, §3p). Zetsu, uploads and the settings option are not built. What was built and tested: `PROJECT_STATUS.md` §3i and `TECHNICAL_DECISIONS.md` §4.19; where they differ from this design, they win.
 
 Scope: the aura look of **Ten**, the aura look of **Ren** (it follows the 4 output steps and Ren mastery), and the semi-invisibility of **Zetsu**. Ken, Gyo, In, En, Shu, Ko and Ryu are out of scope; §b.4 shows where they plug in later.
 

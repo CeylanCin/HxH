@@ -303,6 +303,12 @@ Config.RenPressure = {
 Config.Presence = {
 	ActiveAttribute = "NenActive",
 	Techniques = { "Ten", "Ren", "Zetsu" },
+	-- The effective output of OutputTechnique, rounded to OutputRound (the published step), while it is
+	-- Active; absent otherwise. Written with NenActive (every TechniqueService.Changed, which fires at
+	-- activation and at the end of each output ramp, never during it).
+	OutputAttribute = "NenAuraOutput",
+	OutputTechnique = "Ren",
+	OutputRound = 0.25,
 }
 
 --[[
@@ -1501,21 +1507,25 @@ Config.Ui = {
 		BlendSeconds = 1.0, -- r tween on a tier change (no popping)
 		FadeInSeconds = 0.3, -- Active start
 		FadeOutSeconds = 0.35, -- Active end: emission stops and live particles fade with it
+		-- Ren output look: the server publishes the output only at activation (25%) and at the end of each
+		-- ramp (0.2-1 s), so the look tweens from the old step to the new one over this time.
+		OutputBlendSeconds = 0.6,
 		HideOwnInFirstPerson = true, -- the own aura would fill the screen in first person
 		FirstPersonTransparency = 0.95, -- the local head's LocalTransparencyModifier at or above this = first person
 		Caps = {
 			MaxLightEmission = 0.6, -- never 1 like the hit flash
-			MaxEmittersPerCharacter = 24, -- the shell has one glow emitter per rounded piece and tongue (20 on R15)
-			MaxRatePerCharacter = 170, -- Ten beginner budget (§f.1 said 90; the owner's reference needs ~140 skin + 18 leak)
+			MaxEmittersPerCharacter = 28, -- 20 shell glows on R15 + 2 Ren emitters (24 before Ren, 2026-10-28)
+			MaxRatePerCharacter = 200, -- Ten shell 140 while it fades out under Ren + Ren smoke 10 (170 before Ren)
 			MaxAliveParticles = 240, -- per character: sum of rate x mean lifetime
 			MaxCharacters = 6, -- nearest characters drawn
 			MaxSceneParticles = 800,
 		},
 		-- Distance bands from the camera (§f.2). Beyond the last band nothing is drawn.
 		Lod = {
-			{ MaxDistance = 40, SkinRate = 1, Leak = true, Flicker = true, Rim = true, Ten = true },
-			{ MaxDistance = 100, SkinRate = 0.5, Leak = false, Flicker = false, Rim = true, Ten = true },
-			{ MaxDistance = 150, SkinRate = 0, Leak = false, Flicker = false, Rim = false, Ten = false }, -- Ren flare only (later)
+			-- Ten: the shell is drawn (also under Ren). Ren / RenRate: the Ren flames and their rate multiplier.
+			{ MaxDistance = 40, SkinRate = 1, Leak = true, Flicker = true, Rim = true, Ten = true, Ren = true, RenRate = 1 },
+			{ MaxDistance = 100, SkinRate = 0.5, Leak = false, Flicker = false, Rim = true, Ten = true, Ren = true, RenRate = 0.6 },
+			{ MaxDistance = 150, SkinRate = 0, Leak = false, Flicker = false, Rim = false, Ten = false, Ren = true, RenRate = 0.3 }, -- Ren flames only
 		},
 		-- Id: the uploaded asset ("" until uploaded). StudioPreview: a copy of the PNG in Studio's own
 		-- content folder (content/textures/nen/), visible in Studio only, so the look can be tuned before
@@ -1525,6 +1535,13 @@ Config.Ui = {
 			-- art/vfx/aura_wisp_soft (Blender script): curly white wisp, 4x4 flipbook played once per particle.
 			Wisp = { Id = "", StudioPreview = "rbxasset://textures/nen/aura_wisp_soft_4x4.png", Grid = "Grid4x4",
 				Fallback = "rbxasset://textures/particles/smoke_main.dds" },
+			-- art/vfx/aura_ren_flame (Blender render): the Ren flame shell, 16 frames looping.
+			-- Not uploaded (Q7 open): Studio preview only. No fallback (owner: no Roblox base effects), so the
+			-- published game draws no Ren aura until it is uploaded.
+			RenFlame = { Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_flame_4x4.png", Grid = "Grid4x4", Fallback = "" },
+			-- The Blender wisp of art/vfx/aura_wisp_soft for Ren's smoke, with no fallback (the Ten entry Wisp
+			-- falls back to a built-in texture, which Ren may not use).
+			RenSmoke = { Id = "", StudioPreview = "rbxasset://textures/nen/aura_wisp_soft_4x4.png", Grid = "Grid4x4", Fallback = "" },
 		},
 		Layers = {
 			Ten = {
@@ -1657,6 +1674,110 @@ Config.Ui = {
 						Brightness = { 1.4, 1.4, 1.4 },
 						ZOffset = { -1.0, -0.8, -0.6 }, -- behind the body: the glow shows at the edge, the inside stays smooth
 					},
+				},
+			},
+			--[[
+				Round 4 (owner, 2026-10-29: a sketch of a fire-shaped outline, "like fire, not needles", and an
+				anime frame of Killua and Gon's Ren, "white around the edges, transparent closer to the body"): one
+				flame shell modelled in Blender (body ellipsoids + broad curved flame tongues, merged), rendered as
+				a silhouette and turned into a white edge fading to clear inside; one persistent upright sprite
+				just behind the body. The needle layers of rounds 2-3 are gone; the body smoke stays.
+				Round 3 (owner, 2026-10-29, circled frame of the second Gyazo: "make it look exactly like that,
+				tight to the body, a little aura leaking out like smoke"): the textures are soft, translucent
+				brush streaks that pile up (milky, see-through at the edges), the aura is taller (about 1.85 body
+				heights), and a little smoke (the Blender wisp) leaks up off the body.
+				Ren at 100% output, round 2 (owner, 2026-10-29: "a spiky aura similar to a super saiyan aura",
+				second Gyazo 92e8973... and a sketch; round 1 rejected). A big white aura of sharp spikes behind the
+				character: about 1.7 body heights tall and wide, spikes straight up above the head, leaning out on
+				the sides, nearly flat along the ground at the bottom, flickering every frame; the body stays fully
+				visible in front of it.
+				- No Ten part in Ren (owner): while Ren is drawn, Ten's look fades out; it comes back when Ren ends
+				  while Ten stays on.
+				- Only Blender-rendered textures (art/vfx/aura_ren_ssj, owner: no Roblox base effects). Every sprite
+				  is upright (FacingCameraWorldUp) and pushed behind the body (ZOffset), locked to an invisible part
+				  welded to the root at the feet (Base, in body heights).
+				- Every value list holds one value per public tier (same mechanism as Ten). Owner, 2026-10-28: no
+				  look difference by mastery yet, so every tier has the same value.
+				- Lengths (sizes, offsets) are in studs for a character ReferenceHeight tall and scale with each
+				  character's height (feet to head top, measured once when the aura is built). Offset is in body
+				  heights above the feet.
+			]]
+			Ren = {
+				Enabled = true,
+				ReferenceHeight = 5.2, -- studs, a default R15 avatar
+				-- The Ren colour: DefaultColor with this HSV change (same hue, almost white like the reference).
+				ColorShift = { SaturationScale = 0.35, ValueOffset = 0.05 },
+				FadeInSeconds = 0.35, -- Ren becomes Active: the aura grows out from the feet
+				FadeOutSeconds = 0.3, -- Ren ends: the aura shrinks back and fades
+				GrowFrom = 0.35, -- size at the start of the fade-in, as a fraction of the full size
+				Body = { Scale = 0.85 }, -- the smoke's box: the body's bounds times this
+				-- A persistent particle is replaced this often (Roblox ends particles after 20 s) and whenever its
+				-- anchor moved further than this (studs): a locked particle stays where it was emitted.
+				PersistentRefreshSeconds = 15,
+				PersistentMoveTolerance = 0.03,
+				Flames = {
+					-- The aura itself: the Blender flame shell (art/vfx/aura_ren_flame), 16 frames looping, white at
+					-- its outline and clear inside. Persistent: exactly one particle while Ren is drawn (no
+					-- overlapping copies, so no ghosting); it fades by opacity and is cleared when Ren ends.
+					Flame = {
+						Texture = "RenFlame",
+						FlipbookMode = "Loop",
+						FlipbookFramerate = { 12, 12 },
+						Persistent = true,
+						Offset = 0.9, -- the texture's centre (its cell spans 2 body heights, feet near its bottom)
+						LockedToPart = true,
+						Shape = "Box",
+						-- A full billboard: the same picture from every camera angle. (Round 5 kept it upright and
+						-- faded in a flat top-view ring from above; the owner saw the two swap during fights.)
+						Orientation = "FacingCamera",
+						Rotation = { 0, 0 },
+						Rate = { 0, 0, 0 },
+						Lifetime = { { 20, 20 }, { 20, 20 }, { 20, 20 } }, -- Roblox maximum; replaced every PersistentRefreshSeconds
+						Speed = { { 0, 0 }, { 0, 0 }, { 0, 0 } },
+						Size = { { 5.2, 5.2 }, { 5.2, 5.2 }, { 5.2, 5.2 } }, -- the drawn quad is 2 x Size (measured)
+						Opacity = { 1, 1, 1 }, -- the texture holds the gradient
+						Rise = { 0, 0, 0 },
+						Drag = { 0, 0, 0 },
+						RotSpeed = { 0, 0, 0 },
+						LightEmission = { 0.3, 0.3, 0.3 },
+						Brightness = { 1.5, 1.5, 1.5 },
+						ZOffset = { -0.6, -0.6, -0.6 }, -- just behind the body
+						Flicker = { Amount = { 0, 0, 0 }, Hz = { 1, 1, 1 } },
+					},
+					-- A little aura leaking off the body like smoke: soft wisps born in a box around the body,
+					-- rising a little and dissolving in place (flipbook played once), locked to the character.
+					Smoke = {
+						Texture = "RenSmoke",
+						Emit = "Body",
+						LockedToPart = true,
+						Shape = "Box",
+						ShapeStyle = "Volume",
+						Orientation = "FacingCamera",
+						Rate = { 10, 10, 10 },
+						Lifetime = { { 0.9, 1.4 }, { 0.9, 1.4 }, { 0.9, 1.4 } },
+						Speed = { { 0.2, 0.6 }, { 0.2, 0.6 }, { 0.2, 0.6 } },
+						Size = { { 0.6, 1.1 }, { 0.6, 1.1 }, { 0.6, 1.1 } },
+						Opacity = { 0.5, 0.5, 0.5 },
+						Rise = { 0.8, 0.8, 0.8 },
+						Drag = { 1, 1, 1 },
+						RotSpeed = { 20, 20, 20 },
+						LightEmission = { 0.15, 0.15, 0.15 },
+						Brightness = { 1.3, 1.3, 1.3 },
+						ZOffset = { 0.95, 0.95, 0.95 }, -- pulled in front of the body: white on the white aura behind would not show
+						Flicker = { Amount = { 0.2, 0.2, 0.2 }, Hz = { 2, 2, 2 } },
+					},
+				},
+				--[[
+					Output steps. PLACEHOLDER for 25/50/75% (owner, 2026-10-28: references for those steps come
+					later): the 100% look scaled down, so changing the output already looks coherent. One value per
+					step of Steps, blended piecewise by the drawn output. Not tuned.
+				]]
+				Output = {
+					Steps = { 0.25, 0.5, 0.75, 1 },
+					-- Round 5 (owner: "the aura is off when you lower the output"): gentler than before (0.5 / 0.6 at 25%).
+					FlameSize = { 0.72, 0.8, 0.9, 1 }, -- PLACEHOLDER: sprite sizes and offsets
+					Rate = { 0.5, 0.65, 0.82, 1 }, -- PLACEHOLDER: smoke rate
+					Opacity = { 0.75, 0.83, 0.92, 1 }, -- PLACEHOLDER: opacity of every sprite
 				},
 			},
 		},

@@ -3,6 +3,8 @@
 	entity's character (Config.Presence.ActiveAttribute, "NenActive") listing its Active techniques of
 	Config.Presence.Techniques with their public mastery tier: "Ten:2,Ren:1". The attribute is removed
 	when none is Active. Clients draw auras from it (AuraFx); no server module reads it.
+	A second attribute (Config.Presence.OutputAttribute, "NenAuraOutput") holds the effective output of
+	Config.Presence.OutputTechnique (Ren), rounded to OutputRound, while it is Active; absent otherwise.
 
 	- Only the Active phase is published: Activating would reveal activation timing (part of mastery).
 	- Mastery is published only as Mastery.GetPublicTier (0..3), never as a percent.
@@ -38,11 +40,25 @@ function NenPresence.Format(entity)
 	return table.concat(parts, ",")
 end
 
--- Writes the entity's current value on its current character (only when it changed).
+-- The published output step (nil when the output technique is not Active).
+function NenPresence.FormatOutput(entity)
+	local output = TechniqueService.GetOutput(entity, PRESENCE.OutputTechnique)
+	if not output then
+		return nil
+	end
+	return math.floor(output / PRESENCE.OutputRound + 0.5) * PRESENCE.OutputRound
+end
+
+-- Writes the entity's current values on its current character (only when they changed). The output is
+-- written first, so a client reading NenActive already finds the matching output.
 function NenPresence.Refresh(entity)
 	local character = EntityUtil.GetCharacter(entity)
 	if not character then
 		return
+	end
+	local output = NenPresence.FormatOutput(entity)
+	if character:GetAttribute(PRESENCE.OutputAttribute) ~= output then
+		character:SetAttribute(PRESENCE.OutputAttribute, output)
 	end
 	local value = NenPresence.Format(entity)
 	if value == "" then

@@ -8,6 +8,12 @@
 	forth (to see the leak trail), then moves the first player in front of them. Returns the published
 	values. _G.NenAuraLook = "Clean" removes everything instead.
 
+	_G.NenAuraLook = "Ren": four dummies instead, left to right seen from the front: Ren alone (Ren mastery
+	5, a locked beginner at 100% output), Ten + Ren, Ren alone at Ren mastery 90 (same look: no difference
+	by mastery yet) and Ten alone (for comparison), plus a walker with Ren; the floor is the reference's
+	red carpet colour. Every dummy's aura is refilled every RefillSeconds so Ren never ends by depletion
+	(set _G.NenAuraLookRefillPlayer = true to refill the first player's too).
+
 	Every dummy is a real Nen NPC entity (NenEntities.AddNpc) driven through the Studio-only
 	NenStudioDebug hook; Ten drains their own aura pools only.
 ]]
@@ -29,6 +35,16 @@ local function call(service, method, ...)
 	return hook:Invoke(service, method, ...)
 end
 
+local REN_LOOK = _G.NenAuraLook == "Ren"
+local REFILL_SECONDS = 0.5
+-- Ren mode: { name, techniques to activate in order, Ten mastery, Ren mastery }
+local REN_DUMMIES = {
+	{ { "Ren" }, 5, 5 },
+	{ { "Ten", "Ren" }, 5, 5 },
+	{ { "Ren" }, 5, 90 },
+	{ { "Ten" }, 5, 5 },
+}
+
 local function clean()
 	_G.NenAuraLookWalk = nil
 	for _, child in workspace:GetChildren() do
@@ -48,7 +64,7 @@ floor.Name = "AuraTestFloor"
 floor.Anchored = true
 floor.Size = Vector3.new(80, 1, 80)
 floor.Position = BASE
-floor.Color = Color3.fromRGB(110, 120, 110)
+floor.Color = if REN_LOOK then Color3.fromRGB(200, 90, 80) else Color3.fromRGB(110, 120, 110)
 floor.Material = Enum.Material.Sand
 floor.Parent = workspace
 local standY = BASE.Y + 0.5 + 3
@@ -58,7 +74,7 @@ for _, node in Config.Nodes do
 	table.insert(nodes, node.Id)
 end
 
-local function dummy(name, mastery, cframe, anchored)
+local function dummy(name, mastery, cframe, anchored, renMastery)
 	local description = Instance.new("HumanoidDescription")
 	description.HeadColor = Color3.fromRGB(234, 184, 146)
 	description.LeftArmColor = description.HeadColor
@@ -75,28 +91,61 @@ local function dummy(name, mastery, cframe, anchored)
 		model.HumanoidRootPart:SetNetworkOwner(nil)
 	end
 	call("NenEntities", "AddNpc", model, { Version = 1, State = "NEN_AWAKENED", OpenedNodes = nodes,
-		Techniques = { Ten = { Unlocked = true, Mastery = mastery } } })
+		Techniques = { Ten = { Unlocked = true, Mastery = mastery },
+			Ren = if renMastery then { Unlocked = true, Mastery = renMastery } else nil } })
 	return model
 end
 
 local dummies = {}
-for index, mastery in MASTERIES do
-	-- Facing -Z, so a camera at -Z sees their fronts with tier 0 on the left.
-	local position = BASE + Vector3.new((2.5 - index) * SPACING, standY - BASE.Y, 0)
-	table.insert(dummies, dummy("AuraDummy" .. (index - 1), mastery, CFrame.lookAt(position, position - Vector3.zAxis), true))
+local plans = {}
+local spacing = if REN_LOOK then SPACING * 2 else SPACING -- Ren is about 1.2 body heights wide
+for index = 1, 4 do
+	-- Facing -Z, so a camera at -Z sees their fronts with the first dummy on the left.
+	local position = BASE + Vector3.new((2.5 - index) * spacing, standY - BASE.Y, 0)
+	local cframe = CFrame.lookAt(position, position - Vector3.zAxis)
+	if REN_LOOK then
+		local plan = REN_DUMMIES[index]
+		table.insert(dummies, dummy("AuraDummy" .. (index - 1), plan[2], cframe, true, plan[3]))
+		table.insert(plans, plan[1])
+	else
+		table.insert(dummies, dummy("AuraDummy" .. (index - 1), MASTERIES[index], cframe, true))
+		table.insert(plans, { "Ten" })
+	end
 end
 local walkerStart = BASE + Vector3.new(-WALK_STUDS / 2, standY - BASE.Y, 12)
-local walker = dummy("AuraDummyWalker", MASTERIES[1], CFrame.lookAt(walkerStart, walkerStart + Vector3.xAxis), false)
+local walker = dummy("AuraDummyWalker", MASTERIES[1], CFrame.lookAt(walkerStart, walkerStart + Vector3.xAxis), false,
+	if REN_LOOK then 5 else nil)
 table.insert(dummies, walker)
+table.insert(plans, if REN_LOOK then { "Ren" } else { "Ten" })
 
 task.wait(0.3)
-for _, model in dummies do
-	call("TechniqueService", "Activate", model, "Ten")
+for index, model in dummies do
+	for _, id in plans[index] do
+		call("TechniqueService", "Activate", model, id)
+		local start = os.clock()
+		while call("TechniqueService", "GetPhase", model, id) == "Activating" and os.clock() - start < 5 do
+			task.wait(0.05)
+		end
+	end
 end
 
 -- The walker goes back and forth between two points until the fixture is cleaned.
 local token = {}
 _G.NenAuraLookWalk = token
+task.spawn(function()
+	while _G.NenAuraLookWalk == token do
+		for _, model in dummies do
+			if model.Parent then
+				call("AuraService", "SetFillFraction", model, 1)
+			end
+		end
+		local first = Players:GetPlayers()[1]
+		if _G.NenAuraLookRefillPlayer and first then
+			call("AuraService", "SetFillFraction", first, 1)
+		end
+		task.wait(REFILL_SECONDS)
+	end
+end)
 task.spawn(function()
 	local humanoid = walker:FindFirstChildOfClass("Humanoid")
 	local direction = 1
@@ -115,6 +164,7 @@ end
 task.wait(1.5)
 local out = {}
 for _, model in dummies do
-	table.insert(out, model.Name .. " = " .. tostring(model:GetAttribute(Config.Presence.ActiveAttribute)))
+	table.insert(out, model.Name .. " = " .. tostring(model:GetAttribute(Config.Presence.ActiveAttribute))
+		.. "  output " .. tostring(model:GetAttribute(Config.Presence.OutputAttribute)))
 end
 return "AuraLookSetup:\n" .. table.concat(out, "\n")

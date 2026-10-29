@@ -4,7 +4,13 @@ The living project report, updated after every implementation task. Design rules
 
 - Roblox place: **Hxh proto** (placeId 112377685848522)
 - Repository: **https://github.com/CeylanCin/HxH** (private, branch `main`)
-- **2026-10-28 (latest): 3 Ten tiers (owner: tier 0 scrapped).** Public tier bounds 50/75 (shown as tiers 1, 2, 3); tier 1 = the look right after the head-tongue removal (hair traced), tiers 2-3 unchanged; rounds 7-8 dropped. AuraPresenceSuite Npc 17/17 with the new bounds. §3i round 9.
+- **2026-10-29 (latest): Ren look round 6.** The top view of round 5 looked like a puddle and swapped with the side view during fights: removed. The flame is now one billboard, the same from every camera angle. §3p.
+- **2026-10-29: Ren look round 5 (top view rejected).** You called round 4 perfect; fixed the view from above (a flat top-view flame ring cross-fades in as the camera tilts down) and the lower output steps (gentler placeholder, never vanishes). §3o.
+- **2026-10-29: Ren look round 4 (owner: "PERFECT").** Round 3 rejected ("needles"). A fire-shaped flame shell modelled in Blender after your sketch, white at its edges and clear near the body like your anime frame; one sprite, plus the body smoke. §3n.
+- **2026-10-29: Ren look round 3 (rejected).** Round 2 rejected. Soft, translucent brush-stroke aura re-made in Blender to match your circled frame (same size), plus a little smoke leaking off the body (our Blender wisp). Not cut out of the other game's video (their artwork). §3m.
+- **2026-10-29: Ren look round 2, "super saiyan" aura (rejected).** Round 1 rejected. A big white spiky aura behind the character (Blender-rendered silhouette loop + single spikes, no Roblox base texture), Ten's look hidden while Ren is on and back after. **Outside Studio Ren draws nothing until the textures are uploaded (Q7).** §3l.
+- **2026-10-28: Ren look at 100% output, round 1 (rejected 2026-10-29).** After your Gyazo (Gon and Killua's Ren): a wide flame of sharp white blades with grey roots around the whole body, leaning up and out, crowning above the head; while Ren is Active it replaces Ten's look on the same shell and Highlight, and Ten comes back when Ren ends. 25/50/75% are a scaled-down **placeholder**. New public attribute `NenAuraOutput`. Blade texture made in Blender, **Studio preview only (not uploaded, Q7 open)**: the published game shows the built-in fire texture instead. Details, tests and what still differs: §3k.
+- **2026-10-28: 3 Ten tiers (owner: tier 0 scrapped).** Public tier bounds 50/75 (shown as tiers 1, 2, 3); tier 1 = the look right after the head-tongue removal (hair traced), tiers 2-3 unchanged; rounds 7-8 dropped. AuraPresenceSuite Npc 17/17 with the new bounds. §3i round 9.
 - **2026-10-28 (earlier): Ten redone after the anime reference (second Gyazo).** A smooth translucent shell with a glowing edge and slow flame tongues; each tier the same aura, tighter and calmer (§3i round 4). The smoke layers are switched off in Config, not deleted.
 - **2026-10-28 (earlier): admin mastery panel (F2, admins only).** Set your own mastery of any available technique (type a % or click 0/25/50/75/100) to test the aura tiers. **Tested and passed** in a solo playtest (details §3j). The change is a real, saved mastery change.
 - **2026-10-28 (earlier): Ten aura look, beginner first.** Server `NenPresence` writes the public `NenActive` attribute ("Ten:2", Active only, 4 tiers, never the percent); `Mastery.GetRefinement` / `GetPublicTier`; client `AuraFx` (pooled skin + leak emitters, built-in smoke, fades, 1 s tier tween, awakened viewers only, 6 nearest, distance bands). **Tested and passed:** `tests/AuraPresenceSuite.luau` NPC 17/17, Player 7/7; older suites unchanged (NenRegression 10/10, Suite 34/34, BlockSuite 28/28, M2Suite 35/35, WeaveSuite 40/40, RenOutput Main 30/30, Pressure 6/6; Matrix not re-run). Beginner look close to the owner's gif (puffier, no thin rim); master tier almost invisible, not tuned. Screenshots in `art/vfx/references/ten/` (git-ignored). Details §3i.
@@ -25,6 +31,12 @@ The living project report, updated after every implementation task. Design rules
 **Status vocabulary:** **Implemented** · **Tested-pass** · **Tested-fail** · **Untested** · **Planned**.
 
 > **Studio notes**
+> - **Ren look round 6 (2026-10-29):** `Config` and `AuraFx` written into the open place; Studio and `src/` match (Config 122587 / 4098868032, AuraFx 39332 / 3882921248). `aura_ren_flame_top_4x4.png` removed from Studio's `content/textures/nen/`. **Save the place.**
+> - **Ren look round 5 (2026-10-29):** `Config` and `AuraFx` written into the open place; Studio and `src/` match (Config 123946 / 3448908996, AuraFx 39974 / 2355002826). `aura_ren_flame_top_4x4.png` copied into Studio's `content/textures/nen/`. **Save the place.**
+> - **Ren look round 4 (2026-10-29):** `Config` and `AuraFx` written into the open place through MCP; Studio and `src/` match (Config 122303 / 4261702069, AuraFx 39302 / 697213616, NenPresence 3152 / 872959724). Studio's `content/textures/nen/` now holds only `aura_ren_flame_4x4.png` and `aura_wisp_soft_4x4.png` (round 2-3 Ren textures removed). **Save the place.**
+> - **Ren look round 3 (2026-10-29):** `Config` and `AuraFx` written into the open place through MCP; Studio and `src/` match (Config 124416 / 3311547288, AuraFx 38611 / 3200169817, NenPresence 3152 / 872959724). New textures copied into Studio's `content/textures/nen/` (byte-identical to the repo; temporary test copies deleted). **Restart Studio** before looking at Ren, then **save the place**.
+> - **Ren look round 2 (2026-10-29):** `Config` and `AuraFx` written into the open place through MCP; Studio and `src/` match (Config 122531 / 1462897876, NenPresence 3152 / 872959724, AuraFx 37865 / 1080281856). Textures copied into Studio's local `content/textures/nen/` (`aura_ren_core_4x4.png`, `aura_ren_blade_2x2.png`, byte-identical to the repo); the round-1 `aura_ren_spike_2x2.png` was removed. **Restart Studio** before looking at Ren (Studio caches these files per session). ServerStorage empty, no test parts left, `RespawnTime` 3. **Save the place.**
+> - **Ren look round 1 (2026-10-28):** `Config`, `NenPresence` and `AuraFx` were written into the open place through MCP; Studio and `src/` match (length + Adler-32: Config 122694 / 3270662751, NenPresence 3152 / 872959724, AuraFx 38126 / 1698255332). `DefaultColor` was changed for one colour-test playtest and restored (checksum re-checked). ServerStorage empty, no test parts left, `RespawnTime` 3. The blade texture preview is a copy in Studio's local `content/textures/nen/aura_ren_spike_2x2.png` (a Studio update removes it: copy it again). **Save the place.** The tests killed and respawned your character (NenRegression once, WeaveSuite player section) and swapped your profile twice for a few seconds; it was restored from a copy each time and read back equal.
 > - **Ren output % (2026-10-28):** `Config`, `Mastery`, `SafeLoop`, `TechniqueService`, `RenPressure`, `NenServer`, `NenClient`, `Bindings`, `TechniqueBar`, `MenuTabs/Nen` were changed and `OutputControl` was created in the open place through MCP; Studio and `src/` match on all **46** scripts (length + Adler-32, final run after deleting the test modules: Config 101370 / 906284539, TechniqueService 20775 / 20264684, NenServer 11130 / 469615614, TechniqueBar 17245 / 2508526921, OutputControl 4073 / 4177159101). **Save the place, then publish again.** `Config.Techniques.Ren.MinOutputByMastery` was set to one entry `{ Mastery = 0, MinOutput = 0.25 }` for the Matrix run only and restored (checksum re-checked). The temporary test modules were deleted (ServerStorage is empty); `RespawnTime` is 3.
 > - **What the Ren output tests did to your character (Natsu_Game):** your Ren was Active for about 10 s in total (one request test, two real-key tests), so your saved Ren mastery rose from **8.25% to 8.48%** (test data; tell me if you want it set back). Your profile was swapped twice for a few seconds and restored from a copy (UNAWAKENED for the pressure test; Ren 20% for the real-key decrease test); the restored values were read back equal (Ren 8.4812, Ten 18.5906, Zetsu 15.1032). NenRegression killed you once; WeaveSuite respawned you 4 times (RespawnTime 0.3, restored to 3). Not re-read from the DataStore.
 > - **Live animations (2026-10-25):** `Config` (ids + `ExportScaleTolerance`) and `CombatAnimations` were written into the open place through MCP; Studio and `src/` match (Config 98052 B / Adler-32 2231482417, CombatAnimations 15079 B / 2956921520; 45 scripts in the three roots). **Save the place, then publish again**: the live game only changes when you publish. The temporary test modules were deleted (ServerStorage is empty); `Players.RespawnTime` is back to 3. The tests killed your character 9 times (the regression file once; the WeaveSuite player section 4 times in each of its two runs, the first run's result was lost to an MCP timeout) and respawned it; Ten was started and cancelled while Activating (free). Not re-read from the DataStore.
@@ -190,6 +202,184 @@ StarterPlayer.StarterPlayerScripts.NenClient (LocalScript)
 Key labels follow the player's keyboard layout (`GetStringForKeyCode`). On your AZERTY keyboard the default keys show as **T, W, R** and Meditate as **","**. These are the physical keys you press, because Roblox key codes are physical positions.
 
 ---
+
+## 3p. Ren look round 6: one billboard from every angle (2026-10-29)
+
+**Owner feedback on round 5:** the top view "looks like the aura is on the ground", and depending on the camera it switches while fighting.
+
+**Change:** the round-5 top view is removed (the flat `FlameTop` sprite, `Layers.Ren.TopView`, the pitch cross-fade in `AuraFx`, the top render in the Blender generator and `aura_ren_flame_top_4x4.png`). The approved flame is now one full billboard (`Orientation = "FacingCamera"` instead of `FacingCameraWorldUp`): the same picture from every camera angle, never edge-on, never flat on the ground, nothing to switch. The gentler lower-output placeholder of round 5 stays.
+
+**Tests (solo Studio playtest, MCP, your avatar):** camera at 15 / 50 / 80 degrees (`art/vfx/references/ren/ren_r6_pitch_15_50_80.png`): the same aura each time, around you; 0 game warnings or errors. Not re-run: transitions (only the orientation changed; round 5 results stand), unawakened viewer, colour test, suites (no server change). Profile restored and read back equal: Ten **75.72130225799977**, Zetsu **15.465798168426845**, Ren **100**.
+
+**Known:** from high angles the picture stays upright on screen, so the flame's base shows below you rather than around your feet; it is a 2D effect.
+
+## 3o. Ren look round 5: view from above, lower output steps (2026-10-29; the top view was removed in round 6)
+
+**Owner feedback on round 4:** "the aura is PERFECT"; two issues: it looks weird from above (an upright picture seen edge-on: a thin white streak), and it is "off" when Ren output is lowered.
+
+**What I found:** in your own playtest at 25% output the flame was at half size and 60% opacity (the placeholder of rounds 2-4), and seen from your overhead camera it nearly vanished.
+
+**Built**
+- **Top view:** `art/vfx/aura_ren_flame/aura_ren_flame.py` now also renders the same flame shell from straight above (its tongues repeated at 7 uneven azimuths so it is round from above) -> `aura_ren_flame_top_4x4.png` (16 frames, same loop). In game a second persistent sprite, `Layers.Ren.Flames.FlameTop`, lies flat at the waist (`VelocityPerpendicular` with a tiny upward speed). `AuraFx` cross-fades the two by the camera's pitch toward the character (`Layers.Ren.TopView`: side only below 35 degrees, top only above 65, smoothstep between).
+- **Lower output steps (still PLACEHOLDER):** `Output.FlameSize` { 0.72, 0.8, 0.9, 1 } (was 0.5 at 25%), `Opacity` { 0.75, 0.83, 0.92, 1 } (was 0.6), smoke `Rate` { 0.5, 0.65, 0.82, 1 }.
+
+**Tests (solo Studio playtest, MCP, your avatar)**
+| Test | Result |
+|---|---|
+| Camera at 15 / 50 / 80 degrees | `art/vfx/references/ren/ren_r5_pitch_15_50_80.png`: side view only (side 1, top 0), blend (side 0.39, top 0.61), ring of flames around you from above (side 0, top 1) |
+| Output 25 / 50 / 75 / 100% | `ren_r5_output_25_50_75_100.png`: the same flame, smaller and softer at lower steps, never gone |
+| Ten + Ren, Ren off (Ten stays), Ren back, depletion | **Tested-pass**: both views fade out and back in, 66 `NenAura*` instances throughout, 0 game errors |
+| Not re-run | Unawakened viewer, walking, colour test, suites (no server change) |
+
+**Profile:** restored and read back equal: Ten **75.72130225799977** (changed since round 4, your own play), Zetsu **15.465798168426845**, Ren **100**.
+
+## 3n. Ren look at 100% output, round 4: fire-shaped shell, white edge, clear inside (2026-10-29)
+
+**Owner feedback on round 3:** still bad; "your Ren is way too spiky, as if there are just needles"; Ren should be like fire / flames, one shell like Ten's but flame-shaped; white around the edges, transparent closer to the body. References: a sketch of the outline (`art/vfx/references/ren/ren_owner_sketch_r4.png`) and an anime frame of Killua and Gon (`ren_owner_anime_r4.png`), both git-ignored.
+
+**What was tried and why it was not kept:** a live prototype of a Ten-style shell (invisible ellipsoid pieces + one Highlight, 15 flame tongues made of shrinking ellipsoids) gave the right flame outline, but a Highlight can only draw a flat fill and a thin hard line, and glow particles on its surface came out blotchy and veiled the body; the anime look (soft white edge fading to clear) was not reachable that way.
+
+**Built**
+- `art/vfx/aura_ren_flame/aura_ren_flame.py` (run in the owner's live Blender through the MCP; also headless): a **3D flame shell** modelled in Blender (body ellipsoids + 11 broad flame tongues placed after the sketch, each two cones: a wide base leaning out and a tip curving back up), merged by a voxel Remesh + Smooth and cut at the ground; rendered as a silhouette by a slightly raised orthographic camera; then turned into the anime look in Python: **white at the outline fading to clear inside** (distance to the edge from a blur of the silhouette), a faint fill, a soft halo outside, enclosed gaps filled. 16 frames looping (tongue length, lean and width follow sines): the flames flicker. Output `aura_ren_flame_4x4.png`.
+- **In game:** `Layers.Ren.Flames.Flame`: **one** upright sprite (`FacingCameraWorldUp`) just behind the body (`ZOffset` -0.6), its centre 0.9 body heights above the feet, 2 body heights tall. `Persistent`: exactly one particle at a time, replaced (Clear + Emit) when Ren appears, whenever its anchor moved, and every 15 s. The body smoke of round 3 stays. The needle layers (Core / Tall / Mid / Low) and their textures (`art/vfx/aura_ren_ssj`) are removed; the round-4 glow test texture was not kept.
+- **Found:** (1) Roblox ends every particle after **20 s** at most (a 3600 s lifetime silently became 20 s; the aura vanished on a dummy). (2) A `LockedToPart` particle does **not** follow its part when the weld that holds the part changes (it stayed where it was emitted). Hence the anchor part per persistent emitter and the replacement rules (`PersistentRefreshSeconds` 15, `PersistentMoveTolerance` 0.03 stud).
+- `AuraFx`: Ren uses a container part at the feet, a small anchor part per `Offset` emitter (its weld moves with grow-in and output), the body box for the smoke; `clearRen` removes the persistent particle when Ren is no longer drawn. Config: `Textures.RenFlame` (no fallback), `Layers.Ren` (`Base` removed, `Persistent*`, `Flames = { Flame, Smoke }`), caps unchanged (Ren now uses 2 emitters).
+
+**Tests (solo Studio playtest, MCP)**
+| Test | Result |
+|---|---|
+| Side by side with your anime frame and sketch | `art/vfx/references/ren/ren_compare_r4.png` (2 Studio frames, then your two pictures) |
+| Your avatar, Ten + Ren | `ren_r4_own_avatar.png`: only the flame aura, Ten's shell hidden (fill opacity 0) |
+| Still there after 22 s (past Roblox's 20 s particle limit) | **Tested-pass** on all 4 Ren dummies |
+| Ren ends while Ten stays / Ren back / output 25% and back / Ten ends under Ren / depletion | **Tested-pass** on your avatar: Ten's shell back within 0.4 s (fill 0 -> 0.35); the flame grows in (size 1.3 -> 6.5, opacity 0 -> 1 over ~1 s with the output tween); at 25% size 3.25 and opacity 0.6 (placeholder), back to full; depletion fades it out; 64 `NenAura*` instances throughout |
+| Errors | 0 game warnings or errors (server and client; the client log only has the MCP tool's camera notice) |
+| Not re-run this round | Unawakened viewer, walking, colour test, suites (no server change; client changes only in the Ren layer). Last results: §3l |
+| Phone / low-end | **Untested** (one 2-body-height sprite per Ren character: little overdraw compared with rounds 2-3) |
+
+**Still different / known**
+- The bottom of the aura is cut by the ground in Roblox (the sprite stands behind the character); the anime frame shows a bright ellipse on the floor.
+- The aura is one image facing the camera: it looks the same from every side (it does not wrap the limbs in 3D like Ten).
+- Outside Studio Ren draws nothing until the texture is uploaded (Q7; no built-in fallback by your rule). Restart Studio before looking (texture cache).
+
+**Profile:** saved and restored, read back equal: Ten **1.1345454320032151** (changed since round 3, your own play), Zetsu **15.465798168426845**, Ren **100**.
+
+## 3m. Ren look at 100% output, round 3: soft brush-stroke aura + smoke (2026-10-29, rejected; replaced by §3n)
+
+**Owner feedback on round 2:** "still really bad"; circled the aura in the second Gyazo frame (outer line: the whole aura; inner line: the character) and asked to "export and import" it, exactly like that, tight to the body, plus a little aura leaking out like smoke, no Roblox base effects, using Blender.
+
+**Not done on purpose:** the aura was not cut out of that video. It is another game's artwork (Mithril Hero); copying its pixels into this game would copy their asset. The look is re-made with our own Blender render instead.
+
+**What differed in round 2 and what changed**
+- Round 2's spikes were solid, hard-edged white triangles (a paper cut-out). The reference is soft, semi-transparent brush strokes that pile up: milky and see-through at the edges, denser near the body. `art/vfx/aura_ren_ssj/aura_ren_ssj.py` was rewritten: every streak is a mesh (narrow root, wider belly, sharp tip) with UVs; its material (emission + transparency, EEVEE blended transparency on a transparent film) fades across the width and at both ends; opacity is per streak and flickers through the 16-frame loop; 170 streaks plus 14 wide faint "haze" strokes that make the milky inner mass. Run in the owner's live Blender through the Blender MCP (also runs headless); it deletes everything it creates.
+- Size matched to the circled frame: about 1.76 body heights tall (reference 1.78) and about 1.8 wide.
+- **Smoke leaking off the body:** a 5th Ren emitter, `Smoke`, uses our Blender wisp flipbook (`art/vfx/aura_wisp_soft`, a new `Textures.RenSmoke` entry with no fallback) from an invisible box around the body (`Layers.Ren.Body.Scale` 0.85), rising a little and dissolving in place, pulled slightly in front of the body (`ZOffset` 0.95): white wisps over the white aura behind would not show.
+- Milky rather than glowing: `LightEmission` 0.35 -> 0.2, `Brightness` 1.8 -> 1.3 on every Ren flame. Core quad 2 x 5.2 studs (cell 2 body heights), spikes 6.8-8.6 / 4.4-6 / 2.3-3.3, opacity 0.75-0.8.
+- `AuraFx`: `buildRen` measures the full body bounds and can create the body box (`Emit = "Body"`); a small `weldedVolume` helper builds both invisible parts. Ten code unchanged.
+
+**Tests (solo Studio playtest, MCP)**
+| Test | Result |
+|---|---|
+| Side by side with your circled frame | `art/vfx/references/ren/ren_compare_r3.png` (dummy) and `ren_r3_own_avatar.png` (your avatar on the baseplate) |
+| Smoke | Close-up: soft wisps drift over the torso and legs (subtle, as asked); invisible before the `ZOffset` fix |
+| Ren ends while Ten stays / Ren back / Ten ends under Ren / depletion | **Tested-pass** on your avatar: Ten's shell back in ~0.4 s (fill 0 -> 0.35), Ren and smoke fade out in ~0.35 s and back in when Ren returns, depletion fades out; largest frame step: Ten fill 0.06, Ren opacity 0.17 (one 30 Hz pass); 67 `NenAura*` instances throughout |
+| Errors | 0 game warnings or errors (server and client) |
+| Not re-run this round | Unawakened viewer, walking, row, output steps, colour test, suites: the only code change is `buildRen` (body box); the rest is Config and textures. Last results: §3l |
+| Phone / low-end | **Untested** |
+
+**Still different / known**
+- Your reference's big diagonal side spikes are longer and sharper at the top of the sides; its mass is slightly more opaque above the shoulders.
+- Outside Studio Ren still draws nothing until the textures are uploaded (Q7, your rule: no built-in fallback).
+- Restart Studio before looking (Studio caches the textures per session).
+
+**Profile:** saved at the start, restored and read back equal: Ten **0.9031240619998425** (it had changed since round 2, probably your admin panel), Zetsu **15.465798168426845**, Ren **100**.
+
+## 3l. Ren look at 100% output, round 2: "super saiyan" aura (2026-10-29, rejected; replaced by §3m)
+
+**Owner feedback on round 1:** "really bad, doesn't look like the pictures"; wanted a spiky aura like a super saiyan aura but with Nen aura, no Ten part in Ren, no Roblox base effects, proper use of Blender. New references: a sketch on the owner's avatar (spiky outline from the feet, pointed above the head) and a second Gyazo (92e8973..., saved as `art/vfx/references/ren/ren_ref2.mp4`, git-ignored; 30 frames extracted).
+
+**What I took from them:** a big white aura of sharp spikes **behind** the character, about 1.7 body heights tall and wide, spikes straight up above the head, leaning out on the sides and nearly flat along the ground at the bottom, a solid white body with the spikes on its edge, flickering every frame, the character fully visible in front. Not copied: the fire / explosion effects next to the character in the gif (another game's attack), its camera motion blur. How Ren starts was only half visible (frame 1: a smaller aura); I kept a 0.35 s grow-in from 35% size.
+
+**Built (round 1's Ren layer replaced; Ten untouched)**
+- **No Ten in Ren:** while Ren is drawn, all of Ten's layers are multiplied by `1 - RenPresence` (the shell fades out); Ten comes back when Ren ends while Ten stays on. The round-1 `Layers.Ren.Shell` overrides are gone, and `AuraFx`'s Ten code is back to the committed version apart from that multiplier.
+- **Textures, all rendered in Blender** (`art/vfx/aura_ren_ssj/aura_ren_ssj.py`, headless, EEVEE): every spike is a triangle mesh with an emission material (vertex-colour gradient), rendered by an orthographic camera on black; Python adds a 3-level glow and turns brightness into alpha. `aura_ren_core_4x4.png`: the whole aura silhouette, 16 frames that loop seamlessly (140 spikes rooted along the ground, angle and length set by the root position, a solid inner body, faded top and bottom edges). `aura_ren_blade_2x2.png`: one spike whose root is the cell centre, 4 frames (licks up, full, thinner, fading).
+- **Display:** 4 emitters on an invisible part welded to the root at the feet, all `LockedToPart`, `FacingCameraWorldUp` (always upright), `ZOffset` behind the body: `Core` (the silhouette loop at 13-17 fps, 2-3 overlapping copies, steady: never a gap), `Tall` (spikes within 18 degrees of vertical), `Mid` (55 degrees), `Low` (80 degrees, along the ground). A spike particle's root is its centre, so `Rotation` fans the spikes around the feet.
+- **No Roblox base texture anywhere in Ren.** Consequence: the textures are not uploaded (Q7 open), so **outside Studio the Ren aura draws nothing at all** (no fallback, by your rule) until they are uploaded.
+- **Measured:** a ParticleEmitter draws a quad **2 x Size** studs wide (Size 10 -> a 9.2-stud spike filling half of the quad, next to a 10-stud bar). Round 1's sizes were based on the wrong assumption.
+- Config: `Layers.Ren` (Base, Flames Core/Tall/Mid/Low, `ColorShift` paler, `GrowFrom` 0.35, fades 0.35 / 0.3 s), `Textures.RenCore` / `RenBlade` (no fallback), `Output` lists `FlameSize`, `Rate`, `Opacity` (**PLACEHOLDER** for 25/50/75%). Caps: 28 emitters (24 used: 20 Ten glows + 4 Ren), 200 spawns/s per character, scene back to 800 alive particles (Ren uses ~30 alive particles; it is big, not numerous).
+
+**Tests (solo Studio playtest, MCP; `tests/AuraLookSetup.luau` Ren mode)**
+| Test | Result |
+|---|---|
+| Side by side with your gif, ~14 studs | `art/vfx/references/ren/ren_compare_r2.png` (2 Studio frames 0.2 s apart, then 2 reference frames) |
+| Your avatar, Ten + Ren | `ren_r2_own_avatar.png`: only the spiky aura, no Ten shell, size follows your 1.35 scale |
+| Row at ~25 studs (Ren alone, Ten + Ren, Ren mastery 90, Ten only) | `ren_r2_row.png`: the three Ren dummies identical (no Ten shell on Ten + Ren, no mastery difference); Ten-only dummy unchanged |
+| Walking dummy (16 studs/s) | `ren_r2_walk.png`: the aura moves with it, upright, nothing left behind |
+| Live values | Per character 24 emitters (4 Ren), 1 Highlight (Ten's, fill opacity 0 under Ren, 0.35 Ten alone); Core rate 2.5, Tall ~14 / Mid ~26 / Low ~16 per s; core quad ~2.08 body heights |
+| Ren ends while Ten stays | **Tested-pass**: Ten's shell back over ~0.35 s (fill opacity 0 -> 0.30, torso piece 1.93 -> 2.36 studs), Ren opacity -> 0, largest frame step 0.07 stud |
+| Ren starts while Ten is on | **Tested-pass**: Ten's shell fades out while the aura grows from 35% (core size 1.68 -> 6.61 on your avatar over ~0.9 s including the 25% -> 100% output tween) |
+| Ren alone, output steps 50 / 25 / 75 / 100%, depletion | **Tested-pass**: published 0.5 / 0.25 / 0.75 / 1, sizes tween over ~0.6 s; depletion fades out in ~0.3 s; 65 `NenAura*` instances on your character the whole time (no leftovers, no creation) |
+| Unawakened viewer | **Tested-pass**: 0 aura emitters and 0 Highlights enabled (profile swapped and restored) |
+| Pass cost | 0.38 ms mean per pass (30 Hz) over the playtest, 5-6 aura characters |
+| Errors | 0 game warnings or errors (server and client listeners) |
+| AuraPresenceSuite Npc | **17/17**. Other suites not re-run: no server script changed since their round-1 runs (all passed) |
+| Colour change on `DefaultColor` | **Not re-run this round** (round 1 passed; Ren's colour is still `DefaultColor` + `ColorShift` at build) |
+| Phone / low-end | **Untested.** Risk: the sprites are large (up to ~17 studs), so overdraw is high close up |
+
+**Still different from your gif / known issues**
+- Mine is pure bright white; yours is a little milkier and slightly transparent, with softer (blurred) spike edges.
+- With the camera inside or right next to someone's Ren aura (a few studs), the screen fills with white (seen when the test camera stood among the dummies). Possible fix: fade Ren sprites near the camera. Not done.
+- Studio caches `rbxasset://` files for the whole session: after regenerating a texture, restart Studio to see it under its normal name (I used temporary copies with other names for the screenshots, then deleted them).
+- 25/50/75% are placeholders.
+
+**Profile:** saved at the start of the session and restored after each swap; read back equal: Ten **75.53926927999593**, Zetsu **15.465798168426845**, Ren **100** (NEN_AWAKENED). (Between the two rounds it had moved from 75.4773 to 75.5393: probably your own play.)
+
+## 3k. Ren look at 100% output, round 1 (2026-10-28, rejected by the owner 2026-10-29; replaced by §3l)
+
+**Revert point:** commit `626f1de` (working tree was clean). Changed: `src/shared/Nen/Config.luau` (`Presence.Output*`, `Ui.Aura.OutputBlendSeconds`, caps, `Lod` Ren fields, `Textures.Spike`, `Layers.Ren`), `src/server/Nen/NenPresence.luau`, `src/client/NenClient/AuraFx.luau`, `tests/AuraLookSetup.luau` (Ren mode). New: `art/vfx/aura_ren_spike/` (generator + PNG), `tools/vfx/extract_frames.py`. TechniqueService unchanged. Not committed.
+
+**Reference** (Gyazo e4cc9643…, mp4 saved as `art/vfx/references/ren/ren_ref.mp4`, git-ignored; 20 frames extracted with `tools/vfx/extract_frames.py`). What I took: white blades with sharp tips and grey roots (cel-shaded, no blur), about 0.5 body heights to each side and above the head, blades leaning up and out at the sides and straight up above, licking upward fast, the body stays readable, same pale hue as Ten (a paler, greyer white). What I did not copy: the aura filling the whole room and merging between the two characters (each character keeps its own flame), the camera's desaturated tint. Not in the gif: how Ren starts and stops (every frame already shows it on) — I chose a 0.4 s grow-in / die-down.
+
+**Built**
+- `NenPresence` publishes `NenAuraOutput` = Ren effective output rounded to 0.25, absent when Ren is not Active (checked first: the attribute did not exist; `NenActive` already listed Ren). Written before `NenActive` on every `TechniqueService.Changed`. No Activating state published.
+- `AuraFx` Ren layer: (1) **Ren replaces Ten's look**: Ten's shell pieces and its one Highlight take the values of `Layers.Ren.Shell`, blended by the share of Ren in the drawn shell (so Ren alone, Ten + Ren and Ten coming back all use one shell and one Highlight); (2) **flames**: an invisible ellipsoid welded to the root (radius 0.3, height 1.1, centre 0.45 body heights) carrying 3 emitters, all `LockedToPart`: `Blades` (big blades on the surface, flung out and pulled up, `VelocityParallel` so they point along their motion), `Veil` (smaller fainter blades in the volume), `Haze` (built-in smoke). Every length scales with the character's height (feet to head top, measured at build).
+- Output steps: `Layers.Ren.Output` lists `FlameSize`, `Radius`, `Rate`, `Opacity`, `ShellSize` per step (25/50/75/100%), **PLACEHOLDER** (scaled-down 100% look, not tuned). The drawn output tweens over `OutputBlendSeconds` 0.6 s each time the server publishes a new step (activation 25%, then the end of each ramp).
+- Mastery: every Ren value list has 3 equal entries (one per public tier): no look difference by mastery yet.
+- Colour: `Ren.ColorShift` (saturation x0.55, value +0.03) applied to `DefaultColor`; same hue, so no decision needed.
+- Texture: `art/vfx/aura_ren_spike/aura_ren_spike.py` (numpy in headless Blender) -> 2x2 flipbook of one anime blade growing then thinning. Copied into Studio's local `content/textures/nen/` and used through `Textures.Spike.StudioPreview`; **outside Studio the built-in `fire_main` is used** until you decide Q7.
+- Found: a **Cylinder** ParticleEmitter sends every particle along `EmissionDirection` (all blades flew up above the head); a **Sphere** emits radially. Tested with a red test emitter. The old Ten note "a Cylinder surface emits all around" only held at Ten's tiny speeds.
+- Caps raised: emitters per character 24 -> **28**, rate per character 170 -> **240**, scene alive particles 800 -> **1200** (alive per character stays 240).
+
+**Tests (solo Studio playtest through MCP; `tests/AuraLookSetup.luau` with `_G.NenAuraLook = "Ren"`)**
+| Test | How | Result |
+|---|---|---|
+| Look at 100%, still, ~13 studs, side by side with the reference | Scriptable client camera; Studio window captured (PrintWindow) | **Tested, round 1**: `art/vfx/references/ren/ren_compare_r1_pair.png` (reference frame 49 left, Studio right) |
+| Close-up (8 studs, two frames 0.25 s apart) and walking dummy (16 studs/s) | Same | `ren_r1_close_walk.png`: the flame moves with the walker, nothing stays in the air or behind. **Difference:** while walking the blades lean toward the walking direction (their orientation follows world velocity) |
+| ~20 studs, Ren alone / Ten + Ren / Ren mastery 90 / Ten only | Same | `ren_r1_row_20studs.png`: Ren reads much bigger than Ten; the master dummy looks the same (as asked) |
+| Your avatar (1.35 scale), Ten + Ren | Debug hook activations | Flame scales with your height (lengths x1.25 vs x1.05 on a default dummy). Screenshot taken, not saved to the references folder |
+| Live values | Client VM read-back | Per character: **23 emitters** (20 shell glows + Blades/Veil/Haze), **35 shell pieces** (dummy; 37 on your avatar), **1 Highlight**, 1 Ren volume part. Blades: rate ~100 (x1 LOD), size 2.52->3.57 studs, speed 7.3-11.5, rise 31.5, texture `aura_ren_spike_2x2.png`, `VelocityParallel`, LockedToPart. Shell under Ren: fill opacity 0.18, outline 0.30; your torso piece 3.21 studs (Ten alone at your tier 3: 2.36) |
+| Pass cost | Studio-only `NenAuraFxPassMs` (mean of every pass of the playtest) | **0.35 ms** per pass at 30 Hz with 5-6 aura characters (4-5 of them Ren); estimated scene particles 1078 (cap 1200) |
+| Ren ends while Ten stays on | Your player, sampled every client frame | **Tested-pass**: shell blends back to Ten's values over 0.4 s (torso piece 3.21 -> 2.36, fill 0.18 -> 0.30), flame rate -> 0, largest frame step 0.11 stud; Ten's look stays |
+| Ren starts while Ten is on | Same | **Tested-pass**: shell 2.36 -> 3.21 studs over ~0.6 s; published output 0.25 then 1 after 0.32 s (ramp), look tweens to 100% |
+| Ren alone (Ten ended under Ren) | Same | **Tested-pass**: no change in the drawn values (already all Ren) |
+| Ren ends by depletion | Aura set to 2% without refill | **Tested-pass**: Ren ended, attribute removed, flames and shell faded over 0.4 s |
+| No leftover objects / no pop | Instance count every frame through all of the above | **Tested-pass**: 63 `NenAura*` instances on your character the whole time (pooled). Largest per-frame jumps: flame volume 3.89 -> 2.73 and blade size 1.50 -> 0.75 **at the frame Ren became Active, while the flame rate was still 0** (the look snaps to 25% before it is drawn; nothing visible pops); otherwise <= 0.16 stud |
+| Output steps while Active | `SetOutputStep` 2, 1, 3, 4 through the debug hook | **Tested-pass**: published 0.5 / 0.25 / 0.75 / 1 at the ramp ends; volume 3.89 -> 3.11 -> 2.73 -> 3.50 -> 3.89, blade size 2.99 -> 1.86 -> 1.35 -> 2.40 -> 2.99, each over ~0.6 s; no error |
+| Unawakened viewer | Your profile swapped to UNAWAKENED for a few seconds (Remove + Add) + client `Ready` request to resync | **Tested-pass**: 0 aura emitters and 0 Highlights enabled, no aura on screen; Ren pressure overlay shown. Note: without the `Ready` resync the client kept its old awakened view (test procedure only) |
+| Colour change on `DefaultColor` only | `DefaultColor` set to (255,140,90) in Edit mode for one playtest, then restored | **Tested-pass**: Ren blades (255,223,210)->(224,152,121), Ren shell fill (245,172,140), Ten-only shell fill (245,112,55); screenshot orange. Restored and checksum re-checked |
+| Combat hit flash Highlight vs Ren Highlight | 3 real M1 hits (`MeleeService.RequestM1`) on a Ren dummy, Highlights counted every client frame | **Tested-pass**: the dummy went into HitStun, at most **1** Highlight on it (the aura's), 5 enabled in the scene (one per aura character). The hit flash Highlight was removed on 2026-10-24, so nothing competes |
+| Existing suites | Same playtest family | **Tested-pass**: AuraPresenceSuite Npc 17/17, Player 7/7; RenOutputSuite Main 30/30; NenRegression 10/10 (only its 2 deliberate L4 errors in the server log); combat Suite 34/34, BlockSuite 28/28, M2Suite 35/35, WeaveSuite 40/40 |
+| Errors | `LogService` listeners in the server and client VMs | 0 game warnings or errors (client: only the MCP tool's own camera-reset notice) |
+| Phone / low-end performance | | **Untested** (no device) |
+| Published game look (fallback fire texture) | | **Untested** |
+
+**What still differs from the reference (honest)**
+- The reference flame is more transparent and finer, and fills the space between the characters; mine is a denser white bush per character, a little narrower at the floor and a little taller above the head.
+- The reference blades have darker grey streaks; mine are mostly white with a light grey root.
+- While walking, the blades lean toward the walking direction (orientation follows world velocity). Fix option: `FacingCameraWorldUp` + a small random tilt (blades always point up; loses the outward lean at the sides).
+- A few veil blades still cross in front of the torso on Ren-alone dummies.
+- 25/50/75% are placeholders.
+
+**Profile:** saved before and restored after each test session; read back equal: Ten **75.4772858600039**, Zetsu **15.330815442430321**, Ren **100** (NEN_AWAKENED). Not re-read from the DataStore.
 
 ## 3j. Admin mastery panel (2026-10-28, owner request)
 
@@ -747,6 +937,9 @@ These remain valid, except two statements that the rule change superseded: "Ren 
 | P4 | The Open Cloud API key was pasted in the chat (it is also stored in your user environment variable `ROBLOX_API_KEY`) | **Revoke it** at create.roblox.com (Open Cloud > API keys) and create a new one with only the Assets read + write permission and an IP restriction before the next export |
 | P5 | Uploaded animations do not follow Config: after a pose change the old assets keep playing (in Studio too) until you re-export (`ANIMATION_GUIDE.md` §6b) | By design; a re-export makes new assets (Roblox cannot update an animation's content through Open Cloud) |
 | C6 | BlockSuite failed one GuardBroken check once in 3 runs (values correct, the recorded next entry was not Blocking); cause unknown, possibly the deferred attribute events of the test recorder | Watch; rerun BlockSuite if it fails |
+| R1 | The Ren aura is one camera-facing picture: the same shape from every angle; from high angles its base shows below the character rather than around the feet | Round 6 design (§3p) |
+| R2 | The Ren textures are a Studio-only preview and have no fallback (owner: no Roblox base effects): **the published game draws no Ren aura** | Until you decide the upload route (Q7) |
+| R3 | Ren 25/50/75% are placeholders (the 100% look scaled down) | Until you send their references |
 
 ---
 

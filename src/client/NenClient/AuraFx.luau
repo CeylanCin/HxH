@@ -1,7 +1,7 @@
 --[[
 	Aura look (client presentation only; AURA_VFX_DESIGN.md). Driven only by the public attribute
 	Config.Presence.ActiveAttribute ("Ten:2,Ren:1") that the server writes on Nen characters; it never
-	sends a request and never reads gameplay state. Only Ten is drawn so far.
+	sends a request and never reads gameplay state. Ten and Ren are drawn (Zetsu not yet).
 
 	One controller per combat character (tag Config.Combat.Replication.Tag; every Nen entity has it),
 	like GuardBar. Its emitters are built the first time the character shows Ten and then pooled for the
@@ -22,6 +22,13 @@
 	  (pushed behind the body) give the glow. The copies grow out of the body on fade-in and shrink back
 	  on fade-out; each tier makes them tighter, smaller and slower. Any layer can be switched off in
 	  Config (Enabled = false).
+	- Ren (owner's references, 2026-10-29: a fire-shaped aura, white at its edges and clear near the
+	  body): drawn only with Blender-rendered textures. The flame shell (art/vfx/aura_ren_flame) is one
+	  persistent billboard (FacingCamera: the same picture from every camera angle) just behind the body, plus a little smoke leaking off
+	  the body, all locked to invisible parts welded to the root. While Ren is drawn, Ten's look fades out
+	  (owner: no Ten part in Ren) and comes back when Ren ends while Ten stays on. Sizes follow the character's height and the
+	  published output (Config.Presence.OutputAttribute), tweened over OutputBlendSeconds because the
+	  server publishes it only when its ramp ends.
 	Every look value blends from beginner to master by the refinement r of the public tier
 	(Config.Ui.Aura.TierRefinement); a tier change tweens r over BlendSeconds. Fades on Active start
 	and end; flicker and per-part unevenness are smooth noise on rate and opacity.
@@ -52,6 +59,8 @@ local RIM_NAME = "NenAuraRim"
 local RIM = AURA.Layers.Ten.Rim
 local SHELL = AURA.Layers.Ten.Shell
 local SHELL_NAME = "NenAuraShell"
+local REN = AURA.Layers.Ren
+local REN_NAME = "NenAuraRen"
 local NOISE_SPACING = 17.31 -- separates the flicker noise from the unevenness noise of the same emitter
 
 local player = Players.LocalPlayer
@@ -66,12 +75,13 @@ end
 
 -- A look value list is either { Beginner, Master } (blended by r) or one value per public tier, at the
 -- r points of Config.Ui.Aura.TierRefinement (blended piecewise, so a tier change still tweens).
--- Returns the two neighbouring entries and the blend between them.
-local function segment(values, r)
-	if #values == 2 then
+-- Returns the two neighbouring entries and the blend between them. points: other breakpoints (the Ren
+-- output steps) instead of the tier refinements.
+local function segment(values, r, points)
+	if #values == 2 and not points then
 		return values[1], values[2], r
 	end
-	local points = AURA.TierRefinement
+	points = points or AURA.TierRefinement
 	for index = 2, #points do
 		if r <= points[index] or index == #points then
 			local alpha = math.clamp((r - points[index - 1]) / (points[index] - points[index - 1]), 0, 1)
@@ -84,6 +94,32 @@ end
 local function at(values, r)
 	local a, b, alpha = segment(values, r)
 	return lerp(a, b, alpha)
+end
+
+-- A Ren output list (one value per Config step) at output o.
+local function atOutput(values, o)
+	local a, b, alpha = segment(values, o, REN.Output.Steps)
+	return lerp(a, b, alpha)
+end
+
+-- A value that tweens (smoothstep) from where it is to a new target.
+local function newBlend(value)
+	return { Value = value, From = value, To = value, Start = 0 }
+end
+
+-- Moves toward target from the current value, or jumps there when snap (nothing drawn to tween from).
+local function retarget(blend, target, snap)
+	if snap then
+		blend.Value, blend.From, blend.To = target, target, target
+	elseif target ~= blend.To then
+		blend.From, blend.To, blend.Start = blend.Value, target, os.clock()
+	end
+end
+
+local function advance(blend, now, seconds)
+	local t = math.clamp((now - blend.Start) / seconds, 0, 1)
+	blend.Value = lerp(blend.From, blend.To, t * t * (3 - 2 * t))
+	return blend.Value
 end
 
 -- A list of { min, max } ranges at refinement r, as a NumberRange.
@@ -103,8 +139,9 @@ local function shade(color, settings)
 end
 
 -- Every layer colour comes from the one aura colour (later: a public NenColor attribute or DefaultColor).
-local function auraColors()
-	local color = AURA.DefaultColor
+-- Ren's is derived from it by fixed HSV offsets (REN.ColorShift).
+local function auraColors(color)
+	color = color or AURA.DefaultColor
 	return ColorSequence.new(shade(color, AURA.ColorCore), shade(color, AURA.ColorEdge))
 end
 
@@ -166,7 +203,7 @@ local function inFirstPerson()
 	return head ~= nil and head:IsA("BasePart") and head.LocalTransparencyModifier >= AURA.FirstPersonTransparency
 end
 
-local function newEmitter(parent, layer, name)
+local function newEmitter(parent, layer, name, color)
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Name = name
 	emitter.Enabled = false
@@ -175,32 +212,43 @@ local function newEmitter(parent, layer, name)
 	emitter.Texture = texture
 	if grid then
 		emitter.FlipbookLayout = Enum.ParticleFlipbookLayout[grid]
-		emitter.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+		emitter.FlipbookMode = Enum.ParticleFlipbookMode[layer.FlipbookMode or "OneShot"]
+		if layer.FlipbookFramerate then
+			emitter.FlipbookFramerate = NumberRange.new(layer.FlipbookFramerate[1], layer.FlipbookFramerate[2])
+			emitter.FlipbookStartRandom = true
+		end
 	end
 	emitter.LockedToPart = layer.LockedToPart
-	emitter.Color = auraColors()
+	emitter.Color = auraColors(color)
 	emitter.LightInfluence = 0
-	emitter.Rotation = NumberRange.new(0, 360)
+	local rotation = layer.Rotation or { 0, 360 }
+	emitter.Rotation = NumberRange.new(rotation[1], rotation[2])
 	emitter.Shape = Enum.ParticleEmitterShape[layer.Shape]
-	emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+	emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle[layer.ShapeStyle or "Surface"]
 	emitter.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
+	if layer.Orientation then
+		emitter.Orientation = Enum.ParticleOrientation[layer.Orientation]
+	end
 	emitter.Parent = parent
 	return emitter
 end
 
--- Properties that depend only on r (set when r moves, not on every pass).
-local function applyShape(emitter, layer, r)
+-- Properties that depend only on r (set when r moves, not on every pass). length (default 1) scales
+-- every length: speed, size, rise and offset (the Ren layer follows height, output and fade).
+local function applyShape(emitter, layer, r, length)
+	length = length or 1
 	emitter.Lifetime = rangeAt(layer.Lifetime, r)
-	emitter.Speed = rangeAt(layer.Speed, r)
+	local speed = rangeAt(layer.Speed, r)
+	emitter.Speed = NumberRange.new(speed.Min * length, speed.Max * length)
 	local size = rangeAt(layer.Size, r)
-	emitter.Size = NumberSequence.new(size.Min, size.Max)
-	emitter.Acceleration = Vector3.new(0, at(layer.Rise, r), 0)
+	emitter.Size = NumberSequence.new(size.Min * length, size.Max * length)
+	emitter.Acceleration = Vector3.new(0, at(layer.Rise, r) * length, 0)
 	emitter.Drag = at(layer.Drag, r)
 	local spin = at(layer.RotSpeed, r)
 	emitter.RotSpeed = NumberRange.new(-spin, spin)
 	emitter.LightEmission = math.min(at(layer.LightEmission, r), CAPS.MaxLightEmission)
 	emitter.Brightness = at(layer.Brightness, r)
-	emitter.ZOffset = at(layer.ZOffset, r)
+	emitter.ZOffset = at(layer.ZOffset, r) * length
 end
 
 -- Size of a shell piece at refinement r; presence (fade) grows it out of the body.
@@ -248,7 +296,12 @@ function Controller.new(character)
 		Leak = nil, -- { Part, Emitter, Seed }
 		Rim = nil, -- { Highlight, Seed }
 		Shell = nil, -- { Model, Highlight, Pieces = { { Part, Mesh?, Weld, Glow?, Source, Tongue?, Round?, Fit?, FitMesh?, FitScale?, Seed } }, HeadHandles, HeadRound, AppliedR, AppliedPresence }
+		Ren = nil, -- { Part, Height, Feet, Emitters = { { Emitter, Spec, Anchor?, Seed, Phase, Noise, EmittedAt?, EmittedFrom? } }, Applied* }
 		TenActive = false,
+		RenActive = false,
+		RenR = newBlend(0), -- drawn Ren refinement
+		Output = newBlend(REN.Output.Steps[#REN.Output.Steps]), -- drawn Ren output
+		RenPresence = 0, -- Ren fade 0..1
 		R = 0, -- drawn refinement
 		RFrom = 0,
 		RTo = 0,
@@ -265,7 +318,10 @@ end
 function Controller:build()
 	self.Built = true
 	local character = self.Character
-	local budget = CAPS.MaxEmittersPerCharacter - 1 -- one is the leak
+	if REN.Enabled then
+		self:buildRen() -- first, so the shell glows never take its emitters
+	end
+	local budget = CAPS.MaxEmittersPerCharacter - 1 - self:renEmitterCount() -- one is the leak
 	for name, weight in if TEN.Skin.Enabled ~= false then TEN.Skin.Parts else {} do
 		local part = character:FindFirstChild(name)
 		if part and part:IsA("BasePart") and #self.Skin < budget then
@@ -316,7 +372,7 @@ function Controller:buildShell()
 	local model = Instance.new("Model")
 	model.Name = SHELL_NAME
 	local pieces = {}
-	local emitters = #self.Skin + (if self.Leak then 1 else 0)
+	local emitters = #self.Skin + (if self.Leak then 1 else 0) + self:renEmitterCount()
 	local function add(source, offset, tongue, round)
 		local part = Instance.new("Part")
 		part.Name = SHELL_NAME .. "_" .. source.Name
@@ -457,6 +513,163 @@ function Controller:buildShell()
 	end))
 end
 
+-- An invisible, non-colliding part welded to root at offset (root space).
+local function weldedVolume(name, root, size, offset)
+	local volume = Instance.new("Part")
+	volume.Name = name
+	volume.Transparency = 1
+	volume.CanCollide = false
+	volume.CanQuery = false
+	volume.CanTouch = false
+	volume.Massless = true
+	volume.CastShadow = false
+	volume.Size = size
+	volume.CFrame = root.CFrame * offset
+	local weld = Instance.new("Weld")
+	weld.Part0 = root
+	weld.Part1 = volume
+	weld.C0 = offset
+	weld.Parent = volume
+	return volume, weld
+end
+
+-- Ren: invisible parts welded to the root. An emitter with an Offset sits on its own small anchor part at
+-- that height above the feet (the flame shell): the weld moves while the aura grows or the output changes,
+-- and its locked particle follows (moving an Attachment would not move a particle already emitted). An
+-- emitter with Emit = "Body" emits from a box around the body (the smoke leaking off it). The character's
+-- bounds (feet to head top) are measured here once. Every part sits under one container, destroyed with it.
+function Controller:buildRen()
+	local character = self.Character
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not (root and root:IsA("BasePart")) then
+		return
+	end
+	local toRoot = root.CFrame:Inverse()
+	local low, high = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, name in SHELL.Parts do
+		local part = character:FindFirstChild(name)
+		if part and part:IsA("BasePart") then
+			local half = part.Size / 2
+			for _, corner in { Vector3.new(-1, -1, -1), Vector3.new(-1, -1, 1), Vector3.new(-1, 1, -1), Vector3.new(-1, 1, 1),
+				Vector3.new(1, -1, -1), Vector3.new(1, -1, 1), Vector3.new(1, 1, -1), Vector3.new(1, 1, 1) } do
+				local point = toRoot * (part.CFrame * (half * corner))
+				low, high = low:Min(point), high:Max(point)
+			end
+		end
+	end
+	if low.Y > high.Y then
+		return
+	end
+	local volume = weldedVolume(REN_NAME, root, Vector3.one * 0.1, CFrame.new(0, low.Y, 0))
+	local body = nil
+	local color = shade(AURA.DefaultColor, REN.ColorShift)
+	local emitters = {}
+	for name, spec in REN.Flames do
+		if textureOf(spec.Texture) == "" then
+			continue -- not uploaded and no fallback (outside Studio): nothing to draw
+		end
+		if spec.Emit == "Body" and not body then
+			body = weldedVolume(REN_NAME .. "Body", root, (high - low) * REN.Body.Scale, CFrame.new((low + high) / 2))
+			body.Parent = volume -- destroyed with it
+		end
+		local parent = if spec.Emit == "Body" then body else volume
+		local anchor = nil
+		if spec.Offset then
+			local part, anchorWeld = weldedVolume(REN_NAME .. name, root, Vector3.one * 0.1,
+				CFrame.new(0, low.Y + spec.Offset * (high.Y - low.Y), 0))
+			part.Parent = volume
+			parent, anchor = part, anchorWeld
+		end
+		local emitter = newEmitter(parent, spec, REN_NAME .. name, color)
+		table.insert(emitters, { Emitter = emitter, Spec = spec, Anchor = anchor, Seed = math.random() * 1000, Phase = 0, Noise = 0 })
+	end
+	volume.Parent = character
+	self.Ren = { Part = volume, Height = high.Y - low.Y, Feet = low.Y, Emitters = emitters }
+end
+
+function Controller:renEmitterCount()
+	return if self.Ren then #self.Ren.Emitters else 0
+end
+
+-- Raw Ren rates of this pass (before the caps), their total and the estimated alive particles. A
+-- Persistent emitter (the flame shell) emits nothing: its one particle is emitted when Ren appears.
+function Controller:renRates(dt, band, o, presence)
+	local rates, total, alive = {}, 0, 0
+	local r = self.RenR.Value
+	for index, entry in if self.Ren then self.Ren.Emitters else {} do
+		local spec = entry.Spec
+		local flicker = if band.Flicker then at(spec.Flicker.Amount, r) else 0
+		entry.Phase += dt * at(spec.Flicker.Hz, r) -- accumulated: a changing Hz never jumps the noise
+		entry.Noise = math.noise(entry.Phase, entry.Seed) * flicker
+		if spec.Persistent then
+			rates[index] = 0
+			alive += if presence > 0 then 1 else 0
+		else
+			rates[index] = at(spec.Rate, r) * atOutput(REN.Output.Rate, o) * band.RenRate * presence
+				* math.max(0, 1 + 2 * entry.Noise)
+			total += rates[index]
+		end
+		alive += rates[index] * meanAt(spec.Lifetime, r)
+	end
+	return rates, total, alive
+end
+
+-- Ren pass: lengths follow the height, the output and the fade (only while they move).
+function Controller:stepRen(now, rates, scale, o, presence)
+	local ren = self.Ren
+	local r = self.RenR.Value
+	local grow = lerp(REN.GrowFrom, 1, presence)
+	if ren.AppliedR == nil or math.abs(r - ren.AppliedR) > 1e-3 or math.abs(o - ren.AppliedOutput) > 1e-3
+		or math.abs(grow - ren.AppliedGrow) > 1e-3 then
+		ren.AppliedR, ren.AppliedOutput, ren.AppliedGrow = r, o, grow
+		local size = atOutput(REN.Output.FlameSize, o) * grow
+		for _, entry in ren.Emitters do
+			applyShape(entry.Emitter, entry.Spec, r, ren.Height / REN.ReferenceHeight * size)
+			if entry.Anchor then
+				-- Offset is in body heights above the feet; scaling it with the size keeps the bottom on the ground.
+				entry.Anchor.C0 = CFrame.new(0, ren.Feet + entry.Spec.Offset * ren.Height * size, 0)
+			end
+		end
+	end
+	local opacity = atOutput(REN.Output.Opacity, o) * presence
+	for index, entry in ren.Emitters do
+		local spec = entry.Spec
+		entry.Emitter.Rate = rates[index] * scale
+		local alpha = at(spec.Opacity, r) * opacity * (1 + entry.Noise)
+		-- A persistent particle lives for the whole Ren: flat opacity (the fade is the presence).
+		entry.Emitter.Transparency = if spec.Persistent then NumberSequence.new(1 - math.clamp(alpha, 0, 1))
+			else transparencyFor(alpha)
+	end
+	if presence <= 0 then
+		self:clearRen()
+		return
+	end
+	-- A persistent emitter keeps exactly one particle. It is replaced (Clear + Emit) when Ren appears, when
+	-- its anchor has moved (a locked particle stays where it was emitted: grow-in, output changes) and
+	-- before Roblox's particle lifetime limit ends it.
+	for _, entry in ren.Emitters do
+		if entry.Spec.Persistent then
+			local from = entry.Anchor and entry.Anchor.C0.Position or Vector3.zero
+			if not entry.EmittedAt or now - entry.EmittedAt > REN.PersistentRefreshSeconds
+				or (from - entry.EmittedFrom).Magnitude > REN.PersistentMoveTolerance then
+				entry.Emitter:Clear()
+				entry.Emitter:Emit(1)
+				entry.EmittedAt, entry.EmittedFrom = now, from
+			end
+		end
+	end
+end
+
+-- Removes the persistent Ren particles (Ren no longer drawn); the next appearance emits new ones.
+function Controller:clearRen()
+	for _, entry in if self.Ren then self.Ren.Emitters else {} do
+		if entry.Spec.Persistent and entry.EmittedAt then
+			entry.Emitter:Clear()
+			entry.EmittedAt = nil
+		end
+	end
+end
+
 -- Shell pass: sizes follow r and the fade (only while they move); the slow wave is a mesh scale only.
 function Controller:stepShell(now, r, band, presence, scale)
 	local shell = self.Shell
@@ -516,6 +729,15 @@ end
 function Controller:readAttribute()
 	local tiers = parse(self.Character:GetAttribute(PRESENCE.ActiveAttribute))
 	self.TenActive = tiers.Ten ~= nil
+	self.RenActive = tiers.Ren ~= nil
+	if tiers.Ren then
+		-- Not drawn: start at the new look directly instead of tweening from an old one.
+		retarget(self.RenR, AURA.TierRefinement[tiers.Ren + 1], self.RenPresence <= 0)
+		self:readOutput()
+	end
+	if (tiers.Ten or tiers.Ren) and not self.Built then
+		self:build()
+	end
 	if not tiers.Ten then
 		return
 	end
@@ -526,9 +748,14 @@ function Controller:readAttribute()
 	elseif target ~= self.RTo then
 		self.RFrom, self.RTo, self.BlendStart = self.R, target, os.clock()
 	end
-	if not self.Built then
-		self:build()
-	end
+end
+
+-- The published Ren output step (the highest step when absent or malformed).
+function Controller:readOutput()
+	local steps = REN.Output.Steps
+	local value = self.Character:GetAttribute(PRESENCE.OutputAttribute)
+	local output = if type(value) == "number" and value == value then math.clamp(value, steps[1], steps[#steps]) else steps[#steps]
+	retarget(self.Output, output, self.RenPresence <= 0)
 end
 
 function Controller:setEnabled(enabled)
@@ -553,6 +780,11 @@ function Controller:setEnabled(enabled)
 			end
 		end
 	end
+	if self.Ren then
+		for _, entry in self.Ren.Emitters do
+			entry.Emitter.Enabled = enabled
+		end
+	end
 end
 
 -- One pass. lod is the distance band (nil: not drawn); sceneScale shares the scene particle cap.
@@ -561,20 +793,31 @@ function Controller:step(now, dt, lod, sceneScale)
 	local blend = math.clamp((now - self.BlendStart) / AURA.BlendSeconds, 0, 1)
 	self.R = lerp(self.RFrom, self.RTo, blend * blend * (3 - 2 * blend))
 
+	advance(self.RenR, now, AURA.BlendSeconds)
+	advance(self.Output, now, AURA.OutputBlendSeconds)
+
 	local wanted = self.TenActive and self.Built and lod ~= nil and lod.Ten
-	if wanted then
+	local renWanted = self.RenActive and self.Built and lod ~= nil and lod.Ren
+	if wanted or renWanted then
 		self.Lod = lod
+	end
+	if wanted then
 		self.Presence = math.min(1, self.Presence + dt / AURA.FadeInSeconds)
 	else
 		self.Presence = math.max(0, self.Presence - dt / AURA.FadeOutSeconds)
 	end
-	if self.Presence <= 0 or not self.Lod then
+	self.RenPresence = if renWanted then math.min(1, self.RenPresence + dt / REN.FadeInSeconds)
+		else math.max(0, self.RenPresence - dt / REN.FadeOutSeconds)
+	if (self.Presence <= 0 and self.RenPresence <= 0) or not self.Lod then
 		self:setEnabled(false)
+		self:clearRen()
 		self.Alive = 0
 		return 0
 	end
 
-	local r, band, presence = self.R, self.Lod, self.Presence
+	-- Ten's look gives way to Ren's while Ren is drawn (owner, 2026-10-29: no Ten part in Ren).
+	local r, band, presence = self.R, self.Lod, self.Presence * (1 - self.RenPresence)
+	local o = self.Output.Value
 	if self.AppliedR == nil or math.abs(r - self.AppliedR) > 1e-3 then
 		self.AppliedR = r
 		for _, entry in self.Skin do
@@ -611,8 +854,10 @@ function Controller:step(now, dt, lod, sceneScale)
 		leakNow = leakRate * math.max(0, 1 + leakFlicker * 2 * math.noise(now * at(leak.Flicker.Hz, r), self.Leak.Seed))
 	end
 	local glowTotal = if self.Shell then at(SHELL.Glow.Rate, r) * band.SkinRate * presence * self:shellGlowCount() else 0
+	local renRates, renTotal, renAlive = self:renRates(dt, band, o, self.RenPresence)
 	local alive = total * meanAt(skin.Lifetime, r) + leakNow * meanAt(leak.Lifetime, r) + glowTotal * meanAt(SHELL.Glow.Lifetime, r)
-	local scale = math.min(1, CAPS.MaxRatePerCharacter / math.max(total + leakNow + glowTotal, 1e-6),
+		+ renAlive
+	local scale = math.min(1, CAPS.MaxRatePerCharacter / math.max(total + leakNow + glowTotal + renTotal, 1e-6),
 		CAPS.MaxAliveParticles / math.max(alive, 1e-6)) * sceneScale
 
 	self:setEnabled(true)
@@ -632,6 +877,9 @@ function Controller:step(now, dt, lod, sceneScale)
 	end
 	if self.Shell then
 		self:stepShell(now, r, band, presence, scale)
+	end
+	if self.Ren then
+		self:stepRen(now, renRates, scale, o, self.RenPresence)
 	end
 	self.Alive = alive * scale
 	return self.Alive
@@ -658,6 +906,10 @@ function Controller:destroy()
 		self.Shell.Model:Destroy()
 		self.Shell = nil
 	end
+	if self.Ren then
+		self.Ren.Part:Destroy()
+		self.Ren = nil
+	end
 end
 
 -- Registry and the update pass -----------------------------------------------------------------
@@ -678,6 +930,11 @@ local function add(character)
 	controllers[character] = controller
 	table.insert(controller.Connections, character:GetAttributeChangedSignal(PRESENCE.ActiveAttribute):Connect(function()
 		controller:readAttribute()
+	end))
+	table.insert(controller.Connections, character:GetAttributeChangedSignal(PRESENCE.OutputAttribute):Connect(function()
+		if controller.RenActive then
+			controller:readOutput()
+		end
 	end))
 	table.insert(controller.Connections, character.AncestryChanged:Connect(function()
 		if not character:IsDescendantOf(workspace) then
@@ -703,7 +960,7 @@ local function pass(now, dt)
 	local hideOwn = AURA.HideOwnInFirstPerson and inFirstPerson()
 	local list = {}
 	for character, controller in controllers do
-		if controller.TenActive or controller.Presence > 0 then
+		if controller.TenActive or controller.RenActive or controller.Presence > 0 or controller.RenPresence > 0 then
 			local root = character:FindFirstChild("HumanoidRootPart")
 			if root and root:IsA("BasePart") then
 				controller.Distance = (root.Position - origin).Magnitude
