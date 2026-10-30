@@ -4,7 +4,12 @@ The living project report, updated after every implementation task. Design rules
 
 - Roblox place: **Hxh proto** (placeId 112377685848522)
 - Repository: **https://github.com/CeylanCin/HxH** (private, branch `main`)
-- **2026-10-29 (latest): Ren look round 6.** The top view of round 5 looked like a puddle and swapped with the side view during fights: removed. The flame is now one billboard, the same from every camera angle. §3p.
+- **2026-10-30 (latest): Ren look APPROVED (round 10).** The owner approved the Ren aura and asked to keep this style for future techniques: it is now the aura style guide, `AURA_VFX_DESIGN.md` section S. Still open: Ren 25/50/75% looks (placeholder until the owner sends references), texture upload (Q7; the published game shows no Ren aura until then), Zetsu. Not committed (rounds 7-10).
+- **2026-10-30: Ren look round 10.** Continuous jagged sides (no hook notches) and a spikier top after your gray drawing. §3t.
+- **2026-10-30: Ren look round 9.** The top is one pointed, jagged dome over the head and shoulders after your gray drawing. §3s.
+- **2026-10-30: Ren look round 8 (tighter to the body).** Same flame look, reshaped after your sketch: hugs the body, tall flame above the head, side flames along the body. §3r.
+- **2026-10-30: Ren look round 7 (fiercer).** Faster flicker (20 fps), sharper and more numerous flame tips, a crisper edge. §3q.
+- **2026-10-29: Ren look round 6.** The top view of round 5 looked like a puddle and swapped with the side view during fights: removed. The flame is now one billboard, the same from every camera angle. §3p.
 - **2026-10-29: Ren look round 5 (top view rejected).** You called round 4 perfect; fixed the view from above (a flat top-view flame ring cross-fades in as the camera tilts down) and the lower output steps (gentler placeholder, never vanishes). §3o.
 - **2026-10-29: Ren look round 4 (owner: "PERFECT").** Round 3 rejected ("needles"). A fire-shaped flame shell modelled in Blender after your sketch, white at its edges and clear near the body like your anime frame; one sprite, plus the body smoke. §3n.
 - **2026-10-29: Ren look round 3 (rejected).** Round 2 rejected. Soft, translucent brush-stroke aura re-made in Blender to match your circled frame (same size), plus a little smoke leaking off the body (our Blender wisp). Not cut out of the other game's video (their artwork). §3m.
@@ -31,6 +36,8 @@ The living project report, updated after every implementation task. Design rules
 **Status vocabulary:** **Implemented** · **Tested-pass** · **Tested-fail** · **Untested** · **Planned**.
 
 > **Studio notes**
+> - **Ren look round 8 (2026-10-30):** `Config` written into the open place; Studio and `src/` match (Config 122664 / 1941493990, AuraFx 39332 / 3882921248). New `aura_ren_flame_4x4.png` in Studio's `content/textures/nen/` (byte-identical). **Restart Studio** before looking, then **save the place**.
+> - **Ren look round 7 (2026-10-30):** `Config` written into the open place; Studio and `src/` match (Config 122637 / 1878118735, AuraFx 39332 / 3882921248). The new `aura_ren_flame_4x4.png` is in Studio's `content/textures/nen/` (byte-identical to the repo). **Restart Studio** before looking (texture cache), then **save the place**.
 > - **Ren look round 6 (2026-10-29):** `Config` and `AuraFx` written into the open place; Studio and `src/` match (Config 122587 / 4098868032, AuraFx 39332 / 3882921248). `aura_ren_flame_top_4x4.png` removed from Studio's `content/textures/nen/`. **Save the place.**
 > - **Ren look round 5 (2026-10-29):** `Config` and `AuraFx` written into the open place; Studio and `src/` match (Config 123946 / 3448908996, AuraFx 39974 / 2355002826). `aura_ren_flame_top_4x4.png` copied into Studio's `content/textures/nen/`. **Save the place.**
 > - **Ren look round 4 (2026-10-29):** `Config` and `AuraFx` written into the open place through MCP; Studio and `src/` match (Config 122303 / 4261702069, AuraFx 39302 / 697213616, NenPresence 3152 / 872959724). Studio's `content/textures/nen/` now holds only `aura_ren_flame_4x4.png` and `aura_wisp_soft_4x4.png` (round 2-3 Ren textures removed). **Save the place.**
@@ -202,6 +209,46 @@ StarterPlayer.StarterPlayerScripts.NenClient (LocalScript)
 Key labels follow the player's keyboard layout (`GetStringForKeyCode`). On your AZERTY keyboard the default keys show as **T, W, R** and Meditate as **","**. These are the physical keys you press, because Roblox key codes are physical positions.
 
 ---
+
+## 3t. Ren look round 10: continuous jagged sides, spikier top (2026-10-30)
+
+**Owner feedback on round 9:** red circles on the deep hook-shaped notches between the side flames; a gray line (`art/vfx/references/ren/ren_owner_sides_sketch.png`, git-ignored) showed the sides as one continuous edge with small sawtooth flames down to the feet, and a few more pronounced spiky teeth on the top.
+
+**Changed (shape only, `art/vfx/aura_ren_flame/aura_ren_flame.py`):** a wider, taller core from the feet to the shoulders (half width 0.42 body heights) so the side edge is continuous; the hooking side tongues are replaced by 10 sawtooth flames with wide roots merged into the core edge (no overhang, so no pockets underneath); taller, more upright teeth on the top (peak about 1.38 body heights); a new post-process step `close_notches` (morphological closing, `CLOSE_PX` 3.5) fills any remaining narrow notch where a flame meets the body, without removing anything the render drew. Edge, fill, flicker, speed and Config unchanged.
+
+**Tests (solo Studio playtest, MCP, your avatar):** `ren_r10_sides.png` (two Studio frames next to your drawing); 0 game warnings or errors. Profile restored and read back equal: Ten **76.83562257601879** (changed since round 9, your own play), Zetsu **15.491475228427444**, Ren **100**.
+
+## 3s. Ren look round 9: one jagged dome over the upper body (2026-10-30)
+
+**Owner feedback on round 8:** the upper body looked off (separate spikes with gaps above the shoulders); a gray line drawn over a screenshot (`art/vfx/references/ren/ren_owner_top_sketch.png`, git-ignored) showed one continuous pointed envelope from the shoulders to a peak above the head, with zigzag teeth on its edge.
+
+**Changed (upper shape only):** in `art/vfx/aura_ren_flame/aura_ren_flame.py` a third ellipsoid makes a dome over the head and shoulders (centre 0.86, half width 0.3 body heights); the four big upper tongues are replaced by one broad peak (top about 1.35 body heights) and 8 small teeth along the dome. Side flames, edge, fill, flicker and speed unchanged. Config unchanged since round 8.
+
+**Tests (solo Studio playtest, MCP, your avatar):** `ren_r9_dome.png` (two Studio frames next to your drawing); 0 game warnings or errors. Profile restored and read back equal: Ten **75.9133107860107**, Zetsu **15.491475228427444**, Ren **100**.
+
+## 3r. Ren look round 8: tighter to the body (2026-10-30)
+
+**Owner request:** "okay now"; one last thing: make the aura tighter to the body and follow its shape more, after a sketch drawn over the avatar (`art/vfx/references/ren/ren_owner_tight_sketch.png`, git-ignored); keep the edges and the look itself.
+
+**Changed (shape only):** in `art/vfx/aura_ren_flame/aura_ren_flame.py` the body core is slimmer (half width 0.36 instead of 0.42-0.5 body heights) and the 14 flame tongues are rooted on its surface, closer and more upright, with notches between them: one tall flame above the head (top about 1.45 body heights), side flames hooking out and up along shoulders, arms and legs (overall about 0.5 body heights from the centre each side, was about 0.75). The frame is smaller (`SPAN` 2.0 -> 1.6, `CENTRE_Y` 0.9 -> 0.75), so each body height gets more texture pixels. Edge, fill, halo, flicker and speed are unchanged from round 7. Config: `Flame.Size` 5.2 -> 4.16 and `Offset` 0.9 -> 0.75 (the drawn quad is 1.6 body heights).
+
+**Tests (solo Studio playtest, MCP, your avatar):** side by side with your sketch in `ren_r8_tight.png`; 0 game warnings or errors. Not re-run: transitions, output steps, views (only the texture, its size and its offset changed).
+
+**Profile:** restored and read back equal: Ten **75.9133107860107**, Zetsu **15.491475228427444**, Ren **100**.
+
+## 3q. Ren look round 7: fiercer (2026-10-30)
+
+**Owner request:** "not bad", but more "fierce": move a bit faster and more sharp edges (crop of a soft flame tip). Revert point: commit `334493a`.
+
+**Changed (Blender generator + one Config value):**
+- `art/vfx/aura_ren_flame/aura_ren_flame.py`: finer remesh and lighter smoothing (voxel 0.018 -> 0.014, smooth 6 -> 3 passes) so the tips stay pointed; 4 extra smaller tongues between the big ones; narrower, longer tips (`TIP` radius 0.62 -> 0.5, length 0.62 -> 0.7); stronger flicker (`LOOP` length 0.14 -> 0.22, lean 6 -> 10 degrees, width 0.08 -> 0.1); a tighter, crisper white edge (`EDGE_WIDTH` 0.055 -> 0.04, `EDGE_POWER` 1.3 -> 1.6) and almost no glow outside the outline (`HALO` 0.45 -> 0.2 strength, 3 px -> 1 px). `aura_ren_flame_4x4.png` re-rendered in your live Blender.
+- `Config.Ui.Aura.Layers.Ren.Flames.Flame.FlipbookFramerate` 12 -> **20** frames per second.
+
+**Tests (solo Studio playtest, MCP, your avatar):** framerate 20 read back on the live emitter; frames 0.1 s apart and before/after in `art/vfx/references/ren/ren_r7_fierce.png`; 0 game warnings or errors. Not re-run: transitions, output steps, other views (only the texture and the frame rate changed).
+
+**Limit:** the texture is 256 px per frame (16 frames in 1024 px, the largest size Roblox keeps for an upload), stretched over about 500 screen pixels close up, so edges stay slightly soft at close range.
+
+**Profile:** restored and read back equal: Ten **75.9133107860107**, Zetsu **15.491475228427444**, Ren **100**.
 
 ## 3p. Ren look round 6: one billboard from every angle (2026-10-29)
 

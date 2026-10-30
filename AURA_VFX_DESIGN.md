@@ -1,10 +1,47 @@
 # Aura VFX (Ten, Ren, Zetsu): Tooling Check and Visual Design
 
-Status (2026-10-28): **Ten is built** (public state + look; owner decisions Q1–Q4, Q9, Q10 approved; second round lifted the no-Highlight rule and forbade trails). **Ren at 100% output: round 4 look approved by the owner ("perfect"; a fire-shaped flame shell from Blender, white edge fading to clear inside, + a little body smoke; Ten hidden while Ren is on); round 6 made it one billboard, the same from every camera angle, with gentler lower output steps**; rounds 1-3 were rejected (`NenAuraOutput` published; 25/50/75% are a placeholder; `PROJECT_STATUS.md` §3n, §3p). Zetsu, uploads and the settings option are not built. What was built and tested: `PROJECT_STATUS.md` §3i and `TECHNICAL_DECISIONS.md` §4.19; where they differ from this design, they win.
+Status (2026-10-30): **Ten is built** (public state + look; owner decisions Q1–Q4, Q9, Q10 approved; second round lifted the no-Highlight rule and forbade trails). **Ren at 100% output is APPROVED by the owner (2026-10-30, round 10)**: a fire-shaped flame envelope rendered in Blender, white edge fading to clear inside, tight to the body, one camera-facing picture, + a little body smoke; Ten hidden while Ren is on (`NenAuraOutput` published; 25/50/75% are a placeholder; `PROJECT_STATUS.md` §3k-§3t). **Its style is the default for every future aura look: section S below.** Zetsu, uploads and the settings option are not built. What was built and tested: `PROJECT_STATUS.md` §3i and `TECHNICAL_DECISIONS.md` §4.19; where they differ from this design, they win.
 
 Scope: the aura look of **Ten**, the aura look of **Ren** (it follows the 4 output steps and Ren mastery), and the semi-invisibility of **Zetsu**. Ken, Gyo, In, En, Shu, Ko and Ryu are out of scope; §b.4 shows where they plug in later.
 
 Builds on: `NEN_TRAINING_DESIGN.md` §g (the refinement value, the public tiers, the first budget; this file refines it and says where it differs), `TECHNICAL_DECISIONS.md` §4.7 (lifecycle), §4.18 (Ren output), §5.6 (Nen colour), `ANIMATION_GUIDE.md` §5 (no full-body glow).
+
+---
+
+## S) Aura style guide (owner-approved 2026-10-30, after the Ren rounds): the default for every new aura look
+
+Ren's look was approved after 10 rounds (`PROJECT_STATUS.md` §3k-§3t). This section is what to reuse so the next technique (Ken, Ko, Gyo, Hatsu auras...) starts from the approved style instead of from scratch. Where it differs from sections a-h above, this section wins for aura **looks** (sections d-f still hold for replication, Zetsu and budgets).
+
+### S.1 The look (what the owner approved and why)
+- **Anime Nen aura, read as fire:** one envelope around the character, white at its outline and fading to **clear near the body** (like Killua and Gon's Ren in the anime). Not needles, not separate rays, not soft smoke, not a solid cut-out.
+- **Shape:** tight to the body and following it (Ren: about 0.45-0.5 body heights out from the centre each side, about 1.38 body heights tall); **one continuous edge** with flame teeth along it: a pointed top with a few upright spiky teeth, sawtooth flames down the sides to the feet. **No deep notches or hooks curling inward, no gaps between separate spikes** (both rejected).
+- **Edge:** crisp ("fierce"): a narrow bright band inside the outline, almost no glow outside it.
+- **Motion:** lively flicker (the tongues change length, lean and width), a 16-frame seamless loop played at 20 fps.
+- **Extras:** a little smoke leaking off the body (the Blender wisp `art/vfx/aura_wisp_soft`, in front of the body) is welcome; it stays subtle.
+- **Same from every camera angle:** one camera-facing picture (`FacingCamera`). Never switch pictures by camera angle and never lay a picture flat on the ground (round 5's top view was rejected: "the aura is on the ground", it swapped during fights).
+- **Colour:** one source, `Config.Ui.Aura.DefaultColor`, with a fixed HSV offset per technique (`ColorShift`); the texture itself is white.
+
+### S.2 Hard rules from the owner
+- **No Roblox base effects or textures** (no built-in smoke/fire/sparkles as the look, and no built-in fallback). Every texture is made in **Blender** (live through the Blender MCP or headless) from a script in `art/vfx/<asset>/`.
+- **Never copy another game's or show's artwork** (no cutting pixels out of reference videos): match the reference with our own render.
+- One technique's aura does not stack on another's: Ren hides Ten's look while it is drawn (Ten's layers x `1 - RenPresence`) and Ten comes back when Ren ends. Do the same for later auras unless the owner says otherwise.
+- Every layer is locked to the character (no trail, nothing left in the air). Only awakened viewers see others' auras.
+- Do not upload textures without asking (Q7 still open). Until uploaded, the look is a Studio-only preview and the published game shows nothing for that layer.
+
+### S.3 How to make a new aura in this style
+1. **Generator:** copy `art/vfx/aura_ren_flame/aura_ren_flame.py` to `art/vfx/aura_<technique>/` and change only the shape tables: `CORE` (ellipsoids around the body: the continuous envelope) and `TONGUES` (flame cones: base, lean, length, radius; each is a wide base cone plus a tip cone curving back up, `TIP`). Keep the look settings unless the owner asks: `EDGE_WIDTH` 0.04, `EDGE_POWER` 1.6, `FILL` 0.07, `HALO` (0.004, 0.2), `CLOSE_PX` 3.5, `LOOP` (0.22, 10 degrees, 0.1), `VOXEL` 0.011, `SMOOTH` (0.5, 3), 16 frames of 256 px in a 1024 px 4x4 sheet (the largest size Roblox keeps for an upload).
+2. **How the generator works:** the shapes are merged into one mesh (voxel Remesh + light Smooth), cut at the ground, rendered as a silhouette by an orthographic camera tilted 8 degrees down (EEVEE, transparent film); numpy then fills enclosed holes, closes narrow notches (`close_notches`), and turns the silhouette into a white edge fading to clear inside with a 1-px halo. Only `SPAN`/`CENTRE_Y` set the frame (body heights, feet at 0).
+3. **Shape tips learned the hard way:** root flames **on or inside** the core edge with wide bases; a cone that leans out from outside the core leaves an overhang pocket (a round notch) under it. Very upright flames on a vertical edge disappear into it; lean the side flames 30-45 degrees and let the tip cone bring them back up. Separate tall spikes above the shoulders read as gaps: use a dome ellipsoid with teeth instead.
+4. **In game (`AuraFx` + `Config.Ui.Aura.Layers.<Technique>`):** reuse Ren's layer pattern: one `Persistent` emitter (exactly one particle, `FlipbookMode = "Loop"`, `FlipbookFramerate` 20, `Orientation = "FacingCamera"`, `ZOffset` about -0.6 so it sits just behind the body) on its own anchor part at `Offset` body heights above the feet, `Size` = `SPAN` x `ReferenceHeight` / 2 (a particle quad is 2 x `Size` studs), plus the optional `Smoke` emitter on the body box. Lengths scale with the character's height; output or tier changes tween.
+5. **Review loop with the owner:** render a preview sheet over a background close to the reference, compare side by side at the same scale **before** going to Studio; then a Studio capture of the owner's avatar next to their reference or drawing. Keep each round small; the owner often draws the wanted outline over a screenshot: follow that line.
+
+### S.4 Engine facts this style relies on (tested)
+- A ParticleEmitter quad is **2 x `Size`** studs wide.
+- Particle lifetime is capped at **20 s**: a persistent particle is re-emitted every `PersistentRefreshSeconds` (15).
+- A `LockedToPart` particle does **not** follow its part when the part's weld `C0` changes: re-emit it when its anchor moves (`PersistentMoveTolerance`).
+- `FacingCameraWorldUp` sprites go edge-on from above; `FacingCamera` does not.
+- A `Cylinder` emitter shape sends particles along `EmissionDirection`; use `Sphere` for radial emission.
+- Studio caches `rbxasset://` textures for the whole session: preview a regenerated texture under a new file name, and restart Studio to see it under its real name.
 
 ---
 

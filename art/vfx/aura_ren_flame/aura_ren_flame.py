@@ -36,37 +36,46 @@ from mathutils import Matrix, Vector
 OUT_DIR = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else r"C:\Users\Ceyla\Documents\HxH\art\vfx\aura_ren_flame"
 OUT = os.path.join(OUT_DIR, "aura_ren_flame_4x4.png")
 FRAMES, GRID, CELL_PX = 16, 4, 256
-SPAN = 2.0  # cell width and height (body heights)
-CENTRE_Y = 0.9  # cell centre height (feet at 0)
+SPAN = 1.6  # cell width and height (body heights)
+CENTRE_Y = 0.75  # cell centre height (feet at 0)
 CAMERA_TILT = 8  # degrees the camera looks down (the base shows as a flat ellipse)
-VOXEL = 0.018  # remesh voxel size (body heights)
-SMOOTH = (0.6, 6)  # smooth factor, repeat
-EDGE_WIDTH = 0.055  # how far the white edge reaches inside, as a fraction of the cell (Gaussian sigma)
-EDGE_POWER = 1.3  # higher = the white stays closer to the outline
+VOXEL = 0.011  # remesh voxel size (body heights; small, the tongues are thin)
+SMOOTH = (0.5, 3)  # smooth factor, repeat (light: the flame tips stay sharp)
+EDGE_WIDTH = 0.04  # how far the white edge reaches inside, as a fraction of the cell (Gaussian sigma)
+EDGE_POWER = 1.6  # higher = the white stays closer to the outline (a tighter, crisper edge: owner, "fierce")
 FILL = 0.07  # faint flat whiteness everywhere inside
-HALO = (0.012, 0.45)  # soft glow just outside the outline: sigma (fraction of the cell), strength
+CLOSE_PX = 3.5  # fills notches narrower than about twice this (px) where a flame meets the body; tips stay sharp
+HALO = (0.004, 0.2)  # glow just outside the outline: sigma (fraction of the cell), strength. Small: a crisp edge (owner, "fierce")
 
-# Body: centre (x, y, z), radii (x, y, z) in body heights.
-CORE = [((0.0, 0.45, 0.0), (0.42, 0.66, 0.36)), ((0.0, 0.1, 0.0), (0.5, 0.22, 0.4))]
+# Body ellipsoids: a wide core from the feet to the shoulders (its side edge is continuous, owner's drawing of
+# 2026-10-30: no deep notches between the side flames) and a dome over the head and shoulders.
+CORE = [((0.0, 0.5, 0.0), (0.42, 0.56, 0.24)), ((0.0, 0.15, 0.0), (0.42, 0.2, 0.22)),
+    ((0.0, 0.88, 0.0), (0.32, 0.3, 0.2))]
 # Tongues: base (x, y, z), lean in the x-y plane (deg, + = toward +x), lean toward the camera side (deg),
-# length, base radius. From the owner's sketch and anime frame: taller than wide, the tallest a little left
-# of centre, the side flames rising almost straight up, only the lowest ones leaning out.
+# length, base radius. Owner's drawings of 2026-10-30: tight to the body (about 0.45-0.5 body heights each
+# side); a pointed top (about 1.3 body heights) with a few upright spiky teeth; the sides a continuous edge
+# with short sawtooth flames down to the feet.
 TONGUES = [
-    ((-0.05, 0.75, 0.0), -3, 0, 0.98, 0.3),
-    ((0.17, 0.74, 0.0), 14, 0, 0.72, 0.24),
-    ((-0.24, 0.68, 0.0), -18, 0, 0.7, 0.24),
-    ((0.38, 0.6, 0.0), 30, 0, 0.6, 0.2),
-    ((-0.4, 0.52, 0.0), -32, 0, 0.62, 0.2),
-    ((0.46, 0.36, 0.0), 38, 0, 0.48, 0.17),
-    ((-0.48, 0.3, 0.0), -40, 0, 0.5, 0.17),
-    ((0.5, 0.13, 0.0), 50, 0, 0.36, 0.14),
-    ((-0.51, 0.1, 0.0), -52, 0, 0.38, 0.14),
-    ((0.06, 0.7, 0.2), 6, 18, 0.7, 0.26),  # front and back: volume in 3D
-    ((-0.08, 0.7, -0.2), -8, -18, 0.7, 0.26),
+    ((0.03, 1.02, 0.0), 2, 0, 0.36, 0.17),  # the peak
+    ((-0.13, 1.03, 0.0), -8, 0, 0.3, 0.09),  # teeth on the top
+    ((0.2, 0.99, 0.0), 12, 0, 0.29, 0.09),
+    ((-0.25, 0.94, 0.0), -18, 0, 0.25, 0.08),
+    ((0.31, 0.86, 0.0), 22, 0, 0.24, 0.08),
+    ((-0.34, 0.8, 0.0), -24, 0, 0.22, 0.08),
+    ((0.39, 0.66, 0.0), 36, 0, 0.3, 0.1),  # sawtooth along the sides: wide roots merge into the core edge
+    ((-0.4, 0.6, 0.0), -38, 0, 0.3, 0.1),
+    ((0.42, 0.48, 0.0), 38, 0, 0.28, 0.095),
+    ((-0.42, 0.43, 0.0), -39, 0, 0.28, 0.095),
+    ((0.42, 0.3, 0.0), 39, 0, 0.26, 0.09),
+    ((-0.42, 0.26, 0.0), -40, 0, 0.26, 0.09),
+    ((0.42, 0.15, 0.0), 40, 0, 0.22, 0.08),
+    ((-0.42, 0.11, 0.0), -42, 0, 0.22, 0.08),
+    ((0.41, 0.03, 0.0), 42, 0, 0.18, 0.07),
+    ((-0.41, 0.02, 0.0), -44, 0, 0.18, 0.07),
 ]
 # The tip cone: where it starts along the base cone, and its radius, length and lean as fractions.
-TIP = dict(start=0.5, radius=0.62, length=0.62, lean=0.45)
-LOOP = dict(length=0.14, lean=6.0, width=0.08)  # flicker amplitudes (fraction, degrees, fraction)
+TIP = dict(start=0.5, radius=0.5, length=0.7, lean=0.45)  # narrower, longer tips: sharper flames
+LOOP = dict(length=0.22, lean=10.0, width=0.1)  # flicker amplitudes (fraction, degrees, fraction): lively
 
 
 def to_blender(x, y, z):
@@ -174,9 +183,16 @@ def fill_holes(mask):
     return np.where(empty & ~outside, 1.0, mask)
 
 
+def close_notches(mask):
+    """Morphological closing (dilate, then erode) with soft disks: narrow notches fill, convex tips survive."""
+    dilated = (blur(mask, CLOSE_PX) > 0.2).astype(np.float32)
+    closed = (blur(dilated, CLOSE_PX) > 0.8).astype(np.float32)
+    return np.maximum(mask, closed)  # never removes anything the render drew
+
+
 def anime_look(rgba):
     """Silhouette -> white at the outline fading to clear inside, a faint fill, a soft halo outside."""
-    mask = fill_holes(np.clip(rgba[..., 3], 0, 1))
+    mask = close_notches(fill_holes(np.clip(rgba[..., 3], 0, 1)))
     n = mask.shape[0]
     near = blur(mask, EDGE_WIDTH * n)  # ~1 deep inside, ~0.5 at the outline
     edge = np.clip((1 - near) * 2, 0, 1) ** EDGE_POWER
