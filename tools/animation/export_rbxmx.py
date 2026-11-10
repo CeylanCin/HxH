@@ -361,6 +361,12 @@ def load_tool_config():
     return cfg
 
 
+def manifest_path(cfg):
+    """One id manifest per creator: an animation only plays in experiences owned by the same user or group."""
+    creator = cfg["creator"]
+    return TOOL_CONFIG.parent / f'animation_ids_{creator["type"]}_{creator["id"]}.json'
+
+
 def bucket_key(scale):
     """The key used in Config AnimationIds, e.g. 1.35 -> "1.35". Must match CombatAnimations.bucketKey."""
     return f"{scale:.2f}"

@@ -22,10 +22,13 @@
 	  (pushed behind the body) give the glow. The copies grow out of the body on fade-in and shrink back
 	  on fade-out; each tier makes them tighter, smaller and slower. Any layer can be switched off in
 	  Config (Enabled = false).
-	- Ren (owner's references, 2026-10-29: a fire-shaped aura, white at its edges and clear near the
-	  body): drawn only with Blender-rendered textures. The flame shell (art/vfx/aura_ren_flame) is one
-	  persistent billboard (FacingCamera: the same picture from every camera angle) just behind the body, plus a little smoke leaking off
-	  the body, all locked to invisible parts welded to the root. While Ren is drawn, Ten's look fades out
+	- Ren: drawn only with Blender-rendered textures, in the look chosen by Config (Layers.Ren.Look). V3 (owner,
+	  2026-10-30, after a drawing): a persistent glow fan behind the body (the Persistent path below) plus the
+	  V2 blade layers and speed lines. V2 (owner brief 2026-10-30): a 3D volume of thin blade particles
+	  (art/vfx/aura_ren_blades) pointing along their motion (VelocityParallel): streaks splashing out at the
+	  feet, blades leaning out of the body, a plume and a flickering spike above the head, floating sparks; a
+	  short surge when Ren appears. Round12: spiky domes + spikes + smoke (art/vfx/aura_ren_shard). Every
+	  layer is locked to invisible parts welded to the root. While Ren is drawn, Ten's look fades out
 	  (owner: no Ten part in Ren) and comes back when Ren ends while Ten stays on. Sizes follow the character's height and the
 	  published output (Config.Presence.OutputAttribute), tweened over OutputBlendSeconds because the
 	  server publishes it only when its ramp ends.
@@ -60,6 +63,7 @@ local RIM = AURA.Layers.Ten.Rim
 local SHELL = AURA.Layers.Ten.Shell
 local SHELL_NAME = "NenAuraShell"
 local REN = AURA.Layers.Ren
+local REN_LOOK = REN.Looks[REN.Look]
 local REN_NAME = "NenAuraRen"
 local NOISE_SPACING = 17.31 -- separates the flicker noise from the unevenness noise of the same emitter
 
@@ -139,7 +143,7 @@ local function shade(color, settings)
 end
 
 -- Every layer colour comes from the one aura colour (later: a public NenColor attribute or DefaultColor).
--- Ren's is derived from it by fixed HSV offsets (REN.ColorShift).
+-- Ren's is derived from it by fixed HSV offsets (the look's ColorShift).
 local function auraColors(color)
 	color = color or AURA.DefaultColor
 	return ColorSequence.new(shade(color, AURA.ColorCore), shade(color, AURA.ColorEdge))
@@ -229,6 +233,15 @@ local function newEmitter(parent, layer, name, color)
 	if layer.Orientation then
 		emitter.Orientation = Enum.ParticleOrientation[layer.Orientation]
 	end
+	if layer.EmissionDirection then
+		emitter.EmissionDirection = Enum.NormalId[layer.EmissionDirection]
+	end
+	if layer.SpreadAngle then
+		emitter.SpreadAngle = Vector2.new(layer.SpreadAngle[1], layer.SpreadAngle[2])
+	end
+	if layer.ShapePartial then
+		emitter.ShapePartial = layer.ShapePartial
+	end
 	emitter.Parent = parent
 	return emitter
 end
@@ -302,6 +315,8 @@ function Controller.new(character)
 		RenR = newBlend(0), -- drawn Ren refinement
 		Output = newBlend(REN.Output.Steps[#REN.Output.Steps]), -- drawn Ren output
 		RenPresence = 0, -- Ren fade 0..1
+		RenSince = 0, -- when Ren last appeared (the look's Surge)
+		RenSurge = 1, -- the look's start surge multiplier this pass
 		R = 0, -- drawn refinement
 		RFrom = 0,
 		RTo = 0,
@@ -536,7 +551,8 @@ end
 -- Ren: invisible parts welded to the root. An emitter with an Offset sits on its own small anchor part at
 -- that height above the feet (the flame shell): the weld moves while the aura grows or the output changes,
 -- and its locked particle follows (moving an Attachment would not move a particle already emitted). An
--- emitter with Emit = "Body" emits from a box around the body (the smoke leaking off it). The character's
+-- emitter with Emit = "Body" emits from a box around the body (the smoke leaking off it). AnchorSize (body
+-- heights) makes the anchor an emission volume instead of a point. The character's
 -- bounds (feet to head top) are measured here once. Every part sits under one container, destroyed with it.
 function Controller:buildRen()
 	local character = self.Character
@@ -562,9 +578,9 @@ function Controller:buildRen()
 	end
 	local volume = weldedVolume(REN_NAME, root, Vector3.one * 0.1, CFrame.new(0, low.Y, 0))
 	local body = nil
-	local color = shade(AURA.DefaultColor, REN.ColorShift)
+	local color = shade(AURA.DefaultColor, REN_LOOK.ColorShift)
 	local emitters = {}
-	for name, spec in REN.Flames do
+	for name, spec in REN_LOOK.Flames do
 		if textureOf(spec.Texture) == "" then
 			continue -- not uploaded and no fallback (outside Studio): nothing to draw
 		end
@@ -575,7 +591,8 @@ function Controller:buildRen()
 		local parent = if spec.Emit == "Body" then body else volume
 		local anchor = nil
 		if spec.Offset then
-			local part, anchorWeld = weldedVolume(REN_NAME .. name, root, Vector3.one * 0.1,
+			local size = if spec.AnchorSize then Vector3.new(table.unpack(spec.AnchorSize)) * (high.Y - low.Y) else Vector3.one * 0.1
+			local part, anchorWeld = weldedVolume(REN_NAME .. name, root, size,
 				CFrame.new(0, low.Y + spec.Offset * (high.Y - low.Y), 0))
 			part.Parent = volume
 			parent, anchor = part, anchorWeld
@@ -605,7 +622,7 @@ function Controller:renRates(dt, band, o, presence)
 			rates[index] = 0
 			alive += if presence > 0 then 1 else 0
 		else
-			rates[index] = at(spec.Rate, r) * atOutput(REN.Output.Rate, o) * band.RenRate * presence
+			rates[index] = at(spec.Rate, r) * atOutput(REN.Output.Rate, o) * band.RenRate * presence * self.RenSurge
 				* math.max(0, 1 + 2 * entry.Noise)
 			total += rates[index]
 		end
@@ -618,12 +635,14 @@ end
 function Controller:stepRen(now, rates, scale, o, presence)
 	local ren = self.Ren
 	local r = self.RenR.Value
-	local grow = lerp(REN.GrowFrom, 1, presence)
+	local grow = lerp(REN.GrowFrom, 1, presence) * self.RenSurge
 	if ren.AppliedR == nil or math.abs(r - ren.AppliedR) > 1e-3 or math.abs(o - ren.AppliedOutput) > 1e-3
 		or math.abs(grow - ren.AppliedGrow) > 1e-3 then
 		ren.AppliedR, ren.AppliedOutput, ren.AppliedGrow = r, o, grow
-		local size = atOutput(REN.Output.FlameSize, o) * grow
 		for _, entry in ren.Emitters do
+			-- A persistent particle ignores the start surge: it is re-emitted whenever its anchor moves, so a
+			-- size that changes every pass would restart it every pass.
+			local size = atOutput(REN.Output.FlameSize, o) * (if entry.Spec.Persistent then grow / self.RenSurge else grow)
 			applyShape(entry.Emitter, entry.Spec, r, ren.Height / REN.ReferenceHeight * size)
 			if entry.Anchor then
 				-- Offset is in body heights above the feet; scaling it with the size keeps the bottom on the ground.
@@ -806,8 +825,15 @@ function Controller:step(now, dt, lod, sceneScale)
 	else
 		self.Presence = math.max(0, self.Presence - dt / AURA.FadeOutSeconds)
 	end
+	if renWanted and self.RenPresence <= 0 then
+		self.RenSince = now
+	end
 	self.RenPresence = if renWanted then math.min(1, self.RenPresence + dt / REN.FadeInSeconds)
 		else math.max(0, self.RenPresence - dt / REN.FadeOutSeconds)
+	-- The look's start surge: stronger when Ren appears, easing back (reference: calmer after 2-3 s).
+	local surge = REN_LOOK.Surge
+	local since = if surge then math.clamp((now - self.RenSince) / surge.Seconds, 0, 1) else 1
+	self.RenSurge = if surge then 1 + surge.Amount * (1 - since * since * (3 - 2 * since)) else 1
 	if (self.Presence <= 0 and self.RenPresence <= 0) or not self.Lod then
 		self:setEnabled(false)
 		self:clearRen()

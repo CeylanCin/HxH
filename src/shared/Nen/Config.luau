@@ -532,7 +532,7 @@ Config.Combat.Animations = {
 	-- Striker names the limb that leaves a swing trail (Config.Ui.Combat.Trail).
 	Slots = {
 		-- Step 1: lunging left jab. Coil, then a long step in; side-on, lead arm straight.
-		M1_1 = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://125829661554991", ["1.00"] = "rbxassetid://138970469975868", ["1.15"] = "rbxassetid://94600418610802", ["1.35"] = "rbxassetid://85715170956320" }, Striker = "LeftHand", Procedural = { Keys = {
+		M1_1 = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://90367785487474", ["1.00"] = "rbxassetid://85120766093575", ["1.15"] = "rbxassetid://137118705588617", ["1.35"] = "rbxassetid://113869441981103" }, Striker = "LeftHand", Procedural = { Keys = {
 			{ Phase = "Startup", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Startup", At = 0.7, Pose = "JabWindup", Ease = "Cubic", Direction = "In" },
 			{ Phase = "Active", At = 0, Pose = "JabImpact", Ease = "Cubic", Direction = "Out" },
@@ -542,7 +542,7 @@ Config.Combat.Animations = {
 			{ Phase = "Recovery", At = 1, Pose = "Guard" },
 		} } },
 		-- Step 2: right cross. Fist cocked by the ear, then a full turn through, rear heel up.
-		M1_2 = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://108122974980650", ["1.00"] = "rbxassetid://133286177681594", ["1.15"] = "rbxassetid://97817487499958", ["1.35"] = "rbxassetid://71872773789102" }, Striker = "RightHand", Procedural = { Keys = {
+		M1_2 = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://89269116371156", ["1.00"] = "rbxassetid://126544357630833", ["1.15"] = "rbxassetid://99738985872852", ["1.35"] = "rbxassetid://85723549264576" }, Striker = "RightHand", Procedural = { Keys = {
 			{ Phase = "Startup", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Startup", At = 0.7, Pose = "CrossWindup", Ease = "Cubic", Direction = "In" },
 			{ Phase = "Active", At = 0, Pose = "CrossImpact", Ease = "Cubic", Direction = "Out" },
@@ -552,7 +552,7 @@ Config.Combat.Animations = {
 			{ Phase = "Recovery", At = 1, Pose = "Guard" },
 		} } },
 		-- Step 3: left roundhouse kick to the body. Chamber, turn the hips over, lean away.
-		M1_3 = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://103489749090556", ["1.00"] = "rbxassetid://78692347661918", ["1.15"] = "rbxassetid://78555805424251", ["1.35"] = "rbxassetid://90243246141340" }, Striker = "LeftFoot", Procedural = { Keys = {
+		M1_3 = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://108739230384525", ["1.00"] = "rbxassetid://108687242384761", ["1.15"] = "rbxassetid://71515971951701", ["1.35"] = "rbxassetid://108183739997794" }, Striker = "LeftFoot", Procedural = { Keys = {
 			{ Phase = "Startup", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Startup", At = 0.65, Pose = "KickLWindup", Ease = "Cubic", Direction = "In" },
 			{ Phase = "Active", At = 0, Pose = "KickLImpact", Ease = "Cubic", Direction = "Out" },
@@ -562,7 +562,7 @@ Config.Combat.Animations = {
 			{ Phase = "Recovery", At = 1, Pose = "Guard" },
 		} } },
 		-- Step 4: right crouching body hook. Coil low and away, then rip the hips through.
-		M1_4 = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://138569114003547", ["1.00"] = "rbxassetid://131120328382481", ["1.15"] = "rbxassetid://140735733027421", ["1.35"] = "rbxassetid://72878836226544" }, Striker = "RightHand", Procedural = { Keys = {
+		M1_4 = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://114754054582899", ["1.00"] = "rbxassetid://98044815078673", ["1.15"] = "rbxassetid://122422213390098", ["1.35"] = "rbxassetid://85463802007522" }, Striker = "RightHand", Procedural = { Keys = {
 			{ Phase = "Startup", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Startup", At = 0.7, Pose = "BodyWindup", Ease = "Cubic", Direction = "In" },
 			{ Phase = "Active", At = 0, Pose = "BodyImpact", Ease = "Cubic", Direction = "Out" },
@@ -572,7 +572,7 @@ Config.Combat.Animations = {
 			{ Phase = "Recovery", At = 1, Pose = "Guard" },
 		} } },
 		-- Step 5, finisher: high right roundhouse kick with the rear leg. Bigger and slower.
-		M1_5 = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://129109173619851", ["1.00"] = "rbxassetid://122400210613067", ["1.15"] = "rbxassetid://86788251833750", ["1.35"] = "rbxassetid://94657675618926" }, Striker = "RightFoot", Procedural = { Keys = {
+		M1_5 = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://135973237042989", ["1.00"] = "rbxassetid://98665520298054", ["1.15"] = "rbxassetid://136086897444996", ["1.35"] = "rbxassetid://119578637587589" }, Striker = "RightFoot", Procedural = { Keys = {
 			{ Phase = "Startup", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Startup", At = 0.65, Pose = "KickRWindup", Ease = "Cubic", Direction = "In" },
 			{ Phase = "Active", At = 0, Pose = "KickRImpact", Ease = "Cubic", Direction = "Out" },
@@ -584,7 +584,7 @@ Config.Combat.Animations = {
 		-- M2, the heavy attack: a haymaker. Deep wide coil away (the arm points straight back), a slight
 		-- rise of tension at the end of the long Startup, then the whole body whips through into a deep
 		-- lunge; follow-through past the impact and a heavy, slow recovery (it is a committed move).
-		M2 = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://134764329177146", ["1.00"] = "rbxassetid://100587383285569", ["1.15"] = "rbxassetid://96507129620475", ["1.35"] = "rbxassetid://102693615248519" }, Striker = "RightHand", Procedural = { Keys = {
+		M2 = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://118446185893542", ["1.00"] = "rbxassetid://81693266128200", ["1.15"] = "rbxassetid://136468361248439", ["1.35"] = "rbxassetid://97630320779465" }, Striker = "RightHand", Procedural = { Keys = {
 			{ Phase = "Startup", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Startup", At = 0.5, Pose = "M2Windup" },
 			{ Phase = "Startup", At = 0.82, Pose = "M2WindupPeak", Ease = "Cubic", Direction = "In" },
@@ -596,7 +596,7 @@ Config.Combat.Animations = {
 			{ Phase = "Recovery", At = 1, Pose = "Guard" },
 		} } },
 		-- Knocked back by an M2: launched, body arched, arms thrown out, legs trailing; lands braced.
-		KnockedBack = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://81022841744541", ["1.00"] = "rbxassetid://102148675550122", ["1.15"] = "rbxassetid://100808152071217", ["1.35"] = "rbxassetid://115772428350764" }, Procedural = { Keys = {
+		KnockedBack = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://101011376447860", ["1.00"] = "rbxassetid://109429357193031", ["1.15"] = "rbxassetid://75406576155594", ["1.35"] = "rbxassetid://107239767034359" }, Procedural = { Keys = {
 			{ Phase = "Stun", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.07, Pose = "KnockedBackLaunch", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.33, Pose = "KnockedBackFlight" },
@@ -605,19 +605,19 @@ Config.Combat.Animations = {
 			{ Phase = "Stun", At = 1, Pose = "Guard" },
 		} } },
 		-- Reactions: snap into the flinch, hold it for the stun, ease back at the end.
-		HitStun_A = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://76069314964485", ["1.00"] = "rbxassetid://104772635407737", ["1.15"] = "rbxassetid://140545943459485", ["1.35"] = "rbxassetid://128277901807335" }, Procedural = { Keys = {
+		HitStun_A = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://105388701601345", ["1.00"] = "rbxassetid://80309216571776", ["1.15"] = "rbxassetid://139878855609179", ["1.35"] = "rbxassetid://92178252412577" }, Procedural = { Keys = {
 			{ Phase = "Stun", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.12, Pose = "FlinchSnap", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.8, Pose = "FlinchHold" },
 			{ Phase = "Stun", At = 1, Pose = "Guard" },
 		} } },
-		HitStun_B = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://73167373845657", ["1.00"] = "rbxassetid://111528241425632", ["1.15"] = "rbxassetid://88532707019167", ["1.35"] = "rbxassetid://140379192629629" }, Procedural = { Mirror = true, Keys = {
+		HitStun_B = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://135009229764036", ["1.00"] = "rbxassetid://80865212852776", ["1.15"] = "rbxassetid://82366765139973", ["1.35"] = "rbxassetid://132415259986039" }, Procedural = { Mirror = true, Keys = {
 			{ Phase = "Stun", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.12, Pose = "FlinchSnap", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.8, Pose = "FlinchHold" },
 			{ Phase = "Stun", At = 1, Pose = "Guard" },
 		} } },
-		HitStun_Heavy = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://98571468362279", ["1.00"] = "rbxassetid://125436460362169", ["1.15"] = "rbxassetid://138166954725153", ["1.35"] = "rbxassetid://72405817833551" }, Procedural = { Keys = {
+		HitStun_Heavy = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://140187842329553", ["1.00"] = "rbxassetid://75276724813453", ["1.15"] = "rbxassetid://98559211963161", ["1.35"] = "rbxassetid://129413642279924" }, Procedural = { Keys = {
 			{ Phase = "Stun", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.1, Pose = "HeavySnap", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.8, Pose = "HeavyHold" },
@@ -625,32 +625,32 @@ Config.Combat.Animations = {
 		} } },
 		-- Combat idle: loops at Idle priority (upper body only) between attacks, so the guard stays
 		-- up instead of dropping to the walk pose and snapping back.
-		Idle_Combat = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://105788114630382", ["1.00"] = "rbxassetid://105788114630382", ["1.15"] = "rbxassetid://105788114630382", ["1.35"] = "rbxassetid://105788114630382" }, Loop = true, Priority = "Idle", Procedural = { Keys = {
+		Idle_Combat = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://72175887724159", ["1.00"] = "rbxassetid://72175887724159", ["1.15"] = "rbxassetid://72175887724159", ["1.35"] = "rbxassetid://72175887724159" }, Loop = true, Priority = "Idle", Procedural = { Keys = {
 			{ Phase = "Loop", At = 0, Pose = "GuardIdleA" },
 			{ Phase = "Loop", At = 0.5, Pose = "GuardIdleB" },
 			{ Phase = "Loop", At = 1, Pose = "GuardIdleA" },
 		} } },
 		-- Boxing guard (upper body), looping while Blocking: forearms vertical in front of the face.
-		BlockHold = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://72479644719799", ["1.00"] = "rbxassetid://72479644719799", ["1.15"] = "rbxassetid://72479644719799", ["1.35"] = "rbxassetid://72479644719799" }, Loop = true, Procedural = { Keys = {
+		BlockHold = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://88528193989226", ["1.00"] = "rbxassetid://88528193989226", ["1.15"] = "rbxassetid://88528193989226", ["1.35"] = "rbxassetid://88528193989226" }, Loop = true, Procedural = { Keys = {
 			{ Phase = "Loop", At = 0, Pose = "BlockGuardA" },
 			{ Phase = "Loop", At = 0.5, Pose = "BlockGuardB" },
 			{ Phase = "Loop", At = 1, Pose = "BlockGuardA" },
 		} } },
 		-- Crouched block legs (hips and legs only), under the guard while standing still.
-		BlockStance = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://121330742564857", ["1.00"] = "rbxassetid://131876460966644", ["1.15"] = "rbxassetid://109209823188884", ["1.35"] = "rbxassetid://122832102494345" }, Loop = true, Priority = "Idle", Procedural = { Keys = {
+		BlockStance = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://80871351600692", ["1.00"] = "rbxassetid://83463428200282", ["1.15"] = "rbxassetid://128593293972809", ["1.35"] = "rbxassetid://81678930506397" }, Loop = true, Priority = "Idle", Procedural = { Keys = {
 			{ Phase = "Loop", At = 0, Pose = "BlockStanceA" },
 			{ Phase = "Loop", At = 0.5, Pose = "BlockStanceB" },
 			{ Phase = "Loop", At = 1, Pose = "BlockStanceA" },
 		} } },
 		-- Recoil inside the guard (BlockStun): the guard is knocked back toward the face, then reset.
-		BlockHit = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://138200972624572", ["1.00"] = "rbxassetid://138200972624572", ["1.15"] = "rbxassetid://138200972624572", ["1.35"] = "rbxassetid://138200972624572" }, Procedural = { Keys = {
+		BlockHit = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://99218058155318", ["1.00"] = "rbxassetid://99218058155318", ["1.15"] = "rbxassetid://99218058155318", ["1.35"] = "rbxassetid://99218058155318" }, Procedural = { Keys = {
 			{ Phase = "Stun", At = 0, Pose = "BlockGuardA", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.18, Pose = "BlockRecoil", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.6, Pose = "BlockRecoilHold" },
 			{ Phase = "Stun", At = 1, Pose = "BlockGuardA" },
 		} } },
 		-- Guard broken: arms knocked open, a stagger back, held open for the whole duration.
-		GuardBroken = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://97457735005543", ["1.00"] = "rbxassetid://127366173379758", ["1.15"] = "rbxassetid://98999261059999", ["1.35"] = "rbxassetid://136908742624935" }, Procedural = { Keys = {
+		GuardBroken = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://131645460950977", ["1.00"] = "rbxassetid://102369517356934", ["1.15"] = "rbxassetid://124106936827604", ["1.35"] = "rbxassetid://98567890576282" }, Procedural = { Keys = {
 			{ Phase = "Stun", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.08, Pose = "GuardBrokenSnap", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.45, Pose = "GuardBrokenSway" },
@@ -662,33 +662,33 @@ Config.Combat.Animations = {
 		-- WeaveHold (a looping single pose) keeps that pose while the weaver stays in WeaveCounter, and the
 		-- controller fades it out when the state ends. The L slots are the same slip to the character's left
 		-- (generated on their own: a mirror would turn the orthodox stance into a southpaw one). Whole body.
-		Weave = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://71435895578537", ["1.00"] = "rbxassetid://96275501898070", ["1.15"] = "rbxassetid://114303448756294", ["1.35"] = "rbxassetid://97535609236572" }, Procedural = { Keys = {
+		Weave = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://133188880632151", ["1.00"] = "rbxassetid://104588924265004", ["1.15"] = "rbxassetid://137050372652344", ["1.35"] = "rbxassetid://115325949855384" }, Procedural = { Keys = {
 			{ Phase = "Stun", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "In" },
 			{ Phase = "Stun", At = 1, Pose = "WeaveSlip" },
 		} } },
-		WeaveHold = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://120791728559752", ["1.00"] = "rbxassetid://72213224918358", ["1.15"] = "rbxassetid://102202492009584", ["1.35"] = "rbxassetid://112505533304955" }, Loop = true, Procedural = { Keys = {
+		WeaveHold = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://89244912478514", ["1.00"] = "rbxassetid://135441731671934", ["1.15"] = "rbxassetid://75155947163488", ["1.35"] = "rbxassetid://77689557695915" }, Loop = true, Procedural = { Keys = {
 			{ Phase = "Loop", At = 0, Pose = "WeaveSlip" },
 			{ Phase = "Loop", At = 1, Pose = "WeaveSlip" },
 		} } },
-		WeaveL = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://94167170099839", ["1.00"] = "rbxassetid://112718006916578", ["1.15"] = "rbxassetid://130039572043382", ["1.35"] = "rbxassetid://115375870908839" }, Procedural = { Keys = {
+		WeaveL = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://126033712924895", ["1.00"] = "rbxassetid://118442228653883", ["1.15"] = "rbxassetid://83014179655733", ["1.35"] = "rbxassetid://74480277625190" }, Procedural = { Keys = {
 			{ Phase = "Stun", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "In" },
 			{ Phase = "Stun", At = 1, Pose = "WeaveSlipL" },
 		} } },
-		WeaveHoldL = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://87538344556031", ["1.00"] = "rbxassetid://89176922999364", ["1.15"] = "rbxassetid://88214699516801", ["1.35"] = "rbxassetid://121180641433237" }, Loop = true, Procedural = { Keys = {
+		WeaveHoldL = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://78276721389529", ["1.00"] = "rbxassetid://92356049216072", ["1.15"] = "rbxassetid://77906970790593", ["1.35"] = "rbxassetid://93599135597903" }, Loop = true, Procedural = { Keys = {
 			{ Phase = "Loop", At = 0, Pose = "WeaveSlipL" },
 			{ Phase = "Loop", At = 1, Pose = "WeaveSlipL" },
 		} } },
 		-- A weave that dodged nothing (WeaveRecovery, MissRecoverySeconds) continues from the evaded pose (its
 		-- first key is the Weave end pose, so there is no jump): over-balanced, a stumbling catch step, the guard
 		-- collapsed, then a slow hunched recovery. Reads as punishable.
-		WeaveMiss = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://134274454120207", ["1.00"] = "rbxassetid://133591597318423", ["1.15"] = "rbxassetid://94950673147400", ["1.35"] = "rbxassetid://85499380162733" }, Procedural = { Keys = {
+		WeaveMiss = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://85663298624977", ["1.00"] = "rbxassetid://125403856962657", ["1.15"] = "rbxassetid://87919325991575", ["1.35"] = "rbxassetid://107487478752326" }, Procedural = { Keys = {
 			{ Phase = "Stun", At = 0, Pose = "WeaveSlip" },
 			{ Phase = "Stun", At = 0.22, Pose = "WeaveMissLurch", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.55, Pose = "WeaveMissCatch" },
 			{ Phase = "Stun", At = 0.85, Pose = "WeaveMissHold" },
 			{ Phase = "Stun", At = 1, Pose = "Guard" },
 		} } },
-		WeaveMissL = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://87496826302146", ["1.00"] = "rbxassetid://79533903689113", ["1.15"] = "rbxassetid://108165756614799", ["1.35"] = "rbxassetid://85616136120933" }, Procedural = { Keys = {
+		WeaveMissL = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://140023531359359", ["1.00"] = "rbxassetid://129912297305730", ["1.15"] = "rbxassetid://129121001884932", ["1.35"] = "rbxassetid://94535690004952" }, Procedural = { Keys = {
 			{ Phase = "Stun", At = 0, Pose = "WeaveSlipL" },
 			{ Phase = "Stun", At = 0.22, Pose = "WeaveMissLurchL", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.55, Pose = "WeaveMissCatchL" },
@@ -697,7 +697,7 @@ Config.Combat.Animations = {
 		} } },
 		-- The attacker whose blow was weaved (Staggered, AttackerStaggerSeconds): the striking arm overextended
 		-- and swept past the target, the body twisted off the line of the strike, a stumbling step forward.
-		Staggered = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://80942308464035", ["1.00"] = "rbxassetid://82439240186068", ["1.15"] = "rbxassetid://134393741185815", ["1.35"] = "rbxassetid://135908519628184" }, Procedural = { Keys = {
+		Staggered = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://109348012931441", ["1.00"] = "rbxassetid://104379073949930", ["1.15"] = "rbxassetid://124070266492990", ["1.35"] = "rbxassetid://100396400401324" }, Procedural = { Keys = {
 			{ Phase = "Stun", At = 0, Pose = "StaggeredOver", Ease = "Cubic", Direction = "Out" },
 			{ Phase = "Stun", At = 0.3, Pose = "StaggeredStumble" },
 			{ Phase = "Stun", At = 0.72, Pose = "StaggeredBrace" },
@@ -1514,8 +1514,8 @@ Config.Ui = {
 		FirstPersonTransparency = 0.95, -- the local head's LocalTransparencyModifier at or above this = first person
 		Caps = {
 			MaxLightEmission = 0.6, -- never 1 like the hit flash
-			MaxEmittersPerCharacter = 28, -- 20 shell glows on R15 + 2 Ren emitters (24 before Ren, 2026-10-28)
-			MaxRatePerCharacter = 200, -- Ten shell 140 while it fades out under Ren + Ren smoke 10 (170 before Ren)
+			MaxEmittersPerCharacter = 28, -- 20 shell glows on R15 + Ren emitters (V4: 6, measured 26 in all; V3: 7; V2 and round 12: 5; 24 before Ren, 2026-10-28)
+			MaxRatePerCharacter = 260, -- Ten shell 140 while it fades out under Ren + Ren V4 about 76 (V3 129; up to x1.2 in the start surge; the cap scales them during the 0.35 s Ten fade) (200 in rounds 4-10)
 			MaxAliveParticles = 240, -- per character: sum of rate x mean lifetime
 			MaxCharacters = 6, -- nearest characters drawn
 			MaxSceneParticles = 800,
@@ -1535,13 +1535,30 @@ Config.Ui = {
 			-- art/vfx/aura_wisp_soft (Blender script): curly white wisp, 4x4 flipbook played once per particle.
 			Wisp = { Id = "", StudioPreview = "rbxasset://textures/nen/aura_wisp_soft_4x4.png", Grid = "Grid4x4",
 				Fallback = "rbxasset://textures/particles/smoke_main.dds" },
-			-- art/vfx/aura_ren_flame (Blender render): the Ren flame shell, 16 frames looping.
-			-- Not uploaded (Q7 open): Studio preview only. No fallback (owner: no Roblox base effects), so the
-			-- published game draws no Ren aura until it is uploaded.
-			RenFlame = { Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_flame_4x4.png", Grid = "Grid4x4", Fallback = "" },
+			-- art/vfx/aura_ren_shard (Blender render, round 12): one particle's life in 16 frames (grows, flickers,
+			-- thins), played once; filled see-through white with a vertical spray grain. RenEnvelope: a spiky dome
+			-- around the whole body; RenSpike: one tall spike. Not uploaded (Q7 open): Studio preview only. No
+			-- fallback (owner: no Roblox base effects), so the published game draws no Ren aura until they are
+			-- uploaded. (Rounds 4-10 used aura_ren_flame.)
+			RenEnvelope = { Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_envelope_4x4.png", Grid = "Grid4x4", Fallback = "" },
+			RenSpike = { Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_spike_4x4.png", Grid = "Grid4x4", Fallback = "" },
 			-- The Blender wisp of art/vfx/aura_wisp_soft for Ren's smoke, with no fallback (the Ten entry Wisp
 			-- falls back to a built-in texture, which Ren may not use).
 			RenSmoke = { Id = "", StudioPreview = "rbxasset://textures/nen/aura_wisp_soft_4x4.png", Grid = "Grid4x4", Fallback = "" },
+			-- art/vfx/aura_ren_blades (Blender render, Ren look v2): RenBlade, a tuft of thin sharp blades; RenStreak,
+			-- one long thin blade; RenSpire, a jagged flame tip; each a 16-frame shimmer loop played from a random frame. RenSpark: one soft dot
+			-- (single image). Studio preview only, no fallback (same rules as above).
+			RenBlade = { Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_blade_4x4.png", Grid = "Grid4x4", Fallback = "" },
+			RenStreak = { Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_streak_4x4.png", Grid = "Grid4x4", Fallback = "" },
+			RenSpire = { Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_spire_4x4.png", Grid = "Grid4x4", Fallback = "" }, -- round 3: jagged top spike
+			-- Look V4: the round-10 flame envelope (art/vfx/aura_ren_flame, approved 2026-10-30), back as V4's base.
+			RenFlame = { Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_flame_4x4.png", Grid = "Grid4x4", Fallback = "" },
+			-- A soft glow of the same flame's silhouette, no outline (art/vfx/aura_ren_flame/aura_ren_flame_soft.py): V4's waves.
+			RenFlameSoft = { Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_flame_soft_4x4.png", Grid = "Grid4x4", Fallback = "" },
+			-- Look V3: the glow fan behind the body and the speed lines (same generator, same rules).
+			RenGlow = { Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_glow_4x4.png", Grid = "Grid4x4", Fallback = "" },
+			RenLine = { Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_line_4x4.png", Grid = "Grid4x4", Fallback = "" },
+			RenSpark = { Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_spark.png", Fallback = "" },
 		},
 		Layers = {
 			Ten = {
@@ -1677,6 +1694,16 @@ Config.Ui = {
 				},
 			},
 			--[[
+				Round 12 (owner, 2026-10-30: round 11 "does not look like what I sent at all"): the reference read
+				frame by frame is mostly big see-through domes around the whole body, spiky on top, flashing in
+				quick succession, plus single spikes; all filled white with a vertical spray grain (not strands).
+				Envelope (domes) + Shards / Crown / Flares (spikes) + Smoke.
+				Round 11 (owner, 2026-10-30, new Gyazo 83240d25...: "as if the aura is coming out of the body",
+				the usual Roblox-game aura, without the beads): many see-through streaky flame shards shoot up and
+				out of the body and fade; tall ones above the head, broad ones flaring out at the feet; smoke
+				curling over the body. The shards are particles, each pointing along its motion
+				(VelocityParallel); the textures are one shard's life (art/vfx/aura_ren_shard, played once).
+				Rounds 4-10 (one persistent flame billboard) are replaced.
 				Round 4 (owner, 2026-10-29: a sketch of a fire-shaped outline, "like fire, not needles", and an
 				anime frame of Killua and Gon's Ren, "white around the edges, transparent closer to the body"): one
 				flame shell modelled in Blender (body ellipsoids + broad curved flame tongues, merged), rendered as
@@ -1705,8 +1732,6 @@ Config.Ui = {
 			Ren = {
 				Enabled = true,
 				ReferenceHeight = 5.2, -- studs, a default R15 avatar
-				-- The Ren colour: DefaultColor with this HSV change (same hue, almost white like the reference).
-				ColorShift = { SaturationScale = 0.35, ValueOffset = 0.05 },
 				FadeInSeconds = 0.35, -- Ren becomes Active: the aura grows out from the feet
 				FadeOutSeconds = 0.3, -- Ren ends: the aura shrinks back and fades
 				GrowFrom = 0.35, -- size at the start of the fade-in, as a fraction of the full size
@@ -1715,56 +1740,663 @@ Config.Ui = {
 				-- anchor moved further than this (studs): a locked particle stays where it was emitted.
 				PersistentRefreshSeconds = 15,
 				PersistentMoveTolerance = 0.03,
-				Flames = {
-					-- The aura itself: the Blender flame shell (art/vfx/aura_ren_flame), 16 frames looping, white at
-					-- its outline and clear inside. Persistent: exactly one particle while Ren is drawn (no
-					-- overlapping copies, so no ghosting); it fades by opacity and is cleared when Ren ends.
-					Flame = {
-						Texture = "RenFlame",
-						FlipbookMode = "Loop",
-						FlipbookFramerate = { 20, 20 }, -- 12 before 2026-10-30 (owner: faster, "fierce")
-						Persistent = true,
-						Offset = 0.75, -- the texture's centre (its cell spans 1.6 body heights, feet near its bottom)
-						LockedToPart = true,
-						Shape = "Box",
-						-- A full billboard: the same picture from every camera angle. (Round 5 kept it upright and
-						-- faded in a flat top-view ring from above; the owner saw the two swap during fights.)
-						Orientation = "FacingCamera",
-						Rotation = { 0, 0 },
-						Rate = { 0, 0, 0 },
-						Lifetime = { { 20, 20 }, { 20, 20 }, { 20, 20 } }, -- Roblox maximum; replaced every PersistentRefreshSeconds
-						Speed = { { 0, 0 }, { 0, 0 }, { 0, 0 } },
-						Size = { { 4.16, 4.16 }, { 4.16, 4.16 }, { 4.16, 4.16 } }, -- the drawn quad is 2 x Size (measured): 1.6 body heights
-						Opacity = { 1, 1, 1 }, -- the texture holds the gradient
-						Rise = { 0, 0, 0 },
-						Drag = { 0, 0, 0 },
-						RotSpeed = { 0, 0, 0 },
-						LightEmission = { 0.3, 0.3, 0.3 },
-						Brightness = { 1.5, 1.5, 1.5 },
-						ZOffset = { -0.6, -0.6, -0.6 }, -- just behind the body
-						Flicker = { Amount = { 0, 0, 0 }, Hz = { 1, 1, 1 } },
+				-- Which look Ren draws: "V4" (owner, 2026-10-31, the round-10 flame + layers; pending review), "V3"
+				-- (owner, 2026-10-30, the layered glow look after a drawing),
+				-- "V2" (owner brief 2026-10-30, the blade volume, rounds 1-4) or "Round12" (kept until a look is
+				-- approved). Each look has its own colour shift (DefaultColor with this HSV change, same hue) and
+				-- emitters (Flames).
+				Look = "V4",
+				Looks = {
+					--[[
+						Ren look V4 (owner, 2026-10-31: sent the round-10 flame texture, "change Ren again, you used
+						this before. Add layers to make it feel like aura is coming out in different ways"). The
+						approved round-10 flame is the base; the layers show the aura leaving the body in different
+						ways: waves of the flame pouring out (FlameWave), bursts of blades shooting
+						out (Blades), smoke leaking up (Smoke), speed lines rising (Lines), streaks at the feet
+						(Splash). Colour as V3 (white). 2026-10-31: the sparks were removed (owner: "the particles that
+						look like beads").
+					]]
+					V4 = {
+						ColorShift = { SaturationScale = 0.15, ValueOffset = 0.08 }, -- white, a faint cool tint (as V3)
+						Surge = { Amount = 0.2, Seconds = 2.5 }, -- rates and lengths x (1 + Amount) at the start (not the flames)
+						Flames = {
+							-- The base: the round-10 flame envelope the owner approved (art/vfx/aura_ren_flame, white
+							-- edge, clear inside, tight to the body): one persistent camera-facing particle behind the
+							-- body, its cell 1.6 body heights, centre 0.75 above the feet. Same values as round 10.
+							Flame = {
+								Texture = "RenFlame",
+								FlipbookMode = "Loop",
+								FlipbookFramerate = { 20, 20 },
+								Persistent = true,
+								Offset = 0.75,
+								LockedToPart = true,
+								Shape = "Box",
+								Orientation = "FacingCamera",
+								Rotation = { 0, 0 },
+								Rate = { 0, 0, 0 },
+								Lifetime = { { 20, 20 }, { 20, 20 }, { 20, 20 } }, -- Roblox maximum; replaced every PersistentRefreshSeconds
+								Speed = { { 0, 0 }, { 0, 0 }, { 0, 0 } },
+								Size = { { 4.16, 4.16 }, { 4.16, 4.16 }, { 4.16, 4.16 } }, -- the quad is 2 x Size: 1.6 body heights
+								Opacity = { 1, 1, 1 }, -- the texture holds the gradient
+								Rise = { 0, 0, 0 },
+								Drag = { 0, 0, 0 },
+								RotSpeed = { 0, 0, 0 },
+								LightEmission = { 0.3, 0.3, 0.3 },
+								Brightness = { 1.5, 1.5, 1.5 },
+								ZOffset = { -0.6, -0.6, -0.6 }, -- just behind the body
+								Flicker = { Amount = { 0, 0, 0 }, Hz = { 1, 1, 1 } },
+							},
+							-- Waves of the same flame pouring out: a copy every ~0.5 s grows from the inner flame's size to
+							-- 1.3x while it fades; it rises as it grows (Speed), so its bottom stays on the ground. Not
+							-- persistent: each wave lives about a second, locked to the character. 2026-10-31 (owner: the
+							-- outer layers drew extra outlines; "keep the inner layer only unless you are able to blend the
+							-- layers properly"): drawn with the soft glow of the flame, no outline, so they blend.
+							FlameWave = {
+								Texture = "RenFlameSoft",
+								FlipbookMode = "Loop",
+								FlipbookFramerate = { 20, 20 },
+								Offset = 0.75,
+								LockedToPart = true,
+								Shape = "Box",
+								ShapeStyle = "Volume",
+								EmissionDirection = "Top",
+								SpreadAngle = { 0, 0 },
+								Orientation = "FacingCamera",
+								Rotation = { 0, 0 },
+								Rate = { 2, 2, 2 },
+								Lifetime = { { 0.9, 1.1 }, { 0.9, 1.1 }, { 0.9, 1.1 } },
+								Speed = { { 1.3, 1.3 }, { 1.3, 1.3 }, { 1.3, 1.3 } }, -- the centre rises as fast as the half size grows
+								Size = { { 4.16, 5.4 }, { 4.16, 5.4 }, { 4.16, 5.4 } }, -- birth to death: 1.6 -> 2.1 body heights
+								Opacity = { 0.5, 0.5, 0.5 },
+								Rise = { 0, 0, 0 },
+								Drag = { 0, 0, 0 },
+								RotSpeed = { 0, 0, 0 },
+								LightEmission = { 0.3, 0.3, 0.3 },
+								Brightness = { 1.4, 1.4, 1.4 },
+								ZOffset = { -0.9, -0.9, -0.9 }, -- behind the inner flame
+								Flicker = { Amount = { 0.15, 0.15, 0.15 }, Hz = { 2, 2, 2 } },
+							},
+							-- Bursts: blades shooting out of the shoulders and arms (as v2): born on most of an ellipsoid around the body (ShapePartial),
+							-- straight out of it; Rise bends them up, so they lean out in a V like the reference.
+							Blades = {
+								Texture = "RenBlade",
+								FlipbookMode = "Loop",
+								FlipbookFramerate = { 8, 12 },
+								Emit = "Body",
+								LockedToPart = true,
+								Shape = "Sphere",
+								ShapeStyle = "Surface",
+								ShapePartial = 0.6, -- the top 60% of the ellipsoid: sideways to up, never down (round 4: a starburst at 0.85)
+								EmissionDirection = "Top",
+								SpreadAngle = { 8, 8 },
+								Orientation = "VelocityParallel",
+								Rotation = { -100, -80 },
+								Rate = { 24, 24, 24 },
+								Lifetime = { { 0.45, 0.65 }, { 0.45, 0.65 }, { 0.45, 0.65 } },
+								Speed = { { 3, 6 }, { 3, 6 }, { 3, 6 } },
+								Size = { { 1.4, 2.2 }, { 1.4, 2.2 }, { 1.4, 2.2 } },
+								Opacity = { 0.8, 0.8, 0.8 },
+								Rise = { 12, 12, 12 },
+								Drag = { 2, 2, 2 },
+								RotSpeed = { 0, 0, 0 },
+								LightEmission = { 0.6, 0.6, 0.6 },
+								Brightness = { 1.6, 1.6, 1.6 },
+								ZOffset = { -1.0, -1.0, -1.0 }, -- the blades born in front stay behind the face
+								Flicker = { Amount = { 0.15, 0.15, 0.15 }, Hz = { 3, 3, 3 } },
+							},
+							-- A little aura leaking off the body like smoke: soft wisps born in a box around the body,
+							-- rising a little and dissolving in place (flipbook played once), locked to the character.
+							Smoke = {
+								Texture = "RenSmoke",
+								Emit = "Body",
+								LockedToPart = true,
+								Shape = "Box",
+								ShapeStyle = "Volume",
+								Orientation = "FacingCamera",
+								Rate = { 14, 14, 14 }, -- 10 in rounds 3-10; the reference curls more smoke over the body
+								Lifetime = { { 0.9, 1.4 }, { 0.9, 1.4 }, { 0.9, 1.4 } },
+								Speed = { { 0.2, 0.6 }, { 0.2, 0.6 }, { 0.2, 0.6 } },
+								Size = { { 0.7, 1.3 }, { 0.7, 1.3 }, { 0.7, 1.3 } },
+								Opacity = { 0.65, 0.65, 0.65 },
+								Rise = { 0.8, 0.8, 0.8 },
+								Drag = { 1, 1, 1 },
+								RotSpeed = { 20, 20, 20 },
+								LightEmission = { 0.15, 0.15, 0.15 },
+								Brightness = { 1.3, 1.3, 1.3 },
+								ZOffset = { 0.95, 0.95, 0.95 }, -- pulled in front of the body: white on the white aura behind would not show
+								Flicker = { Amount = { 0.2, 0.2, 0.2 }, Hz = { 2, 2, 2 } },
+							},
+							-- Speed lines: thin fast lines rising from the top face of a flat box at the feet, along the body.
+							Lines = {
+								Texture = "RenLine",
+								FlipbookMode = "Loop",
+								FlipbookFramerate = { 8, 12 },
+								Offset = 0.08,
+								AnchorSize = { 0.42, 0.04, 0.26 },
+								LockedToPart = true,
+								Shape = "Box",
+								ShapeStyle = "Surface",
+								EmissionDirection = "Top",
+								SpreadAngle = { 4, 4 },
+								Orientation = "VelocityParallel",
+								Rotation = { -91, -89 },
+								Rate = { 20, 20, 20 },
+								Lifetime = { { 0.2, 0.3 }, { 0.2, 0.3 }, { 0.2, 0.3 } },
+								Speed = { { 14, 20 }, { 14, 20 }, { 14, 20 } },
+								Size = { { 0.7, 1.0 }, { 0.7, 1.0 }, { 0.7, 1.0 } },
+								Opacity = { 0.7, 0.7, 0.7 },
+								Rise = { 0, 0, 0 },
+								Drag = { 0, 0, 0 },
+								RotSpeed = { 0, 0, 0 },
+								LightEmission = { 0.6, 0.6, 0.6 },
+								Brightness = { 1.5, 1.5, 1.5 },
+								ZOffset = { -0.4, -0.4, -0.4 },
+								Flicker = { Amount = { 0.2, 0.2, 0.2 }, Hz = { 3, 3, 3 } },
+							},
+							-- Long streaks shooting out almost flat along the ground at the feet, angling a little up.
+							Splash = {
+								Texture = "RenStreak",
+								FlipbookMode = "Loop",
+								FlipbookFramerate = { 8, 12 },
+								Offset = 0.04,
+								LockedToPart = true,
+								Shape = "Box",
+								ShapeStyle = "Volume",
+								EmissionDirection = "Right",
+								SpreadAngle = { 12, 180 }, -- Y: all the way around the vertical axis; X: a little up and down (measured)
+								Orientation = "VelocityParallel",
+								Rotation = { -94, -86 },
+								Rate = { 16, 16, 16 },
+								Lifetime = { { 0.3, 0.45 }, { 0.3, 0.45 }, { 0.3, 0.45 } },
+								Speed = { { 5, 9 }, { 5, 9 }, { 5, 9 } },
+								Size = { { 1.6, 2.8 }, { 1.6, 2.8 }, { 1.6, 2.8 } }, -- birth to death (it grows); the quad is 2 x Size
+								Opacity = { 1, 1, 1 },
+								Rise = { 4, 4, 4 },
+								Drag = { 2, 2, 2 },
+								RotSpeed = { 0, 0, 0 },
+								LightEmission = { 0.6, 0.6, 0.6 },
+								Brightness = { 1.6, 1.6, 1.6 },
+								ZOffset = { -0.3, -0.3, -0.3 },
+								Flicker = { Amount = { 0.2, 0.2, 0.2 }, Hz = { 3, 3, 3 } },
+							},
+						},
 					},
-					-- A little aura leaking off the body like smoke: soft wisps born in a box around the body,
-					-- rising a little and dissolving in place (flipbook played once), locked to the character.
-					Smoke = {
-						Texture = "RenSmoke",
-						Emit = "Body",
-						LockedToPart = true,
-						Shape = "Box",
-						ShapeStyle = "Volume",
-						Orientation = "FacingCamera",
-						Rate = { 10, 10, 10 },
-						Lifetime = { { 0.9, 1.4 }, { 0.9, 1.4 }, { 0.9, 1.4 } },
-						Speed = { { 0.2, 0.6 }, { 0.2, 0.6 }, { 0.2, 0.6 } },
-						Size = { { 0.6, 1.1 }, { 0.6, 1.1 }, { 0.6, 1.1 } },
-						Opacity = { 0.5, 0.5, 0.5 },
-						Rise = { 0.8, 0.8, 0.8 },
-						Drag = { 1, 1, 1 },
-						RotSpeed = { 20, 20, 20 },
-						LightEmission = { 0.15, 0.15, 0.15 },
-						Brightness = { 1.3, 1.3, 1.3 },
-						ZOffset = { 0.95, 0.95, 0.95 }, -- pulled in front of the body: white on the white aura behind would not show
-						Flicker = { Amount = { 0.2, 0.2, 0.2 }, Hz = { 2, 2, 2 } },
+					--[[
+						Ren look V3 (owner, 2026-10-30, after v2 round 4: "the aura is weak, it has to look like this
+						picture" (a "super saiyan"-style drawing), "without the lightning", "still white", "maybe add
+						layers of different auras"). Layers: Glow (a dense glow fan behind the body, the strength of the
+						picture), Blades (rim spikes fanning up and out), Plume and Spire (the top fan), Lines (speed
+						lines rising along the body), Splash and Sparks (from v2). Our own Blender render; nothing is
+						copied from the picture.
+					]]
+					V3 = {
+						ColorShift = { SaturationScale = 0.15, ValueOffset = 0.08 }, -- white, a faint cool tint
+						Surge = { Amount = 0.2, Seconds = 2.5 }, -- rates and lengths x (1 + Amount) at the start, easing back
+						Flames = {
+							-- The glow behind the body (the picture's dense fill): one persistent camera-facing
+							-- particle, a fan opening upward from the feet, bright around the body, a rim of sharp
+							-- spikes (art/vfx/aura_ren_blades, aura_ren_glow: its cell spans 2.4 body heights, feet
+							-- 0.1 above its bottom, so its centre is 1.1 body heights above the feet). Behind the blades.
+							Glow = {
+								Texture = "RenGlow",
+								FlipbookMode = "Loop",
+								FlipbookFramerate = { 12, 12 },
+								Persistent = true,
+								Offset = 1.1,
+								LockedToPart = true,
+								Shape = "Box",
+								Orientation = "FacingCamera",
+								Rotation = { 0, 0 },
+								Rate = { 0, 0, 0 },
+								Lifetime = { { 20, 20 }, { 20, 20 }, { 20, 20 } }, -- Roblox maximum; replaced every PersistentRefreshSeconds
+								Speed = { { 0, 0 }, { 0, 0 }, { 0, 0 } },
+								Size = { { 6.24, 6.24 }, { 6.24, 6.24 }, { 6.24, 6.24 } }, -- the quad is 2 x Size: 2.4 body heights
+								Opacity = { 1, 1, 1 }, -- the texture holds the gradient
+								Rise = { 0, 0, 0 },
+								Drag = { 0, 0, 0 },
+								RotSpeed = { 0, 0, 0 },
+								LightEmission = { 0.6, 0.6, 0.6 },
+								Brightness = { 1.5, 1.5, 1.5 },
+								ZOffset = { -1.4, -1.4, -1.4 }, -- behind the body and the blades
+								Flicker = { Amount = { 0.06, 0.06, 0.06 }, Hz = { 2, 2, 2 } },
+							},
+							-- Speed lines: thin fast lines rising from the top face of a flat box at the feet, along the body.
+							Lines = {
+								Texture = "RenLine",
+								FlipbookMode = "Loop",
+								FlipbookFramerate = { 8, 12 },
+								Offset = 0.08,
+								AnchorSize = { 0.42, 0.04, 0.26 },
+								LockedToPart = true,
+								Shape = "Box",
+								ShapeStyle = "Surface",
+								EmissionDirection = "Top",
+								SpreadAngle = { 4, 4 },
+								Orientation = "VelocityParallel",
+								Rotation = { -91, -89 },
+								Rate = { 30, 30, 30 },
+								Lifetime = { { 0.2, 0.3 }, { 0.2, 0.3 }, { 0.2, 0.3 } },
+								Speed = { { 14, 20 }, { 14, 20 }, { 14, 20 } },
+								Size = { { 0.7, 1.0 }, { 0.7, 1.0 }, { 0.7, 1.0 } },
+								Opacity = { 0.75, 0.75, 0.75 },
+								Rise = { 0, 0, 0 },
+								Drag = { 0, 0, 0 },
+								RotSpeed = { 0, 0, 0 },
+								LightEmission = { 0.6, 0.6, 0.6 },
+								Brightness = { 1.5, 1.5, 1.5 },
+								ZOffset = { -0.4, -0.4, -0.4 },
+								Flicker = { Amount = { 0.2, 0.2, 0.2 }, Hz = { 3, 3, 3 } },
+							},
+							-- Long streaks shooting out almost flat along the ground at the feet, angling a little up.
+							Splash = {
+								Texture = "RenStreak",
+								FlipbookMode = "Loop",
+								FlipbookFramerate = { 8, 12 },
+								Offset = 0.04,
+								LockedToPart = true,
+								Shape = "Box",
+								ShapeStyle = "Volume",
+								EmissionDirection = "Right",
+								SpreadAngle = { 12, 180 }, -- Y: all the way around the vertical axis; X: a little up and down (measured)
+								Orientation = "VelocityParallel",
+								Rotation = { -94, -86 },
+								Rate = { 30, 30, 30 },
+								Lifetime = { { 0.3, 0.45 }, { 0.3, 0.45 }, { 0.3, 0.45 } },
+								Speed = { { 5, 9 }, { 5, 9 }, { 5, 9 } },
+								Size = { { 1.6, 2.8 }, { 1.6, 2.8 }, { 1.6, 2.8 } }, -- birth to death (it grows); the quad is 2 x Size
+								Opacity = { 1, 1, 1 },
+								Rise = { 4, 4, 4 },
+								Drag = { 2, 2, 2 },
+								RotSpeed = { 0, 0, 0 },
+								LightEmission = { 0.6, 0.6, 0.6 },
+								Brightness = { 1.6, 1.6, 1.6 },
+								ZOffset = { -0.3, -0.3, -0.3 },
+								Flicker = { Amount = { 0.2, 0.2, 0.2 }, Hz = { 3, 3, 3 } },
+							},
+							-- The mid blades: born on most of an ellipsoid around the body (ShapePartial),
+							-- straight out of it; Rise bends them up, so they lean out in a V like the reference.
+							Blades = {
+								Texture = "RenBlade",
+								FlipbookMode = "Loop",
+								FlipbookFramerate = { 8, 12 },
+								Emit = "Body",
+								LockedToPart = true,
+								Shape = "Sphere",
+								ShapeStyle = "Surface",
+								ShapePartial = 0.6, -- the top 60% of the ellipsoid: sideways to up, never down (round 4: a starburst at 0.85)
+								EmissionDirection = "Top",
+								SpreadAngle = { 8, 8 },
+								Orientation = "VelocityParallel",
+								Rotation = { -100, -80 },
+								Rate = { 30, 30, 30 },
+								Lifetime = { { 0.45, 0.65 }, { 0.45, 0.65 }, { 0.45, 0.65 } },
+								Speed = { { 3, 6 }, { 3, 6 }, { 3, 6 } },
+								Size = { { 2.0, 3.0 }, { 2.0, 3.0 }, { 2.0, 3.0 } },
+								Opacity = { 0.8, 0.8, 0.8 },
+								Rise = { 12, 12, 12 },
+								Drag = { 2, 2, 2 },
+								RotSpeed = { 0, 0, 0 },
+								LightEmission = { 0.6, 0.6, 0.6 },
+								Brightness = { 1.6, 1.6, 1.6 },
+								ZOffset = { -1.0, -1.0, -1.0 }, -- the blades born in front stay behind the face
+								Flicker = { Amount = { 0.15, 0.15, 0.15 }, Hz = { 3, 3, 3 } },
+							},
+							-- The dense plume of tall blades above the head, born on the top face of a flat box at head
+							-- height and flying up with a spread. (A Sphere shape emits radially in every direction and
+							-- ignores EmissionDirection, measured: Box Surface is what sends them up.)
+							Plume = {
+								Texture = "RenBlade",
+								FlipbookMode = "Loop",
+								FlipbookFramerate = { 8, 12 },
+								Offset = 1.0,
+								AnchorSize = { 0.6, 0.1, 0.4 }, -- the emission volume, in body heights
+								LockedToPart = true,
+								Shape = "Box",
+								ShapeStyle = "Surface",
+								EmissionDirection = "Top",
+								SpreadAngle = { 28, 28 },
+								Orientation = "VelocityParallel",
+								Rotation = { -96, -84 },
+								Rate = { 14, 14, 14 },
+								Lifetime = { { 0.4, 0.6 }, { 0.4, 0.6 }, { 0.4, 0.6 } },
+								Speed = { { 3, 5 }, { 3, 5 }, { 3, 5 } },
+								Size = { { 2.2, 3.2 }, { 2.2, 3.2 }, { 2.2, 3.2 } },
+								Opacity = { 0.35, 0.35, 0.35 },
+								Rise = { 3, 3, 3 },
+								Drag = { 2, 2, 2 },
+								RotSpeed = { 0, 0, 0 },
+								LightEmission = { 0.6, 0.6, 0.6 },
+								Brightness = { 1.2, 1.2, 1.2 },
+								ZOffset = { -1.1, -1.1, -1.1 },
+								Flicker = { Amount = { 0.15, 0.15, 0.15 }, Hz = { 3, 3, 3 } },
+							},
+							-- The tall jagged top spike, a few at a time, flickering on and off above the head (Box Surface: straight up).
+							Spire = {
+								Texture = "RenSpire",
+								FlipbookMode = "Loop",
+								FlipbookFramerate = { 10, 14 },
+								Offset = 1.42,
+								LockedToPart = true,
+								Shape = "Box",
+								ShapeStyle = "Surface",
+								EmissionDirection = "Top",
+								SpreadAngle = { 4, 4 },
+								Orientation = "VelocityParallel",
+								Rotation = { -92, -88 },
+								Rate = { 3, 3, 3 },
+								Lifetime = { { 0.3, 0.45 }, { 0.3, 0.45 }, { 0.3, 0.45 } },
+								Speed = { { 2, 4 }, { 2, 4 }, { 2, 4 } },
+								Size = { { 2.8, 3.4 }, { 2.8, 3.4 }, { 2.8, 3.4 } },
+								Opacity = { 0.5, 0.5, 0.5 },
+								Rise = { 0, 0, 0 },
+								Drag = { 0, 0, 0 },
+								RotSpeed = { 0, 0, 0 },
+								LightEmission = { 0.6, 0.6, 0.6 },
+								Brightness = { 1, 1, 1 },
+								ZOffset = { -1.2, -1.2, -1.2 },
+								Flicker = { Amount = { 0.4, 0.4, 0.4 }, Hz = { 3, 3, 3 } },
+							},
+							-- A few tiny white sparks floating up and glinting around the body and feet, in front of it.
+							Sparks = {
+								Texture = "RenSpark",
+								Emit = "Body",
+								LockedToPart = true,
+								Shape = "Box",
+								ShapeStyle = "Volume",
+								Orientation = "FacingCamera",
+								Rate = { 22, 22, 22 },
+								Lifetime = { { 1.2, 1.8 }, { 1.2, 1.8 }, { 1.2, 1.8 } },
+								Speed = { { 0.2, 0.6 }, { 0.2, 0.6 }, { 0.2, 0.6 } },
+								Size = { { 0.13, 0.13 }, { 0.13, 0.13 }, { 0.13, 0.13 } },
+								Opacity = { 1, 1, 1 },
+								Rise = { 0.6, 0.6, 0.6 },
+								Drag = { 1, 1, 1 },
+								RotSpeed = { 90, 90, 90 },
+								LightEmission = { 0.6, 0.6, 0.6 },
+								Brightness = { 2.5, 2.5, 2.5 },
+								ZOffset = { 0.9, 0.9, 0.9 }, -- in front of the body, like the reference's dots over the legs
+								Flicker = { Amount = { 0.3, 0.3, 0.3 }, Hz = { 3, 3, 3 } },
+							},
+						},
+					},
+					--[[
+						Ren look v2 (owner brief 2026-10-30; overrides the "one flat picture, not needles" item of
+						AURA_VFX_DESIGN.md S.1 for Ren only). Target: the owner's Gyazo 83240d25... measured frame by
+						frame (PROJECT_STATUS.md, Ren look v2): a 3D volume of many thin, sharp, see-through white blades
+						(art/vfx/aura_ren_blades), narrow at the feet, widest from the hips to the shoulders (about 0.85
+						body heights out each side), a dense plume of tall blades above the head up to 2 body heights or
+						more, long bright streaks shooting out almost flat at the feet, a flickering top spike and a few
+						floating sparks. Every blade is a particle pointing along its motion (VelocityParallel; Rotation
+						-90 puts the texture's tip forward, measured in round 11), so it reads as a volume from every
+						camera angle; every layer is locked to the character. Blade textures loop (a shimmer) from a
+						random frame. Surge: the first seconds after Ren is drawn are a little stronger (reference).
+					]]
+					V2 = {
+						ColorShift = { SaturationScale = 0.15, ValueOffset = 0.08 }, -- white, a faint cool tint
+						Surge = { Amount = 0.2, Seconds = 2.5 }, -- rates and lengths x (1 + Amount) at the start, easing back
+						Flames = {
+							-- Long streaks shooting out almost flat along the ground at the feet, angling a little up.
+							Splash = {
+								Texture = "RenStreak",
+								FlipbookMode = "Loop",
+								FlipbookFramerate = { 8, 12 },
+								Offset = 0.04,
+								LockedToPart = true,
+								Shape = "Box",
+								ShapeStyle = "Volume",
+								EmissionDirection = "Right",
+								SpreadAngle = { 12, 180 }, -- Y: all the way around the vertical axis; X: a little up and down (measured)
+								Orientation = "VelocityParallel",
+								Rotation = { -94, -86 },
+								Rate = { 30, 30, 30 },
+								Lifetime = { { 0.3, 0.45 }, { 0.3, 0.45 }, { 0.3, 0.45 } },
+								Speed = { { 5, 9 }, { 5, 9 }, { 5, 9 } },
+								Size = { { 1.6, 2.8 }, { 1.6, 2.8 }, { 1.6, 2.8 } }, -- birth to death (it grows); the quad is 2 x Size
+								Opacity = { 1, 1, 1 },
+								Rise = { 4, 4, 4 },
+								Drag = { 2, 2, 2 },
+								RotSpeed = { 0, 0, 0 },
+								LightEmission = { 0.6, 0.6, 0.6 },
+								Brightness = { 1.6, 1.6, 1.6 },
+								ZOffset = { -0.3, -0.3, -0.3 },
+								Flicker = { Amount = { 0.2, 0.2, 0.2 }, Hz = { 3, 3, 3 } },
+							},
+							-- The mid blades: born on most of an ellipsoid around the body (ShapePartial),
+							-- straight out of it; Rise bends them up, so they lean out in a V like the reference.
+							Blades = {
+								Texture = "RenBlade",
+								FlipbookMode = "Loop",
+								FlipbookFramerate = { 8, 12 },
+								Emit = "Body",
+								LockedToPart = true,
+								Shape = "Sphere",
+								ShapeStyle = "Surface",
+								ShapePartial = 0.6, -- the top 60% of the ellipsoid: sideways to up, never down (round 4: a starburst at 0.85)
+								EmissionDirection = "Top",
+								SpreadAngle = { 8, 8 },
+								Orientation = "VelocityParallel",
+								Rotation = { -100, -80 },
+								Rate = { 24, 24, 24 },
+								Lifetime = { { 0.45, 0.65 }, { 0.45, 0.65 }, { 0.45, 0.65 } },
+								Speed = { { 3, 6 }, { 3, 6 }, { 3, 6 } },
+								Size = { { 2.0, 3.0 }, { 2.0, 3.0 }, { 2.0, 3.0 } },
+								Opacity = { 0.7, 0.7, 0.7 },
+								Rise = { 12, 12, 12 },
+								Drag = { 2, 2, 2 },
+								RotSpeed = { 0, 0, 0 },
+								LightEmission = { 0.6, 0.6, 0.6 },
+								Brightness = { 1.5, 1.5, 1.5 },
+								ZOffset = { -1.0, -1.0, -1.0 }, -- the blades born in front stay behind the face
+								Flicker = { Amount = { 0.15, 0.15, 0.15 }, Hz = { 3, 3, 3 } },
+							},
+							-- The dense plume of tall blades above the head, born on the top face of a flat box at head
+							-- height and flying up with a spread. (A Sphere shape emits radially in every direction and
+							-- ignores EmissionDirection, measured: Box Surface is what sends them up.)
+							Plume = {
+								Texture = "RenBlade",
+								FlipbookMode = "Loop",
+								FlipbookFramerate = { 8, 12 },
+								Offset = 1.0,
+								AnchorSize = { 0.42, 0.1, 0.3 }, -- the emission volume, in body heights
+								LockedToPart = true,
+								Shape = "Box",
+								ShapeStyle = "Surface",
+								EmissionDirection = "Top",
+								SpreadAngle = { 16, 16 },
+								Orientation = "VelocityParallel",
+								Rotation = { -96, -84 },
+								Rate = { 8, 8, 8 },
+								Lifetime = { { 0.4, 0.6 }, { 0.4, 0.6 }, { 0.4, 0.6 } },
+								Speed = { { 3, 5 }, { 3, 5 }, { 3, 5 } },
+								Size = { { 2.0, 3.0 }, { 2.0, 3.0 }, { 2.0, 3.0 } },
+								Opacity = { 0.12, 0.12, 0.12 },
+								Rise = { 3, 3, 3 },
+								Drag = { 2, 2, 2 },
+								RotSpeed = { 0, 0, 0 },
+								LightEmission = { 0.6, 0.6, 0.6 },
+								Brightness = { 0.8, 0.8, 0.8 },
+								ZOffset = { -1.1, -1.1, -1.1 },
+								Flicker = { Amount = { 0.15, 0.15, 0.15 }, Hz = { 3, 3, 3 } },
+							},
+							-- The tall jagged top spike, a few at a time, flickering on and off above the head (Box Surface: straight up).
+							Spire = {
+								Texture = "RenSpire",
+								FlipbookMode = "Loop",
+								FlipbookFramerate = { 10, 14 },
+								Offset = 1.42,
+								LockedToPart = true,
+								Shape = "Box",
+								ShapeStyle = "Surface",
+								EmissionDirection = "Top",
+								SpreadAngle = { 4, 4 },
+								Orientation = "VelocityParallel",
+								Rotation = { -92, -88 },
+								Rate = { 3, 3, 3 },
+								Lifetime = { { 0.3, 0.45 }, { 0.3, 0.45 }, { 0.3, 0.45 } },
+								Speed = { { 2, 4 }, { 2, 4 }, { 2, 4 } },
+								Size = { { 2.8, 3.4 }, { 2.8, 3.4 }, { 2.8, 3.4 } },
+								Opacity = { 0.3, 0.3, 0.3 },
+								Rise = { 0, 0, 0 },
+								Drag = { 0, 0, 0 },
+								RotSpeed = { 0, 0, 0 },
+								LightEmission = { 0.6, 0.6, 0.6 },
+								Brightness = { 1, 1, 1 },
+								ZOffset = { -1.2, -1.2, -1.2 },
+								Flicker = { Amount = { 0.4, 0.4, 0.4 }, Hz = { 3, 3, 3 } },
+							},
+							-- A few tiny white sparks floating up and glinting around the body and feet, in front of it.
+							Sparks = {
+								Texture = "RenSpark",
+								Emit = "Body",
+								LockedToPart = true,
+								Shape = "Box",
+								ShapeStyle = "Volume",
+								Orientation = "FacingCamera",
+								Rate = { 22, 22, 22 },
+								Lifetime = { { 1.2, 1.8 }, { 1.2, 1.8 }, { 1.2, 1.8 } },
+								Speed = { { 0.2, 0.6 }, { 0.2, 0.6 }, { 0.2, 0.6 } },
+								Size = { { 0.13, 0.13 }, { 0.13, 0.13 }, { 0.13, 0.13 } },
+								Opacity = { 1, 1, 1 },
+								Rise = { 0.6, 0.6, 0.6 },
+								Drag = { 1, 1, 1 },
+								RotSpeed = { 90, 90, 90 },
+								LightEmission = { 0.6, 0.6, 0.6 },
+								Brightness = { 2.5, 2.5, 2.5 },
+								ZOffset = { 0.9, 0.9, 0.9 }, -- in front of the body, like the reference's dots over the legs
+								Flicker = { Amount = { 0.3, 0.3, 0.3 }, Hz = { 3, 3, 3 } },
+							},
+						},
+					},
+					-- Round 12 (the previous look, see the comment above): kept behind Look until V2 is approved.
+					Round12 = {
+						ColorShift = { SaturationScale = 0.35, ValueOffset = 0.05 },
+						Flames = {
+							-- The aura's body (reference, read frame by frame): big see-through domes around the whole
+							-- character, spiky on top, flashing in quick succession (about 4 overlap). Each faces the camera,
+							-- upright, centred on the body (its cell is 2 body heights: Size = 1 body height, centre 1 body
+							-- height above the feet), grows a little and rises slowly; behind the body.
+							Envelope = {
+								Texture = "RenEnvelope",
+								Offset = 1.0,
+								LockedToPart = true,
+								Shape = "Sphere",
+								ShapeStyle = "Volume",
+								EmissionDirection = "Top",
+								SpreadAngle = { 0, 0 },
+								Orientation = "FacingCamera",
+								Rotation = { -6, 6 },
+								Rate = { 12, 12, 12 },
+								Lifetime = { { 0.25, 0.4 }, { 0.25, 0.4 }, { 0.25, 0.4 } },
+								Speed = { { 0.5, 1.5 }, { 0.5, 1.5 }, { 0.5, 1.5 } },
+								Size = { { 4.7, 5.4 }, { 4.7, 5.4 }, { 4.7, 5.4 } }, -- birth to death (it grows); the quad is 2 x Size
+								Opacity = { 0.75, 0.75, 0.75 },
+								Rise = { 0, 0, 0 },
+								Drag = { 0, 0, 0 },
+								RotSpeed = { 0, 0, 0 },
+								LightEmission = { 0.3, 0.3, 0.3 },
+								Brightness = { 1.4, 1.4, 1.4 },
+								ZOffset = { -0.8, -0.8, -0.8 },
+								Flicker = { Amount = { 0.2, 0.2, 0.2 }, Hz = { 6, 6, 6 } },
+							},
+							-- Single spikes shooting out of the body: born on most of an ellipsoid around the body
+							-- (ShapePartial: the top 85%, so the legs too), straight out of it; Rise bends the side ones up, so they lean out in
+							-- a V like the reference. Each points along its motion (VelocityParallel; Rotation -90 puts the
+							-- texture's tip forward, measured).
+							Shards = {
+								Texture = "RenSpike",
+								Emit = "Body",
+								LockedToPart = true,
+								Shape = "Sphere",
+								ShapeStyle = "Surface",
+								ShapePartial = 0.85,
+								EmissionDirection = "Top",
+								SpreadAngle = { 8, 8 },
+								Orientation = "VelocityParallel",
+								Rotation = { -90, -90 },
+								Rate = { 45, 45, 45 },
+								Lifetime = { { 0.3, 0.45 }, { 0.3, 0.45 }, { 0.3, 0.45 } },
+								Speed = { { 3, 6 }, { 3, 6 }, { 3, 6 } },
+								Size = { { 1.3, 2.3 }, { 1.3, 2.3 }, { 1.3, 2.3 } },
+								Opacity = { 0.8, 0.8, 0.8 },
+								Rise = { 24, 24, 24 },
+								Drag = { 1.5, 1.5, 1.5 },
+								RotSpeed = { 0, 0, 0 },
+								LightEmission = { 0.35, 0.35, 0.35 },
+								Brightness = { 1.5, 1.5, 1.5 },
+								ZOffset = { -1.0, -1.0, -1.0 }, -- the spikes born in front stay behind the face
+								Flicker = { Amount = { 0.25, 0.25, 0.25 }, Hz = { 6, 6, 6 } },
+							},
+							-- The odd tall spike straight up through the middle (reference: a big one above the head).
+							Crown = {
+								Texture = "RenSpike",
+								Offset = 0.72, -- body heights above the feet
+								LockedToPart = true,
+								Shape = "Sphere",
+								ShapeStyle = "Volume",
+								EmissionDirection = "Top",
+								SpreadAngle = { 10, 10 },
+								Orientation = "VelocityParallel",
+								Rotation = { -90, -90 },
+								Rate = { 4, 4, 4 },
+								Lifetime = { { 0.3, 0.45 }, { 0.3, 0.45 }, { 0.3, 0.45 } },
+								Speed = { { 5, 8 }, { 5, 8 }, { 5, 8 } },
+								Size = { { 2.4, 3.2 }, { 2.4, 3.2 }, { 2.4, 3.2 } },
+								Opacity = { 0.75, 0.75, 0.75 },
+								Rise = { 0, 0, 0 },
+								Drag = { 3, 3, 3 },
+								RotSpeed = { 0, 0, 0 },
+								LightEmission = { 0.35, 0.35, 0.35 },
+								Brightness = { 1.5, 1.5, 1.5 },
+								ZOffset = { -1.1, -1.1, -1.1 },
+								Flicker = { Amount = { 0.25, 0.25, 0.25 }, Hz = { 5, 5, 5 } },
+							},
+							-- Fast streaks shooting out almost flat along the ground at the feet.
+							Flares = {
+								Texture = "RenSpike",
+								Offset = 0.04,
+								LockedToPart = true,
+								Shape = "Sphere",
+								ShapeStyle = "Volume",
+								EmissionDirection = "Top",
+								SpreadAngle = { 82, 82 },
+								Orientation = "VelocityParallel",
+								Rotation = { -90, -90 },
+								Rate = { 14, 14, 14 },
+								Lifetime = { { 0.2, 0.3 }, { 0.2, 0.3 }, { 0.2, 0.3 } },
+								Speed = { { 6, 10 }, { 6, 10 }, { 6, 10 } },
+								Size = { { 1.2, 2.0 }, { 1.2, 2.0 }, { 1.2, 2.0 } },
+								Opacity = { 0.75, 0.75, 0.75 },
+								Rise = { 0, 0, 0 },
+								Drag = { 4, 4, 4 },
+								RotSpeed = { 0, 0, 0 },
+								LightEmission = { 0.35, 0.35, 0.35 },
+								Brightness = { 1.5, 1.5, 1.5 },
+								ZOffset = { -0.3, -0.3, -0.3 },
+								Flicker = { Amount = { 0.25, 0.25, 0.25 }, Hz = { 6, 6, 6 } },
+							},
+							-- A little aura leaking off the body like smoke: soft wisps born in a box around the body,
+							-- rising a little and dissolving in place (flipbook played once), locked to the character.
+							Smoke = {
+								Texture = "RenSmoke",
+								Emit = "Body",
+								LockedToPart = true,
+								Shape = "Box",
+								ShapeStyle = "Volume",
+								Orientation = "FacingCamera",
+								Rate = { 14, 14, 14 }, -- 10 in rounds 3-10; the reference curls more smoke over the body
+								Lifetime = { { 0.9, 1.4 }, { 0.9, 1.4 }, { 0.9, 1.4 } },
+								Speed = { { 0.2, 0.6 }, { 0.2, 0.6 }, { 0.2, 0.6 } },
+								Size = { { 0.7, 1.3 }, { 0.7, 1.3 }, { 0.7, 1.3 } },
+								Opacity = { 0.5, 0.5, 0.5 },
+								Rise = { 0.8, 0.8, 0.8 },
+								Drag = { 1, 1, 1 },
+								RotSpeed = { 20, 20, 20 },
+								LightEmission = { 0.15, 0.15, 0.15 },
+								Brightness = { 1.3, 1.3, 1.3 },
+								ZOffset = { 0.95, 0.95, 0.95 }, -- pulled in front of the body: white on the white aura behind would not show
+								Flicker = { Amount = { 0.2, 0.2, 0.2 }, Hz = { 2, 2, 2 } },
+							},
+						},
 					},
 				},
 				--[[
@@ -1775,8 +2407,8 @@ Config.Ui = {
 				Output = {
 					Steps = { 0.25, 0.5, 0.75, 1 },
 					-- Round 5 (owner: "the aura is off when you lower the output"): gentler than before (0.5 / 0.6 at 25%).
-					FlameSize = { 0.72, 0.8, 0.9, 1 }, -- PLACEHOLDER: sprite sizes and offsets
-					Rate = { 0.5, 0.65, 0.82, 1 }, -- PLACEHOLDER: smoke rate
+					FlameSize = { 0.72, 0.8, 0.9, 1 }, -- PLACEHOLDER: particle sizes, speeds and offsets
+					Rate = { 0.5, 0.65, 0.82, 1 }, -- PLACEHOLDER: shard and smoke rates
 					Opacity = { 0.75, 0.83, 0.92, 1 }, -- PLACEHOLDER: opacity of every sprite
 				},
 			},

@@ -4,6 +4,10 @@ Extract frames from a reference video and build a contact sheet, with headless B
 Usage:
   "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup \
       --python tools/vfx/extract_frames.py -- <video> <out_dir> [--every N] [--max M] [--columns C] [--width W]
+      [--count K] [--times T1,T2,...] [--name NAME]
+
+--count K picks K frames evenly spaced over the whole clip (instead of --every/--max); --times picks the
+frames at those times in seconds. --name names the sheet (default contact_sheet).
 
 Writes <out_dir>/frame_XXXX.png (source frame numbers, 1-based) and <out_dir>/contact_sheet.png
 (frames in order, left to right, each labelled only by its position; the frame list is printed).
@@ -27,6 +31,9 @@ def parse_args():
     parser.add_argument("--max", type=int, default=24)
     parser.add_argument("--columns", type=int, default=6)
     parser.add_argument("--width", type=int, default=480, help="frame width in the contact sheet")
+    parser.add_argument("--count", type=int, default=0, help="frames evenly spaced over the clip")
+    parser.add_argument("--times", default="", help="comma-separated times in seconds")
+    parser.add_argument("--name", default="contact_sheet")
     return parser.parse_args(argv)
 
 
@@ -49,7 +56,12 @@ def main():
     scene.frame_start, scene.frame_end = 1, total
     print(f"video {width}x{height}, {total} frames, {fps:.2f} fps")
 
-    frames = list(range(1, total + 1, max(1, args.every)))[: args.max]
+    if args.times:
+        frames = [min(total, max(1, round(float(t) * fps) + 1)) for t in args.times.split(",")]
+    elif args.count > 0:
+        frames = [1 + round(i * (total - 1) / max(1, args.count - 1)) for i in range(args.count)]
+    else:
+        frames = list(range(1, total + 1, max(1, args.every)))[: args.max]
     paths = []
     for frame in frames:
         scene.frame_set(frame)
@@ -74,12 +86,12 @@ def main():
         top = (rows - 1 - row) * cell_h  # Blender pixel rows start at the bottom
         sheet[top:top + cell_h, col * cell_w:(col + 1) * cell_w] = cell
         bpy.data.images.remove(image)
-    out = bpy.data.images.new("contact_sheet", cols * cell_w, rows * cell_h, alpha=True)
+    out = bpy.data.images.new(args.name, cols * cell_w, rows * cell_h, alpha=True)
     out.pixels[:] = sheet.ravel()
-    out.filepath_raw = os.path.join(out_dir, "contact_sheet.png")
+    out.filepath_raw = os.path.join(out_dir, args.name + ".png")
     out.file_format = "PNG"
     out.save()
-    print("frames:", ", ".join(str(f) for f in frames))
+    print("frames:", ", ".join(f"{f} ({(f - 1) / fps:.2f} s)" for f in frames))
     print("contact sheet:", out.filepath_raw)
 
 

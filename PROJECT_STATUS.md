@@ -2,9 +2,19 @@
 
 The living project report, updated after every implementation task. Design rules and the reasoning behind them live in `TECHNICAL_DECISIONS.md`. The independent audit of the Nen foundation is in `AUDIT_REPORT.md`.
 
-- Roblox place: **Hxh proto** (placeId 112377685848522)
+- Roblox place: **MYGAMEE** (placeId 79627866347162, owned by group 720422400; copy of **Hxh proto**, placeId 112377685848522, owned by user 135157861)
 - Repository: **https://github.com/CeylanCin/HxH** (private, branch `main`)
-- **2026-10-30 (latest): Ren look APPROVED (round 10).** The owner approved the Ren aura and asked to keep this style for future techniques: it is now the aura style guide, `AURA_VFX_DESIGN.md` section S. Still open: Ren 25/50/75% looks (placeholder until the owner sends references), texture upload (Q7; the published game shows no Ren aura until then), Zetsu. Not committed (rounds 7-10).
+- **2026-10-31 (latest): combat animations re-uploaded for the group-owned copy MYGAMEE.** M1/M2 had no animation in the published MYGAMEE because the 88 ids belonged to user 135157861 and Roblox only plays animations owned by the experience owner. All 22 slots x 4 scales re-uploaded with group 720422400 as creator (79 assets), ids written to `Config` and pushed to MYGAMEE in Studio. Studio test: 79/79 load, M1 and M2 play the group ids. **Published game: Untested** (you must save + publish). §3zd.
+- **2026-10-31: Ren look V4 adjusted, pending your review.** Beads (sparks) removed; the two outer flame layers now use a soft glow of the flame with no outline, so they blend into one glow around the inner flame (compared side by side with inner-flame-only). §3zc.
+- **2026-10-31: Ren look V4.** Your round-10 flame is back as the base, with layers of aura coming out: flame waves swelling outward, blade bursts, smoke leaking up, speed lines, streaks at the feet, sparks. `Look = "V3"` brings the glow look back. Not committed. §3zb.
+- **2026-10-30: Ren look V3 (layered).** After your drawing ("the aura is weak"): a dense white glow fan behind the body with a spiky rim, the blade spikes, a wider top fan, speed lines, ground streaks and sparks; no lightning, still white. `Look = "V2"` brings round 4 back. **Restart Studio before looking.** Not committed. §3za.
+- **2026-10-30: Ren look v2, round 4.** Fewer, bigger, brighter side spikes leaning out and up in a V, thicker ground streaks, dimmer plume and top spike; now visible from a low camera too. Above the head is still too white and the mid-body a little wide. **Restart Studio before looking.** Not committed. §3z.
+- **2026-10-30: Ren look v2, round 3.** Crisper jagged blades with a bright outline and sawtooth teeth, a jagged top spike instead of a beam, a dimmer plume, more ground streaks and sparks; widths and mid-body density match your clip; the column above the head is still a little too white and the spikes are smaller and fainter than yours. **Restart Studio before looking.** Not committed. §3y.
+- **2026-10-30: Ren look v2, round 2.** Wider, milkier blades, a softer plume, more ground streaks, visible sparks, a slower shimmer; widths match your clip and the mid-body density now matches too; above the head is still a little too white. **Restart Studio before looking** (texture cache). Not committed. §3x.
+- **2026-10-30: Ren look v2, round 1.** Your new brief (clip 1 as the target, the anime clip for the spike shape): Ren is now a 3D volume of thin Blender blade particles (ground splash, blades leaning out of the body, plume above the head, flickering top spike, sparks) behind the flag `Config.Ui.Aura.Layers.Ren.Look` (`"V2"`; `"Round12"` brings round 12 back). Proportions measured on both clips and matched within about 0.1 body heights; each blade still reads thinner and whiter than yours. Not committed. §3w.
+- **2026-10-30: Ren look round 12 (superseded by v2, kept behind the flag).** Round 11 rejected ("does not look like what I sent at all"). Read frame by frame, your GIF is mostly **big see-through domes around the whole body, spiky on top, flashing in quick succession**, plus single spikes leaning out at the sides and streaks at the feet, all filled white with a vertical spray grain. Rebuilt that way in Blender (`art/vfx/aura_ren_shard`: `aura_ren_envelope`, `aura_ren_spike`) and matched at the same body size (`ren_r12_compare.png`). **Restart Studio before looking.** §3v.
+- **2026-10-30: Ren look round 11 (rejected).** Strand shards fanning out of the body. §3u.
+- **2026-10-30: Ren look APPROVED (round 10).** The owner approved the Ren aura and asked to keep this style for future techniques: it is now the aura style guide, `AURA_VFX_DESIGN.md` section S. Still open: Ren 25/50/75% looks (placeholder until the owner sends references), texture upload (Q7; the published game shows no Ren aura until then), Zetsu. Not committed (rounds 7-10).
 - **2026-10-30: Ren look round 10.** Continuous jagged sides (no hook notches) and a spikier top after your gray drawing. §3t.
 - **2026-10-30: Ren look round 9.** The top is one pointed, jagged dome over the head and shoulders after your gray drawing. §3s.
 - **2026-10-30: Ren look round 8 (tighter to the body).** Same flame look, reshaped after your sketch: hugs the body, tall flame above the head, side flames along the body. §3r.
@@ -36,6 +46,7 @@ The living project report, updated after every implementation task. Design rules
 **Status vocabulary:** **Implemented** · **Tested-pass** · **Tested-fail** · **Untested** · **Planned**.
 
 > **Studio notes**
+> - **Ren look round 12 (2026-10-30):** `Config` and `AuraFx` written into the open place; Studio and `src/` match (Config 126771 / 2985239705, AuraFx 39799 / 1957974121). Studio's `content/textures/nen/` holds `aura_ren_envelope_4x4.png` and `aura_ren_spike_4x4.png` (byte-identical to the repo); the round-11 textures and every temporary preview copy were deleted. **Restart Studio** before looking (it cached earlier renders of the dome under the same name), then **save the place**. Your profile was not touched (Ren drawn by setting the public attributes on your character in the client only).
 > - **Ren look round 8 (2026-10-30):** `Config` written into the open place; Studio and `src/` match (Config 122664 / 1941493990, AuraFx 39332 / 3882921248). New `aura_ren_flame_4x4.png` in Studio's `content/textures/nen/` (byte-identical). **Restart Studio** before looking, then **save the place**.
 > - **Ren look round 7 (2026-10-30):** `Config` written into the open place; Studio and `src/` match (Config 122637 / 1878118735, AuraFx 39332 / 3882921248). The new `aura_ren_flame_4x4.png` is in Studio's `content/textures/nen/` (byte-identical to the repo). **Restart Studio** before looking (texture cache), then **save the place**.
 > - **Ren look round 6 (2026-10-29):** `Config` and `AuraFx` written into the open place; Studio and `src/` match (Config 122587 / 4098868032, AuraFx 39332 / 3882921248). `aura_ren_flame_top_4x4.png` removed from Studio's `content/textures/nen/`. **Save the place.**
@@ -209,6 +220,402 @@ StarterPlayer.StarterPlayerScripts.NenClient (LocalScript)
 Key labels follow the player's keyboard layout (`GetStringForKeyCode`). On your AZERTY keyboard the default keys show as **T, W, R** and Meditate as **","**. These are the physical keys you press, because Roblox key codes are physical positions.
 
 ---
+
+## 3zd. Combat animations for the group-owned place MYGAMEE (2026-10-31)
+**Cause.** The owner copied the place to **MYGAMEE** (placeId 79627866347162, game 10773912616) owned by **group 720422400**. An Animation asset only plays in experiences owned by the same user or group, and every id in `Config` belonged to **user 135157861**, so in MYGAMEE every combat track failed (`KeyframeSequenceProvider:GetKeyframeSequenceAsync` in Edit mode: `Animation failed to load`). In Studio the game silently falls back to the placeholders; in the live game there is no placeholder, so nothing animated.
+
+**What changed.**
+- `tools/animation/animation_config.json`: creator is now `{ "type": "group", "id": "720422400" }`.
+- One id manifest per creator: `animation_ids_<type>_<id>.json` (`export_rbxmx.manifest_path`). The old `animation_ids.json` was renamed `animation_ids_user_135157861.json` (unchanged content); the new `animation_ids_group_720422400.json` holds the group ids. `upload_animations.py` and `write_ids_to_config.py` read the manifest of the configured creator.
+- Uploaded 79 assets (88 slot/scale entries, 9 shared) for the group, wrote the ids into `Config.Combat.Animations.Slots` (22 slots, 88 ids) and pushed `Config.luau` to MYGAMEE (old id -> new id replacement in Studio, one-to-one map, 0 unmapped).
+- **Consequence:** with this `Config`, the user-owned **Hxh proto** would lose its live animations. To go back: set the creator back to the user and run `write_ids_to_config.py` (no upload needed, the user manifest is kept).
+
+| Check | Result |
+|---|---|
+| Dry run with the user creator before the switch | **Tested-pass**: 88/88 already uploaded with the same hash (export = current `Config`) |
+| One group upload read back in MYGAMEE (Edit, `GetKeyframeSequenceAsync`) | **Tested-pass**: 4 keyframes (`BlockHit` 1.00) |
+| Studio `Config` vs `src/` | **Tested-pass**: length 153218, Adler-32 882735800 on both sides |
+| All new ids preloaded on the client of a playtest (`ContentProvider:PreloadAsync`) | **Tested-pass**: 79/79 `Success` |
+| Real M1 (left click) and M2 (C key) in a playtest, playing tracks of the player's Animator mapped back to slots | **Tested-pass**: `M1_1@1.35` and `M2@1.35` (your 1.35x avatar) plus `Idle_Combat` played with the group ids |
+| Secrets | **PASS**: the key's first characters appear in no file of the repo |
+| **Published MYGAMEE** | **Untested**: needs File > Save to Roblox / Publish, then a click and C in the live game |
+
+**Found while testing (not changed).** MYGAMEE has **Studio access to API services off**: in Studio the profile fails to load (`[Nen] Could not load profile for 135157861 502: API Services rejected request with error. Error code: 7 Reason: Studio access to APIs is not allowed.`). Turn it on in Game Settings > Security if Studio tests should use the DataStore (the live game is not affected). Right click is M2 only with Shift Lock or first person (decision m-7); otherwise M2 is C.
+
+## 3zc. Ren look V4 adjusted: no beads, blended waves (2026-10-31, pending review)
+
+**Owner feedback on V4:** "it's okay now but just remove the particles that come out and look like beads. Also remove the two outer layers. Keep the inner layer only UNLESS you are able to blend the layers properly." (screenshot: the inner flame plus two crisp outer flame outlines, and sparks.)
+
+**Changed (Config + one new texture; `AuraFx` unchanged)**
+- **Sparks removed** from `Looks.V4` (the beads). V4 has 6 layers: Flame, FlameWave, Blades, Smoke, Lines, Splash.
+- **The outer layers were the flame waves**, each drawn with the crisp flame texture, so they stacked as extra outlines. They are now drawn with a **soft glow of the flame's silhouette with no outline**: `art/vfx/aura_ren_flame/aura_ren_flame_soft.py` (headless Blender) fills each of the 16 flame frames inside its outline (gaps of up to 3 px closed first) and blurs it into a glow fading out past the edge; output `aura_ren_flame_soft_4x4.png`, `Textures.RenFlameSoft`. Waves: 2/s (was 2.5), growing 1.6 -> 2.1 body heights (was 2.2), opacity 0.5.
+- **Blend check:** captured the same camera with the blended waves and with the waves switched off (inner flame only): `art/vfx/references/ren/v4/ren_v4b_blended_vs_inner.png` (left two blended, right two inner only). With the soft texture no extra outline appears; the waves read as one soft glow swelling around and above the crisp flame. Kept per the owner's rule ("unless you are able to blend the layers properly"); removing them is one line (`FlameWave` out of `Looks.V4`, or its `Rate` to 0).
+
+**Tests (solo Studio playtest through MCP, attributes set in the client only)**
+| Test | Result |
+|---|---|
+| Config values on the live emitters | **Tested-pass**: 6 Ren emitters, sizes, brightness and textures = Config; no `Sparks` emitter |
+| Counts and cost | **Tested-pass**: 26 emitters on the character (cap 28), Ten shell glows 20; Ren alone about 44 estimated alive particles, pass 0.12 ms; Ren about 76/s (x1.2 in the surge) |
+| Ten -> Ren -> Ten | **Tested-pass**: Ten fill 0.67 -> 1.00 under Ren, Ren rate 0 within 0.75 s of Ren off, Ten back at 0.67 |
+| Output errors | **Tested-pass**: 0 game warnings or errors |
+| Not re-run | Walking, angles (no change to locking or orientation since §3zb), unawakened viewer, suites; phone **Untested** |
+
+**Noticed, not changed:** Ten alone reads 240 estimated alive particles, the per-character cap (`Caps.MaxAliveParticles`): its shell glow is held by the cap. Existing behaviour, not part of this task.
+
+**Revert point:** sparks: copy `Sparks` back from `Looks.V3`; waves: as above. Files changed: `src/shared/Nen/Config.luau`, new `art/vfx/aura_ren_flame/aura_ren_flame_soft.py` + `aura_ren_flame_soft_4x4.png`. Nothing committed.
+
+## 3zb. Ren look V4: the round-10 flame + layers of aura coming out (2026-10-31; adjusted in §3zc)
+
+**Owner request:** sent `aura_ren_flame_4x4.png` (byte-identical to `art/vfx/aura_ren_flame/aura_ren_flame_4x4.png`, the round-10 flame they approved on 2026-10-30): "change Ren again, you used this before. Add layers to make it feel like aura is coming out in different ways."
+
+**Built: look `V4` (`Config.Ui.Aura.Layers.Ren.Look = "V4"`; `"V3"`, `"V2"`, `"Round12"` still one value away)**
+- **Flame (the base):** the round-10 flame envelope with its round-10 values (persistent camera-facing particle, `Size` 4.16 = 1.6 body heights, centre 0.75 above the feet, 20 fps, `ZOffset` -0.6). `Textures.RenFlame` is back in Config (the texture file never changed: commit `e4b8cb6`).
+- **FlameWave (aura pouring out):** copies of the same flame, 2.5 per second, each growing from 1.6 to 2.2 body heights over about a second while it fades, rising as it grows so it stays on the ground. A first try with a static, bigger, pulsing copy (persistent) read as just a second outline, so it was replaced.
+- **Blades (bursts):** the v2 blade spikes shooting out of the shoulders and arms (24/s, opacity 0.8).
+- **Smoke (leaking):** the round 3-12 wisps over the body (`RenSmoke`, opacity 0.65, in front of the body).
+- **Lines (rising):** the V3 speed lines (20/s, opacity 0.7). **Splash** (16/s) and **Sparks** (14/s) as in V3.
+- Colour as V3 (white, `ColorShift` 0.15 / +0.08). `AuraFx` unchanged since V3. Two Studio replays (the layers were too faint at first: blades 0.6 -> 0.8, smoke 0.5 -> 0.65, lines 0.5 -> 0.7).
+
+**Files (git-ignored, `art/vfx/references/ren/v4/`):** `ren_v4_close.png` (two frames, full resolution), `ren_v4_studio_sheet.png` (12 frames from activation over about 7 s), `ren_v4_angles.png` (side, back, above, low), `ren_v4_walk.png`.
+
+**Checklist**
+| Item | Result | Why |
+|---|---|---|
+| The round-10 flame is the base | Yes | Same texture and values; tight to the body, white edge, clear inside |
+| Aura coming out in different ways | Yes | Waves of the flame swelling outward, blade bursts, smoke leaking up, speed lines rising, streaks at the feet, sparks |
+| Readable layering | Partly | The waves read best; with 2-3 waves alive at once the outline gets busy above the head |
+| From all angles | Partly | Front, side, back, low: good; from high above the camera-facing flames look like rings around the body |
+| Character readable | Yes | Clear inside the flame; smoke in front is light |
+| No trail when walking | Yes | `ren_v4_walk.png`: waves and blades move with the character |
+| Performance within caps | Yes | See the tests |
+
+**Tests (solo Studio playtest through MCP, your avatar, attributes set in the client only)**
+| Test | Result |
+|---|---|
+| Config values on the live emitters | **Tested-pass**: size, lifetime, brightness of all 7 = Config (x 1.247 for lengths); the flame's centre measured at 0.75 body heights above the feet (Config 0.75) |
+| Counts and cost | **Tested-pass**: 27 emitters on the character (cap 28), Ten shell glows still 20; about 62 alive particles (cap 240), pass 0.14 ms; Ren about 91/s (up to x1.2 in the surge) |
+| Ten -> Ren -> Ten | **Tested-pass**: Ten fill 0.67 -> 1.00 under Ren, flame transparency 0.00 while drawn and 1.00 after; Ren rate 0 within 0.75 s of Ren off, Ten back at 0.67 |
+| Output errors | **Tested-pass**: 0 game warnings or errors (the only line is the MCP tool's camera warning) |
+| Profile | **Changed, not by this task**: Ten 77.43860218401066 (was 76.83562257601879 when recorded on 2026-10-30), Zetsu and Ren unchanged. This task only set client attributes; Studio had been restarted three times in between, so this is most likely the owner's own play. Left as is |
+| Not re-run | Unawakened viewer, look flag and DefaultColor, server suites (passed in §3w; no code change since V3); phone **Untested** |
+
+**Still to judge:** whether the waves should be fewer or slower (busy above the head), and the view from high above.
+
+**Revert point:** `Look = "V3"` / `"V2"` / `"Round12"`. Files changed for V4: `src/shared/Nen/Config.luau` only (`Looks.V4`, `Textures.RenFlame`, caps comments). Nothing committed.
+
+## 3za. Ren look V3: a layered glow aura after the owner's drawing (2026-10-30; superseded by V4 §3zb, kept as `Look = "V3"`)
+
+**Owner feedback on v2 round 4:** "the aura is weak, it has to look like this picture" (a "super saiyan"-style drawing, kept git-ignored as `art/vfx/references/ren/v3/owner_ssj_reference.webp`), "without the lightning effects", "still white colored", "maybe add layers of different auras".
+
+**What the picture shows:** a dense, bright glow filling a fan that opens upward from the feet (narrow at the feet, widest at and above the head), a very bright halo hugging the whole body down to the legs and past the arms, a rim of long sharp spikes pointing up and out all around, a fan of tall spikes above the head, thin speed lines along the body, and lightning (left out). v2 had no glow fill at all, only scattered spikes: that is why it read as weak.
+
+**Built: look `V3` (`Config.Ui.Aura.Layers.Ren.Look = "V3"`; `"V2"` and `"Round12"` still one value away)**
+- **Glow (new layer):** one persistent camera-facing particle behind the body (the `Persistent` path of rounds 4-10), texture `aura_ren_glow_4x4.png` from `art/vfx/aura_ren_blades/aura_ren_blades.py` (new `glow_outline` / `glow_look`): the fan outline (half width 0.1 body heights at the feet to 0.48 at 1.35, dome to 1.5) with sharp teeth radiating from a point below the feet (sides 0.14-0.32, top 0.25-0.55 body heights), filled with glow 0.38, a bright column around the body (0.6, 0.3 body heights wide, up to the head), a bright band along the outline and a soft halo; the teeth flicker over a 16-frame loop (12 fps). Cell 2.4 body heights, centre 1.1 above the feet, `Size` 6.24, opacity 1, brightness 1.5, `ZOffset` -1.4 (behind the blades). Every cell border measured clear.
+- **Lines (new layer):** thin speed lines (`aura_ren_line_4x4.png`) rising fast from the top face of a flat box at the feet (30/s, 0.2-0.3 s).
+- **From v2 round 4, stronger:** Blades (rim spikes) rate 30, opacity 0.8, brightness 1.6; Plume (top fan) rate 14, opacity 0.35, wider (box 0.6 x 0.4 body heights, spread 28 degrees), size 2.2-3.2; Spire opacity 0.5; Splash and Sparks unchanged. 7 Ren emitters.
+- **`AuraFx`:** a persistent particle ignores the start surge (it is re-emitted whenever its anchor moves, so a size changing every pass would restart it every pass); header comment.
+- One Studio replay of tuning: the first glow was too see-through around the body compared with the picture; fill 0.3 -> 0.38, column 0.55 -> 0.6 and 0.22 -> 0.3 wide, opacity 0.85 -> 1.
+
+**Comparison:** `art/vfx/references/ren/v3/ren_v3_r1_compare.png` (the picture, then 3 Studio frames at the same height), `ren_v3_r1_angles.png` (side, back, above, low), `ren_v3_r1_walk.png`. No measurement against the picture: it is a drawing (cropped by its frame, no fixed camera), so the comparison is by eye this time.
+
+**Checklist (V3, round 1)**
+| Item | Result | Why |
+|---|---|---|
+| Strength (owner: "weak") | Yes | Dense white glow around the whole body with a bright spiky fan; reads as a strong aura |
+| Shape: fan opening upward | Yes | Narrow at the feet, widest at and above the head, tall spikes on top, like the picture |
+| Bright halo around the body | Partly | Bright around the body and the head; a little thinner past the arms than the picture |
+| Rim spikes | Yes | Sharp spikes on the glow's outline plus the blade particles |
+| Speed lines | Partly | Present, thin and fast; less visible than the picture's ink lines (white on white glow) |
+| No lightning, white | Yes | As asked |
+| Volume from all angles | Partly | Strong from the front, side, back and low; from high above, the glow card stretches up-screen past the head (it always faces the camera), which can read as lying on the ground |
+| Character readable | Yes | Body in front of the glow; face clear |
+| No trail when walking | Yes | `ren_v3_r1_walk.png` |
+| Performance within caps | Yes | See the tests |
+
+**Tests (solo Studio playtest through MCP, your avatar, attributes set in the client only; Studio had been restarted)**
+| Test | Result |
+|---|---|
+| Config values on the live emitters | **Tested-pass**: size, lifetime and brightness of all 7 = Config (x 1.248 for lengths); the glow's centre measured at 1.10 body heights above the feet (Config 1.1) |
+| Counts and cost | **Tested-pass**: 27 emitters on the character (cap 28), the Ten shell still gets all its 20 glow emitters; about 81 alive particles (cap 240), pass 0.13 ms; Ren about 129/s (155 in the surge), cap 260 not raised (during the 0.35 s Ten fade the cap scales the rates down, as designed) |
+| Ten -> Ren -> Ten | **Tested-pass**: Ten fill 0.67 -> 1.00 under Ren, glow transparency 0.02 while drawn and 1.00 after; Ren rate 0 within 0.75 s of Ren off and Ten back at 0.67 |
+| Output errors | **Tested-pass**: 0 game warnings or errors (the only line is the MCP tool's camera warning) |
+| Profile | **Unchanged** (Ten 76.83562257601879, Zetsu 15.491475228427444, Ren 100) |
+| Not re-run | Unawakened viewer, look flag and DefaultColor, server suites (passed in round 1 of v2, §3w; the only code change since is the persistent/surge line); phone **Untested** |
+
+**Texture caching:** the captures used `_r5` / `_r5b` copies of the cached flipbooks set live on the emitters (same content as the real files). **Restart Studio** before looking.
+
+**Still different from the picture:** the picture's glow is a saturated, almost opaque fill; ours stays see-through toward its edges; the top fan over a bright sky turns into a white haze; the halo past the arms is thinner; seen from high above the glow card can look flat.
+
+**Revert point:** `Look = "V2"` (round 4) or `"Round12"`. Files changed for V3: `src/shared/Nen/Config.luau` (`Looks.V3`, `Textures.RenGlow`, `RenLine`, caps comments), `src/client/NenClient/AuraFx.luau` (persistent/surge, header), `art/vfx/aura_ren_blades/aura_ren_blades.py` + `aura_ren_glow_4x4.png`, `aura_ren_line_4x4.png`. Nothing committed.
+
+## 3z. Ren look v2, round 4: fewer, bigger side spikes in a V (2026-10-30; superseded by V3 §3za, kept as `Look = "V2"`)
+
+**Owner request:** "Do round 4" (the round-3 proposal: fewer but bigger, brighter side spikes; a dimmer area above the head; thicker ground streaks; more visible from a low camera).
+
+**Changed**
+- **Texture** (`aura_ren_blades.py`): the ground streak is about 1.7x wider (main blade half width 0.075, was 0.045; companions 0.028 / 0.022). Blade and spire unchanged.
+- **Config `Looks.V2`:** Blades rate 38 -> 24, size 1.4-2.2 -> 2.0-3.0, opacity 0.55 -> 0.7, brightness 1.3 -> 1.5, speed 3-6, `Rise` 12, and **`ShapePartial` 0.85 -> 0.6**: born only on the top 60% of the body ellipsoid, so they fly sideways to up and never down. Plume rate 10 -> 8, opacity 0.15 -> 0.12; Spire opacity 0.4 -> 0.3; Splash size 1.6-2.8. `AuraFx` unchanged. Rates about 87/s (104 in the surge).
+- Two Studio replays: with `ShapePartial` 0.85 and the bigger blades, the spikes radiated from the body in every direction, some down along the legs (a starburst, not the reference's V); 0.6 fixed that.
+
+**Measured, ours vs reference (same mask and frames as §3w):**
+| Height | Round 3 | Round 4 | Reference |
+|---|---|---|---|
+| 1.5-1.7 H | 0.27-0.32 | 0.28-0.33, ±0.4-0.9 | 0.10-0.17, ±0.4 |
+| 1.2-1.4 H | 0.28-0.32 | 0.30-0.38, ±0.65-0.75 | 0.22-0.24, ±0.55-0.65 |
+| 0.8-0.9 H | 0.12-0.21 | 0.18-0.26, ±0.85-1.1 | 0.18, -0.75/+0.85 |
+| 0.6-0.7 H | 0.15-0.24 | 0.22-0.28, ±0.8-0.9 | 0.18, ±0.82 |
+| 0.2-0.4 H | 0.09-0.18 | 0.09-0.24, ±0.6-0.9 | 0.06-0.13, ±0.6-0.75 |
+
+**Checklist (round 4)**
+| Item | Result | Why |
+|---|---|---|
+| Volume from all angles | Yes | Clear from the side, back, above and now from a low camera too (`ren_v2_r4_angles.png`) |
+| Taper shape and proportions | Partly | V shape like the reference; now a little wide at the mid-body (up to ±0.85-1.1 H vs ±0.75-0.85) |
+| Density gradient | Partly | Feet match; mid-body and above the head 1.2-2x the reference (blades born on top of the ellipsoid also go up) |
+| Ground splash | Partly | Thicker streaks all around the feet; still fewer bright flat streaks than the reference |
+| Mid spikes | Yes | Big, bright jagged spikes leaning out and up from the shoulders and arms in a V |
+| Top spike flicker | Yes | Jagged flame tip, 3/s, flickering |
+| Spike shape | Yes | Sharp, toothed, outlined, big enough to read at this distance |
+| Colour / additive | Yes | White with a faint cool tint, LightEmission 0.6 |
+| Motion | Yes | Slow shimmer and the start surge |
+| Sparks | Yes | Glinting dots around the body and legs |
+| Character readable | Yes | Face and body clear in every frame |
+| No trail when walking | Yes | 7 s walking left and right (`ren_v2_r4_walk.png`) |
+| Performance within caps | Yes | See the tests |
+
+**Tests (solo Studio playtest through MCP, your avatar, attributes set in the client only; Studio had been restarted)**
+| Test | Result |
+|---|---|
+| Config values on the live emitters | **Tested-pass**: size, speed, lifetime, rise, brightness and `ShapePartial` of all 5 = Config (x 1.248 for lengths) |
+| Counts and cost | **Tested-pass**: 25 emitters on the character (cap 28), about 54 alive particles (cap 240), pass 0.11 ms |
+| Ten -> Ren -> Ten | **Tested-pass**: Ten fill 0.67 -> 1.00 under Ren, Ren rate 0 within 0.75 s of Ren off and Ten back at 0.67 |
+| Output errors | **Tested-pass**: 0 game warnings or errors (the only line is the MCP tool's camera warning) |
+| Profile | **Unchanged** (read back equal: Ten 76.83562257601879, Zetsu 15.491475228427444, Ren 100) |
+| Not re-run (no code change since round 1) | Unawakened viewer, look flag and DefaultColor, suites (passed in round 1, §3w); phone **Untested** |
+
+**Texture caching:** the captures used `_r4` copies of the three flipbooks set live on the emitters (same content as the real files). **Restart Studio** before looking.
+
+**Files (git-ignored, `art/vfx/references/ren/v2/`):** `ren_v2_r4_compare_sheets.png` (reference, round 3, round 4), `ren_v2_r4_studio_sheet.png`, `ren_v2_r4_close_compare.png`, `ren_v2_r4_angles.png`, `ren_v2_r4_walk.png`.
+
+**Still different from clip 1:** the column above the head is still about 1.5-2x whiter than the reference, and the mid-body a little wider and denser; fewer bright flat ground streaks than the reference.
+
+**Revert point:** unchanged (`Look = "Round12"`; files as in §3w). Earlier v2 textures are not kept separately.
+
+## 3y. Ren look v2, round 3: sharper jagged spikes, jagged top spike (2026-10-30; round 4 in §3z)
+
+**Owner request:** "Do round 3" (the round-2 proposal: sharper, more distinct jagged spikes, a slightly dimmer plume, a jagged top spike instead of a beam, more ground streaks and sparks).
+
+**Changed**
+- **Texture** (`art/vfx/aura_ren_blades/aura_ren_blades.py`): crisper blades: fill 0.42 (was 0.6) under a full-strength outline band 2 px wide, haze 3.5 px / 0.1 (was 7 px / 0.22, which made them soft); more and bigger sawtooth teeth (4/3/3/2 per leaf, size up to 0.06), now **evenly spaced with a little jitter** (random positions overlapped once a side had 4-5 teeth). New variant **`aura_ren_spire_4x4.png`**: a tall flame tip with 5 sawtooth teeth per side and two short side leaves (the anime's pointed top), replacing the straight streak that read as a beam.
+- **Config:** new `Textures.RenSpire`; `Spire` uses it (rate 3, opacity 0.4, brightness 1); Plume opacity 0.2 -> 0.15; Blades opacity 0.5 -> 0.55 (the crisper texture is clearer inside); Splash rate 22 -> 30; Sparks rate 14 -> 22, size 0.11 -> 0.13. `AuraFx` unchanged. Rates about 103/s (124 in the surge); during the 0.35 s Ten fade the per-character cap (260) scales them a little, as designed.
+- Two Studio replays: the first jagged spire (opacity 0.75, rate 4) made the column above the head whiter than round 2 (0.36-0.40 at 1.5-1.7 H), so it was toned down.
+
+**Measured, ours vs reference (same mask and frames as §3w):**
+| Height | Round 2 | Round 3 | Reference |
+|---|---|---|---|
+| 1.5-1.7 H | 0.24-0.26 | 0.27-0.32, ±0.4-0.6 | 0.10-0.17, ±0.4 |
+| 1.2-1.4 H | 0.28-0.39 | 0.28-0.32, ±0.45-0.6 | 0.22-0.24, ±0.55-0.65 |
+| 0.8-0.9 H | 0.17-0.19 | 0.12-0.21, ±0.7-0.8 | 0.18, -0.75/+0.85 |
+| 0.6-0.7 H | 0.18-0.24 | 0.15-0.24, ±0.65-0.9 | 0.18, ±0.82 |
+| 0.2-0.4 H | 0.07-0.18 | 0.09-0.18, ±0.4-0.9 | 0.06-0.13, ±0.6-0.75 |
+
+**Checklist (round 3)**
+| Item | Result | Why |
+|---|---|---|
+| Volume from all angles | Partly | Clear from the side, back and above; faint from a low camera (`ren_v2_r3_angles.png`) |
+| Taper shape and proportions | Yes | Widths within about 0.1-0.15 H at every measured height |
+| Density gradient | Partly | Mid-body and feet match; the column above the head is still 1.3-2x whiter than the reference |
+| Ground splash | Partly | More streaks (30/s) all around the feet; thinner and less bright than the reference's |
+| Mid spikes | Partly | Outlined jagged leaves leaning out in a V; at this distance they look smaller and fainter than the reference's big bright spikes |
+| Top spike flicker | Yes | A jagged flame tip (no longer a beam), 3/s, flickering on and off |
+| Spike shape | Partly | Sharp tips, sawtooth teeth and a bright outline are visible up close; smaller than the reference's, so less striking at game distance |
+| Colour / additive | Yes | White with a faint cool tint, LightEmission 0.6 |
+| Motion | Yes | Slow shimmer (8-12 fps, 3 Hz) and the start surge |
+| Sparks | Yes | Small white glinting dots around the body and legs, about as many as the reference |
+| Character readable | Yes | Face and body clear in every frame |
+| No trail when walking | Yes | 7 s walking left and right (`ren_v2_r3_walk.png`) |
+| Performance within caps | Yes | See the tests |
+
+**Tests (solo Studio playtest through MCP, your avatar, attributes set in the client only; Studio had been restarted)**
+| Test | Result |
+|---|---|
+| Config values on the live emitters | **Tested-pass**: size, speed, lifetime, rise and brightness of all 5 = Config (x 1.247 for lengths); Spire uses `aura_ren_spire_4x4.png` |
+| Counts and cost | **Tested-pass**: 25 emitters on the character (cap 28), about 70 alive particles (cap 240), pass 0.13 ms |
+| Ten -> Ren -> Ten | **Tested-pass**: Ten fill 0.67 -> 1.00 under Ren, Ren rate 0 within 0.75 s of Ren off and Ten back at 0.67 |
+| Output errors | **Tested-pass**: 0 game warnings or errors (the only line is the MCP tool's camera warning) |
+| Profile | **Unchanged** (read back equal: Ten 76.83562257601879, Zetsu 15.491475228427444, Ren 100) |
+| Not re-run (no code change since round 1) | Unawakened viewer, look flag and DefaultColor, suites (passed in round 1, §3w); phone **Untested** |
+
+**Texture caching:** the captures used `aura_ren_blade_r3_4x4.png` / `aura_ren_streak_r3_4x4.png` set live on the emitters (same content as the real files; the spire is a new name). **Restart Studio** before looking, or a playtest may show an older blade picture.
+
+**Files (git-ignored, `art/vfx/references/ren/v2/`):** `ren_v2_r3_compare_sheets.png` (reference, round 2, round 3), `ren_v2_r3_studio_sheet.png`, `ren_v2_r3_close_compare.png`, `ren_v2_r3_angles.png`, `ren_v2_r3_walk.png`.
+
+**Still different from clip 1:** the reference's spikes are bigger, brighter and more striking at this distance, while ours are smaller outlined leaves and the whole aura reads fainter (even though the measured coverage is similar). The column above the head is still a little too white; the ground streaks are thinner; the aura is faint from a low camera.
+
+**Revert point:** unchanged (`Look = "Round12"`; files as in §3w). The round-2 texture is not kept separately.
+
+## 3x. Ren look v2, round 2: wider, milkier blades (2026-10-30; round 3 in §3y)
+
+**Owner request:** "Yes, do round 2" (the round-1 proposal: wider and milkier blades, a less white plume, more and brighter ground streaks, bigger sparks, a slower shimmer).
+
+**Changed**
+- **Texture** (`art/vfx/aura_ren_blades/aura_ren_blades.py`, shape tables and look settings only): the tuft is 4 flame leaves about 18% as wide as long (half width 0.05-0.085 of the cell, was 0.024-0.04) plus one thin sliver; milkier: fill 0.6 / outline band 0.95 over 2.5 px, stronger streaks (`GRAIN_RANGE` 0.4-1), a softer haze (`HAZE` 7 px, 0.22), `FADE_POWER` 1.2. The streak is about 1.7x wider. Spark unchanged.
+- **Config `Looks.V2`:** Blades rate 50 -> 38, opacity 0.75 -> 0.5, lifetime 0.45-0.65 s, speed 3.5-7, `Rise` 20 -> 12 (they stay at the sides instead of joining the plume); Plume rate 18 -> 10, opacity 0.45 -> 0.2, brightness 0.8, lifetime 0.4-0.6 s, speed 3-5; Splash rate 14 -> 22, opacity 1, brightness 1.6, size 1.4-2.6, lifetime 0.3-0.45 s; Spire lifetime 0.3-0.45 s, speed 2-4; Sparks size 0.05 -> 0.11, rate 14, brightness 2.5. Slower shimmer: flipbook 8-12 fps (Spire 10-14, was 16-28), flicker 3 Hz (was 4-6). `AuraFx` unchanged.
+- Three Studio replays: the wider blades first doubled the coverage everywhere (above the head 0.53-0.64), so the blade and plume opacity and rates were cut, then the side blades were made brighter and less bent up.
+
+**Measured, ours vs reference (same mask and frames as §3w; coverage of white in the middle, then the extent where it is above 8%):**
+| Height | Round 1 | Round 2 | Reference |
+|---|---|---|---|
+| 1.5-1.7 H | 0.37-0.40 | 0.24-0.26, ±0.45 | 0.10-0.17, ±0.4 |
+| 1.2-1.4 H | 0.42-0.47 | 0.28-0.39, ±0.6 | 0.22-0.24, ±0.55-0.65 |
+| 0.8-0.9 H | 0.13-0.18 | 0.17-0.19, ±0.7-0.8 | 0.18, -0.75/+0.85 |
+| 0.6-0.7 H | 0.17-0.22 | 0.18-0.24, ±0.8 | 0.18, ±0.82 |
+| 0.2-0.4 H | 0.08-0.22 | 0.07-0.18, ±0.5-0.7 | 0.06-0.13, ±0.6-0.75 |
+
+**Checklist (round 2)**
+| Item | Result | Why |
+|---|---|---|
+| Volume from all angles | Yes | Side, back, above and low (`ren_v2_r2_angles.png`); fainter from the side and from low |
+| Taper shape and proportions | Yes | Widths within about 0.1 H at every measured height; above 1.8 H cropped in both |
+| Density gradient | Partly | Mid-body and feet now match; above the head still 1.2-1.6x the reference (was about 2x) |
+| Ground splash | Partly | More and brighter streaks at the feet; still thinner than the reference's bright flat blades |
+| Mid spikes | Partly | Present in a V at the right width and density; softer, less distinct jagged shapes than the reference |
+| Top spike flicker | Partly | It flickers, but reads as a straight bright beam more than a jagged spike |
+| Spike shape | Partly | Wider, milky, streaked flame leaves; at game distance the edges read soft rather than jagged |
+| Colour / additive | Yes | White with a faint cool tint, LightEmission 0.6; milkier than round 1 |
+| Motion | Yes | Slower shimmer (8-12 fps, 3 Hz flicker) plus the start surge, closer to the reference's pace |
+| Sparks | Partly | Now visible as small white dots around the body; fewer and smaller than the reference's |
+| Character readable | Yes | Face and body clear in every frame |
+| No trail when walking | Yes | 7 s walking left and right (`ren_v2_r2_walk.png`) |
+| Performance within caps | Yes | See the tests |
+
+**Tests (solo Studio playtest through MCP, your avatar, attributes set in the client only)**
+| Test | Result |
+|---|---|
+| Config values on the live emitters | **Tested-pass**: size, speed, lifetime, rise, brightness and flipbook fps of all 5 = Config (x 1.248 for lengths) |
+| Counts and cost | **Tested-pass**: 25 emitters on the character (cap 28), about 59 alive particles (cap 240), pass 0.14 ms; rates about 88/s (106 in the surge), caps unchanged |
+| Ten -> Ren -> Ten | **Tested-pass**: Ten fill 0.67 -> 1.00 under Ren, Ren rate 0 within 0.75 s of Ren off and Ten back at 0.67 |
+| Output errors | **Tested-pass**: 0 game warnings or errors (the only line is the MCP tool's camera warning) |
+| Profile | **Unchanged** (read back equal: Ten 76.83562257601879, Zetsu 15.491475228427444, Ren 100) |
+| Not re-run (no code change since round 1, only Config numbers and textures) | Unawakened viewer, look flag and DefaultColor, suites (all passed in round 1, §3w); phone **Untested** |
+
+**Texture caching:** Studio keeps a texture for the whole session under its file name, so the captures used copies named `aura_ren_blade_r2_4x4.png` / `aura_ren_streak_r2_4x4.png`, set live on the emitters; the real files have the same content. **Restart Studio** to see round 2 under the real names (before that, a playtest shows the round-1 blade pictures with round-2 numbers).
+
+**Files (git-ignored, `art/vfx/references/ren/v2/`):** `ren_v2_r2_compare_sheets.png` (reference, round 1, round 2), `ren_v2_r2_studio_sheet.png`, `ren_v2_r2_close_compare.png` (2 reference close-ups, 2 Studio frames), `ren_v2_r2_angles.png`, `ren_v2_r2_walk.png`, `ren_v2_r2_preview.png` (the pre-Studio preview; not reliable, see §3w).
+
+**Still different from clip 1:** the reference's spikes are distinct jagged silhouettes; ours are softer and hazier at game distance. Above the head is still a little too white, with the top spike reading as a beam. The ground streaks and sparks are fewer than the reference's.
+
+**Revert point:** unchanged (`Look = "Round12"`; files as in §3w). The round-1 blade texture is not kept (the generator was changed in place and nothing is committed).
+
+## 3w. Ren look v2, round 1: a 3D volume of blades (2026-10-30; round 2 in §3x)
+
+**Owner brief:** rework Ren at 100% to match clip 1 (Gyazo `83240d25...`, a Roblox avatar) almost exactly, with the anime clip (`e4cc9643...`, Killua and Gon) for the shape of each spike. This overrides the "one flat picture, not needles" item of the style guide for Ren only (`TECHNICAL_DECISIONS.md` §4.19). Round 1 only, then stop.
+
+**What the references show** (frames and contact sheets in `art/vfx/references/ren/v2/`, git-ignored; extracted with `tools/vfx/extract_frames.py`, which gained `--count`, `--times` and `--name`; silhouette measured on 57 frames of 0-3.2 s and 74 of 3.4-7.1 s, body height H from the shirt):
+- Clip 1 lasts 8.7 s in the file (about 7.1 s of aura, then the Gyazo end card), in two camera shots (cut at about 3.4 s). Many thin translucent white spikes in a V / flame shape, grain along each spike, a faint smoke curl over the body, 10-20 tiny white dots around the legs.
+- **Where the frames differ from the brief (the frames win):** the aura is **narrow at the feet and widest from the hips to the shoulders**, not widest at the feet. Extents (aura coverage above 8%): about ±0.6 H at 0.2 H, ±0.75-0.85 H at 0.6-0.9 H, ±0.65 H at 1.2 H, ±0.4 H at 1.6 H, ±0.2 H at 1.9 H. It is **densest above the head** (white coverage 0.22-0.24 at 1.2-1.4 H) and at the mid sides (0.18), **sparse at the feet** (0.04-0.06). The ground streaks reach about 0.6-0.75 H (not 0.9). The frame crops the top at 1.8-2.0 H, so its full height cannot be measured; the plume reaches at least 2 H in the first 3 s. The second shot is calmer (±0.55-0.65 H, a thinner plume), which matches "strongest in the first 2-3 s".
+- Clip 2: the first 2 s are Chrollo reading (no aura). Then big white sawtooth envelopes with a bright edge and a clear inside rise above Killua and Gon, with smaller teeth along the sides.
+
+**Built (why particles):** one camera-facing picture cannot be a volume from every angle (item 1 of the brief). Particles pointing along their motion (`VelocityParallel`, measured in round 11) are a volume and stay locked to the character. A mesh cone was not needed.
+- `art/vfx/aura_ren_blades/aura_ren_blades.py` (headless Blender, 12 s): each blade is a flat polygon (sharp tip, slight curve, 1-3 sawtooth barbs: the anime's shape language) whose vertex colour holds the fade from base to tip. EEVEE renders emission = fade x a streak noise; Python makes the alpha (fill + a narrow bright outline band + a faint haze, base softened). 16 frames = a seamless shimmer loop (lengths, lean and barbs oscillate), played from a random frame. Outputs `aura_ren_blade_4x4.png` (a tuft of 6 slivers), `aura_ren_streak_4x4.png` (one long blade) and `aura_ren_spark.png` (a 64 px dot with a faint glint, drawn by numpy inside the same script; no render needed). Copied to Studio's `content/textures/nen/` (Studio preview only, not uploaded).
+- `Config.Ui.Aura.Layers.Ren`: **`Look = "V2"`** and **`Looks = { V2 = ..., Round12 = ... }`**, each with its own `ColorShift` and `Flames` (round 12 moved unchanged under `Round12`). V2 = `Splash` (streaks flat at the feet), `Blades` (out of the top 85% of the body ellipsoid, bent up by `Rise`), `Plume` (from the top face of a flat box at head height, up with a 16 degree spread), `Spire` (the top spike, 4/s, flickering) and `Sparks` (in front of the body). Colour `ColorShift` 0.15 / +0.08 (core (252, 253, 255)). `Surge`: rates and lengths x1.2 when Ren appears, easing out over 2.5 s. `Textures.RenBlade`, `RenStreak`, `RenSpark` (no fallback). Caps unchanged.
+- `AuraFx`: reads the look's `Flames` and `ColorShift`; optional `AnchorSize` (an anchor's emission volume, in body heights); the `Surge`. Nothing else changed.
+- **Measured engine facts:** a `Sphere` emitter shape fires radially in every direction and ignores `EmissionDirection` (the first plume sprayed every way); `Box` + `Surface` fires along `EmissionDirection` with the spread. With `EmissionDirection = "Right"`, `SpreadAngle.Y` spins particles all around the vertical axis and `.X` tilts them (side view of two test emitters; my first guess `{180, 12}` fired a vertical ring into the sky). A `NumberRange` must be min first (`Size {0.06, 0.04}` threw "NumberRange: invalid range" until fixed).
+
+**Review method:** before Studio, a 2D layout preview of the planned values with the Blender textures over grass, next to reference frames (`ren_v2_r1_preview.png`; it showed ours too narrow and too hot at the head). In Studio: a client-only grass floor, the avatar on it, a scripted third-person camera (avatar about 45% of the frame height, looking down 38 degrees), Ren drawn by setting the public attributes on the character **in the client only** (no server state, no saved data). Six capture rounds and two Config replays of tuning; the measurement above repeated on the Studio frames with the same mask.
+
+**Files (git-ignored, in `art/vfx/references/ren/v2/`):** `clip1/clip1_sheet.png`, `clip1_close/clip1_close.png` (1.0, 1.4, 5.0 s), `clip2/clip2_sheet.png`, `ren_v2_r1_preview.png`, `ren_v2_r1_studio_sheet.png` (12 frames from activation over 7.6 s, same layout as the reference sheet), `ren_v2_r1_compare_sheets.png` (reference on top), `ren_v2_r1_angles.png` (side, back, above, low), `ren_v2_r1_walk.png`, `ren_v2_r1_unawakened_viewer.png`.
+
+**Measured, ours vs reference (extent where coverage > 8%; white coverage in the middle):** 1.2 H: ±0.6 vs ±0.65, **0.47 vs 0.24**; 1.4 H: about ±0.6 vs ±0.55, **0.42 vs 0.22**; 0.8 H: ±0.7 vs -0.75/+0.85, 0.18 vs 0.18; 0.6 H: -0.8/+0.65 vs ±0.82, 0.17 vs 0.18; 0.2 H: ±0.55 vs -0.6/+0.75, 0.09 vs 0.06.
+
+**Checklist (round 1)**
+| Item | Result | Why |
+|---|---|---|
+| Volume from all angles | Yes | Side, back, above and low views all show blades around the body; a little narrower from the side |
+| Taper shape and proportions | Partly | Widths within about 0.1 H of the reference at every height; the top above 1.8 H is cropped in both, not compared |
+| Density gradient | Partly | Same pattern (most above the head, then the mid sides, little at the feet), but above the head ours is about 2x whiter |
+| Ground splash | Partly | Flat streaks all around the feet after the axis fix; fewer and dimmer than the reference's |
+| Mid spikes | Partly | Lean out in a V to about ±0.7-0.8 H at the right height; each reads as a thin line |
+| Top spike flicker | Partly | 4/s, 0.25-0.4 s each, so it flickers; mostly above the capture frame |
+| Spike shape | Partly | Sharp tip, fade to the tip, streaks and barbs in the texture; in game the blades are thinner and less milky than the reference's |
+| Colour / additive | Yes | White with a faint cool tint, LightEmission 0.6 (the cap), no grey smoke; a bit whiter than the reference's milky white |
+| Motion | Partly | Continuous shimmer (16-24 fps loops + flicker) and the start surge; the reference moves slower and softer |
+| Sparks | No | Emitted (about 9/s, 0.06 studs) but not visible in the captures at this distance |
+| Character readable | Yes | Face and body clear in every frame (blades behind the body via ZOffset) |
+| No trail when walking | Yes | Walking left and right for 7 s: nothing left behind (`ren_v2_r1_walk.png`) |
+| Performance within caps | Yes | See the tests |
+
+**Tests (solo Studio playtest through MCP, your avatar)**
+| Test | Result |
+|---|---|
+| Config values on the live emitters | **Tested-pass**: size, speed, lifetime, drag, rise and ZOffset of all 5 = Config x 1.2478 (your height 6.489 studs / 5.2); textures, shapes, spreads, `LockedToPart` as in Config |
+| Counts and cost | **Tested-pass**: 5 Ren emitters, 25 emitters on the character (cap 28); about 47 alive particles (cap 240); pass 0.16 ms average (Studio, whole session); rates about 95/s (114 in the surge), cap 260 not raised |
+| Ten -> Ren -> Ten | **Tested-pass**: Ten shell fill 0.67 -> hidden (1.00) within 1 s of Ren; Ren off: Ren rates 0 within 0.75 s, Ten back at 0.67 |
+| Fade in / out | **Tested-pass**: rates about half at +0.15 s, full by 1 s (with the surge); every emitter disabled when nothing is drawn |
+| Unawakened viewer | **Tested-pass**: your profile swapped to UNAWAKENED on the server (Serialize, Remove + Add), client refreshed: all 5 Ren emitters disabled, 0 particles while `NenActive = "Ren:2"` (`ren_v2_r1_unawakened_viewer.png`) |
+| DefaultColor change + look flag | **Tested-pass** (Studio-only Config edit, then restored and checksum re-checked): `Look = "Round12"` builds Envelope, Shards, Crown, Flares, Smoke; with `DefaultColor` (255, 120, 120) every Ren emitter took the derived (255, 231, 231). The V2 colour read back equal to the formula |
+| Suites | **Tested-pass**: AuraPresenceSuite Npc 17/17, RenOutputSuite Main 30/30, NenRegression 8/8 (its player part off: it kills the character) |
+| Output errors | **Tested-pass** for the final Config: 0 game warnings or errors on the client (MessageOut listener; the only line is the MCP tool's own camera warning); server console empty. The first replay had the `NumberRange` error above (fixed) |
+| Profile | **Restored and read back equal**: Ten **76.83562257601879**, Zetsu **15.491475228427444**, Ren **100**, NEN_AWAKENED, 8 nodes |
+| Not run | Other players' view of you, phone performance (**Untested**), a real Ren activation through the server (only the public attributes were set) |
+
+**Still different from clip 1:** the blades are too thin and line-like (yours are wider, milkier flame leaves); the plume above the head is about 2x too white; the ground streaks are fewer and dimmer; the sparks do not show; the motion is a bit fast; no smoke curl (left out: "no smoke puffs").
+
+**Revert point:** `Config.Ui.Aura.Layers.Ren.Look = "Round12"` brings round 12 back with no other change. Files changed by v2: `src/shared/Nen/Config.luau`, `src/client/NenClient/AuraFx.luau`, `tools/vfx/extract_frames.py`, new `art/vfx/aura_ren_blades/`; Studio's `content/textures/nen/` has 3 new PNGs. The last commit (`e4b8cb6`) is round 10; rounds 11, 12 and v2 are not committed.
+
+## 3v. Ren look round 12: spiky domes + spikes, matched to the reference frame by frame (2026-10-30; superseded by v2 §3w, kept behind `Look = "Round12"`)
+
+**Owner feedback on round 11:** "Ren does not look like what I sent you at all. Can you not make it exactly the same?"
+
+**What I had missed (every reference frame extracted, 0.047 s apart, and zoomed):** the bulk of the aura is **a few big see-through domes**, each covering the whole body (about 1 body height wide, from the feet to about 0.9 body heights above the head), narrow at the feet, with a row of sawtooth spikes along the top and taller spikes in the middle; they flash in quick succession. On top of that: single spikes leaning out at the sides, streaks almost flat at the feet, smoke over the body. Every shape is **filled** see-through white with a fine vertical grain (like spray paint), brighter towards its outline. Round 11 had only thin strand bundles, so it read as a starburst.
+
+**Built**
+- `art/vfx/aura_ren_shard/aura_ren_shard.py` rewritten (run in your live Blender): each shape is a flat polygon (bmesh, ear-clipped) rendered orthographically; its emission is the grain (a Noise texture stretched along the height times a fine speckle noise); Python makes the alpha (silhouette x grain x a faint fill rising to a bright band inside the outline, fading at the base). 16 frames = one particle's life (grows, spikes flicker, thins), played once. Outputs `aura_ren_envelope_4x4.png` (the dome) and `aura_ren_spike_4x4.png`; the round-11 strand textures are deleted. Every cell border measured fully clear.
+- `Config.Ui.Aura.Layers.Ren.Flames`: new `Envelope` (camera-facing domes centred 1 body height above the feet, Size 4.7 -> 5.4 over the life, 12/s, 0.25-0.4 s, rotation +-6 degrees, behind the body); `Shards` / `Crown` / `Flares` now use `RenSpike` (Shards: top 85% of the body ellipsoid, 45/s; Flares: 14/s); `Smoke` unchanged since round 11. `Textures.RenEnvelope`, `RenSpike` (no fallback). 5 Ren emitters.
+- `AuraFx`: header comment only (the round-11 emitter keys stay).
+
+**Tests (solo Studio playtest, MCP, your avatar; Ren drawn by setting the public attributes on your character in the client only)**
+| Test | Result |
+|---|---|
+| Side by side with your GIF at the same body size | `art/vfx/references/ren/ren_r12_compare.png` (git-ignored): 2 reference frames, then 2 Studio frames (the first with the final dome applied live before the last Config change, the second with the final Config) |
+| Config values reach the emitters (clean replay) | **Tested-pass**: Envelope 10/s, Shards 43/s (partial 0.85), Crown 4/s, Flares 16/s, Smoke 15/s |
+| Ren off while Ten stays | **Tested-pass**: Ren rates 0, Ten shell back (fill transparency 0.70) |
+| Output 25% (placeholder) | **Tested-pass**: fewer, smaller (Envelope 6/s, size x0.72) |
+| Warnings / errors | 0 on the client; server console empty |
+| Not run | Walking/fighting, other players' view, unawakened viewer, phone performance, suites (no server change) |
+
+**Still different / known**
+- The reference's beads are left out (owner request). Its smoke swirls over the body are a little more visible than ours.
+- The capture used a temporary copy of the dome texture (Studio caches a texture by file name for the session); the final file has the same content. Restart Studio to see it under its real name.
+- Outside Studio Ren draws nothing until the textures are uploaded (Q7, ask first).
+
+## 3u. Ren look round 11: shards coming out of the body (2026-10-30, rejected; replaced by §3v)
+
+**Owner request:** rework Ren to look like a new Gyazo (`83240d25...`, frames extracted to the session scratchpad, not committed): "as if the aura is coming out of the body", exactly like it minus the beads; no Roblox base effects; use Blender and Studio.
+
+**What the reference shows:** many see-through, streaky white flame shards shooting up and out of the body and fading fast, fanning out in a V (about 1.4 body heights wide, tips up to about 0.9 body heights above the head), broad ones flaring at the feet, smoke curling over the body, small white beads (left out on request).
+
+**Built**
+- `art/vfx/aura_ren_shard/aura_ren_shard.py` (run in your live Blender through the MCP; also headless): a shard is a bundle of thin glowing strands (ribbons with per-vertex emission added on black, EEVEE) from a wide base to one or three tips; brightness becomes alpha with a soft glow; 16 frames = one shard's life (shoots out, flickers, base lets go, strands fray and fade). Outputs `aura_ren_shard_4x4.png` (one spike) and `aura_ren_shard_fork_4x4.png` (three tips). Background measured fully clear (alpha 0 on every cell border).
+- `Config.Ui.Aura.Layers.Ren.Flames`: the round 4-10 `Flame` billboard is replaced by `Shards` (body box, radial from the top 62% of an ellipsoid, `Rise` bends the side ones up into the V), `Crown` (tall spikes from the upper chest) and `Flares` (three-tip shards at the feet, wide spread); all `VelocityParallel`, `Rotation` -90, `LockedToPart`, behind the body (`ZOffset`). `Smoke` slightly denser (rate 10 -> 14, size 0.6-1.1 -> 0.7-1.3). `Textures.RenShard`, `RenShardFork` (no fallback); `RenFlame` removed from Config. `Caps.MaxRatePerCharacter` 200 -> 260.
+- `AuraFx`: optional emitter keys `EmissionDirection`, `SpreadAngle`, `ShapePartial` (3 small blocks in `newEmitter`); header comment updated. The `Persistent` billboard path is kept (unused by Ren now).
+- Output 25/50/75%: still the PLACEHOLDER scaling (smaller, fewer shards).
+
+**Tests (solo Studio playtest, MCP, your avatar; Ren drawn by setting `NenActive` / `NenAuraOutput` on your character in the client only, so no server state or saved data changed)**
+| Test | Result |
+|---|---|
+| Orientation of `VelocityParallel` | **Measured**: with `Rotation` 0 the shards lay sideways (Roblox aligns the texture's horizontal axis with the motion); +90 points the tip down, -90 up (two frozen test particles) |
+| Side by side with your GIF at the same body size | `art/vfx/references/ren/ren_r11_compare.png` (git-ignored): 2 reference frames, 2 front frames, 1 side frame |
+| Config values reach the emitters (replay, no live tweaks except the texture file name) | **Tested-pass**: Shards 57/s, Crown 11/s, Flares 15/s, Smoke 14/s; sizes and speeds x1.25 for your 6.5-stud avatar, as designed |
+| Ren off while Ten stays | **Tested-pass**: Ren rates 0, Ten shell back (fill transparency 0.70) |
+| Output 25% | **Tested-pass** (placeholder): fewer, smaller shards (Shards 45/s, size x0.72) |
+| Warnings / errors | 0 on the client (MessageOut listener); server console empty |
+| Not run | Walking/fighting with the aura, other players' view, unawakened viewer, phone performance, suites (no server change) |
+
+**Still different from the reference / known**
+- Ours is a little brighter and more spiky (distinct shards); the reference is a softer, more uniform milky haze with more shards over the legs. Easy to tune in Config (`Opacity`, `ShapePartial`, `Flares`) if you want it closer.
+- The Studio capture used `_v2` copies of the textures because Studio caches a texture by file name for the session; the final files have the same content. Restart Studio to see them under their real names.
+- Outside Studio Ren draws nothing until the textures are uploaded (Q7, ask first).
 
 ## 3t. Ren look round 10: continuous jagged sides, spikier top (2026-10-30)
 
@@ -991,6 +1398,8 @@ These remain valid, except two statements that the rule change superseded: "Ren 
 ---
 
 ## 5. Next work
+**Ren look V4 (2026-10-31):** your review of §3zc (blended waves kept; one line to remove them). Then: remove `Round12` once you approve, and the texture upload (Q7, ask first).
+
 **Aura visual phase (started 2026-10-28, design only):** waiting for your reference pictures/videos (`AURA_VFX_DESIGN.md` §g) and your answers to its §h open questions; then phase 0/1 with your go-ahead. Still open as well: §6 item 0d (Ren tuning).
 
 **Now (2026-10-28, after Ren output %):** your choice in §6 item 0d (tuning), then the next phase you pick. Training sources, aura capacity and save versioning are **parked** until you call them back.
@@ -1010,6 +1419,13 @@ New techniques need only a `Config.Techniques` entry (with `Kanji` and `Translat
 ---
 
 ## 6. Decisions needed from the owner
+0e. **Ren look v2 (2026-10-30):**
+   - V4 as adjusted (§3zc): approve, or remove the blended waves (inner flame only)? (Owner on 2026-10-31: "change Ren again, you used this before. Add layers...", with the round-10 flame texture.)
+   - Once a look is approved: delete the unused looks (V3, V2, Round12) and their textures, or keep them?
+   - From high above, the glow card can look like it lies on the ground (round 5 of the old look was rejected for that): fade it out above a camera pitch, or keep it?
+   - The frames disagree with three numbers of the brief (widest at the hips and shoulders, not the feet; densest above the head, not at the feet; ground streaks about 0.6-0.75 H, not 0.9). I followed the frames; please confirm.
+   - `Caps.MaxLightEmission` is 0.6 (never 1 like the hit flash) and Ren v2 uses 0.6. Allow up to 1 for Ren, so it looks more like light?
+   - After approval: delete the `Round12` look and its textures, or keep it?
 0d. **Ren output tuning (2026-10-28), nothing applied yet; please choose:**
    - **A (recommended):** `Drain.Full` 16 -> **12** and thresholds on star boundaries **12.5 / 37.5 / 62.5 %** (1 white star, 3 white stars, 1 gold star). Beginner at 100%: about 10 s; at 12.5% the 75% step lasts about 24 s; a master at 100% about 36 s, at 75% about 143 s. The star message then matches the real unlock exactly (today 15% shows "1.5 stars" and unlocks at 15%, before 1.5 stars = 18.75%).
    - **B:** keep `Drain.Full` 16, `Efficiency` 0.6 -> **0.7**, same star thresholds. Beginner unchanged (8 s); helps only trained players.

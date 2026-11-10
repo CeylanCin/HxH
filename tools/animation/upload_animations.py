@@ -9,9 +9,10 @@ SECRET HANDLING: the API key is read ONLY from the ROBLOX_API_KEY environment va
 x-api-key header of the HTTPS request, and never printed, logged, written to a file or put in a
 command line. Error output never includes request headers.
 
-Idempotent: tools/animation/animation_ids.json (no secrets) records slot, bucket, assetId and the
-SHA-256 of the generated file. A file whose hash is already recorded is skipped, and identical files
-(scale-independent slots such as the combat idle) share one asset.
+Idempotent: tools/animation/animation_ids_<creator type>_<creator id>.json (no secrets, one per creator of
+animation_config.json, because an animation only plays in experiences of the same owner) records slot, bucket,
+assetId and the SHA-256 of the generated file. A file whose hash is already recorded is skipped, and identical
+files (scale-independent slots such as the combat idle) share one asset.
 
 Docs: https://create.roblox.com/docs/en-us/cloud/guides/usage-assets
 """
@@ -30,7 +31,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import export_rbxmx as exporter  # noqa: E402
 
 BASE = "https://apis.roblox.com/assets/v1"
-MANIFEST = Path(__file__).resolve().parent / "animation_ids.json"
 MAX_ATTEMPTS = 6
 POLL_SECONDS = 1.5
 POLL_TIMEOUT = 180
@@ -50,15 +50,15 @@ def get_key():
     return key
 
 
-def load_manifest():
-    if MANIFEST.exists():
-        return json.loads(MANIFEST.read_text(encoding="utf-8"))
+def load_manifest(path):
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
     return {"version": 1, "entries": []}
 
 
 def save_manifest(manifest):
     manifest["entries"].sort(key=lambda e: (e["slot"], float(e["bucket"])))
-    MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    manifest["path"].write_text(json.dumps({k: v for k, v in manifest.items() if k != "path"}, indent=2) + "\n", encoding="utf-8")
 
 
 def find_entry(manifest, slot, bucket):
@@ -153,7 +153,9 @@ def main():
     cfg = exporter.load_tool_config()
     out_dir = exporter.DEFAULT_OUT
     files = exporter.export_all(out_dir, args.slot, args.scale)
-    manifest = load_manifest()
+    manifest = load_manifest(exporter.manifest_path(cfg))
+    manifest["path"] = exporter.manifest_path(cfg)
+    print(f'creator {cfg["creator"]["type"]} {cfg["creator"]["id"]}, manifest {manifest["path"].name}')
     key = get_key() if args.upload else None
 
     todo, skipped, shared = [], 0, 0

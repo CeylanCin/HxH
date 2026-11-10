@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the uploaded asset ids from animation_ids.json into Config.Combat.Animations.Slots.
+"""Writes the uploaded asset ids of the configured creator (animation_config.json) into Config.Combat.Animations.Slots.
 
 Each slot line `Name = { AnimationId = "", ...` gets (or keeps updated) an inline
 `AnimationIds = { ["0.90"] = "rbxassetid://...", ... },` right after `AnimationId = "",`. The bucket key is the
@@ -17,9 +17,11 @@ import sys
 import zlib
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import export_rbxmx as exporter  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 CONFIG = HERE.parents[1] / "src" / "shared" / "Nen" / "Config.luau"
-MANIFEST = HERE / "animation_ids.json"
 
 SLOT_LINE = re.compile(r'^(\t\t)(\w+) = \{ AnimationId = "[^"]*",( AnimationIds = \{[^\n]*?\},)?', re.M)
 
@@ -29,7 +31,9 @@ def main():
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args()
 
-    entries = json.loads(MANIFEST.read_text(encoding="utf-8"))["entries"]
+    manifest = exporter.manifest_path(exporter.load_tool_config())
+    print(f"ids from {manifest.name}")
+    entries = json.loads(manifest.read_text(encoding="utf-8"))["entries"]
     by_slot = {}
     for e in entries:
         by_slot.setdefault(e["slot"], {})[e["bucket"]] = e["assetId"]
