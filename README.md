@@ -13,7 +13,7 @@ Written in Luau and developed in Roblox Studio (place **Hxh proto**).
 - **UI:** soulslike health/aura/stamina bars (stamina is a placeholder), kanji technique slots, a technique wheel, a tabbed menu (Nen mastery, Stats placeholder), session key bindings, meditation minigames.
 - **Saving:** a DataStore profile with validation and repair.
 
-See **[PROJECT_STATUS.md](PROJECT_STATUS.md)** for what is implemented and tested, and **[TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md)** for architecture, mechanics and design rules.
+**Project knowledge lives in the Obsidian vault at [`vault/`](vault/00_Index.md)** (open the folder as a vault and start at `00_Index`). Current status: [`vault/Handoff/NextSteps.md`](vault/Handoff/NextSteps.md). Combat design: [`vault/Combat/CombatDesign.md`](vault/Combat/CombatDesign.md).
 
 ## Repository layout
 ```
@@ -21,13 +21,17 @@ src/shared/Nen       -> ReplicatedStorage.Nen       (Config, state machine, mast
 src/server/Nen       -> ServerScriptService.Nen     (NenServer bootstrap + server services)
 src/client/NenClient -> StarterPlayer.StarterPlayerScripts.NenClient (client UI and input)
 default.project.json    Rojo project mapping the folders above onto the Studio hierarchy
-tests/                  Studio-only regression scripts (not in the Rojo tree, never shipped)
+tests/                  Studio-only test suites (not in the Rojo tree, never shipped)
+tools/                  animation pipeline, Studio sync, vault helpers
+vault/                  the Obsidian vault: design, architecture, decisions, tests, handoff
+.claude/skills/         project skills for Claude Code (how we repeat things)
 ```
-Design documents: [COMBAT_DESIGN.md](COMBAT_DESIGN.md) (combat proposal, awaiting approval) and [AUDIT_REPORT.md](AUDIT_REPORT.md).
 File suffixes follow Rojo conventions: `*.server.luau` = Script, `*.client.luau` = LocalScript, `*.luau` = ModuleScript, `init.*` = the script that owns its folder, `*.model.json` = a non-script instance (e.g. a RemoteEvent).
 
 ## Working with the code
 The live source of truth is the Roblox Studio place. The `src/` folder is an export of every script in it.
+
+**Without Rojo** (it is not installed on the dev machine): run `python tools/studio/serve.py`, then paste the loader from the top of `tools/studio/sync.luau` into Studio's command bar. `python tools/studio/serve.py --digest` plus `tools/studio/digest.luau` prove the place matches the repository.
 
 **To rebuild a place from this repository**, use [Rojo](https://rojo.space):
 ```

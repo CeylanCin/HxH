@@ -28,3 +28,8 @@ __pycache__/
 
 # Owner reference pictures/videos and Studio comparison captures (may contain third-party content)
 art/vfx/references/
+
+# Obsidian: keep the vault settings, not the per-machine workspace state
+vault/.obsidian/workspace*.json
+vault/.obsidian/cache
+vault/.trash/
