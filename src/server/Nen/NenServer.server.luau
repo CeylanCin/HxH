@@ -308,6 +308,10 @@ end)
 -- Public combat events (presentation only): who hit whom with what and how it ended. Entities are
 -- sent as their character models; a fighter whose character is gone is simply left out.
 HitResolver.Event:Connect(function(kind, event)
+	-- Armed techniques (Ko) are spent by the user's contact. Combat only reports it.
+	if kind == "Hit" or kind == "Block" or kind == "GuardBreak" then
+		TechniqueService.NotifyContact(event.Attacker, { Limb = FrameData.LimbGroup(Config.Combat.Moves[event.Move]) })
+	end
 	Net.Broadcast("CombatEvent", {
 		Kind = kind,
 		Attacker = EntityUtil.GetCharacter(event.Attacker),

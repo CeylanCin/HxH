@@ -17,6 +17,7 @@ A suite that was not run in the current state of the code is **Untested**, whate
 | DefenceSuite | `tests/DefenceSuite.luau` | block arc, guard drain, break, refill, regen rules; parry window edges, re-arm, reward, from behind; grab vs guard, vs parry, vs strike, throw protection; dodge i-frame edges, perfect dodge, cost; stamina regen; forced awakening (unblocked Ren Heavy only: not Lights, not blocked, not parried, not without Ren) | **77/77** |
 | HitDetectionSuite | `tests/HitDetectionSuite.luau` | arc / box / sphere maths, soft-lock pick, reach and arc edges through the runner, target limits, one contact per swing, trades, position history, rewind window, defence judged at the present | **44/44** |
 | HardeningSuite | `tests/HardeningSuite.luau` | 20 malformed payloads, replayed and stale Seq, forged fields ignored, direction sanitising, dead and unknown entities, a 1500-frame random three-way fight checked against the state invariants every frame, and the movement guard (walking, tolerance, 2.5x speed hack, lag catch-up, teleport, suspect fighters land nothing, dodge / knockback / server teleport allowed) | **59/59** |
+| NenCombatSuite | `tests/NenCombatSuite.luau` | limb context of modifier queries; Ken (needs Ten, damage and guard damage through both reductions, drain, ends with Ren or without Ten); Ko (cost, arm-only bonus, kicks neither boosted nor spending it, whiffs, guard damage, two targets in one swing, raw damage unchanged, more damage taken, cancelled by a hit while activating, 2.5 s limit, cooldown, ends Ren) | **51/51** |
 | RenOutputSuite Main | `tests/RenOutputSuite.luau` | Ren output steps, floor, ramp, drain, depletion, real combat damage by output | **30/30** (in game) |
 | RenOutputSuite Pressure | same | Ren pressure radius and intensity by output | **6/6** (MCP VM, test profile) |
 | RenOutputSuite Matrix | same | drain and modifiers on the full output x mastery grid | **Untested on v2** (needs a temporary Config edit; last 16/16 on 2026-10-28) |
@@ -24,8 +25,9 @@ A suite that was not run in the current state of the code is **Untested**, whate
 | AuraPresenceSuite Player | same | the same on the real player (reload, death, respawn) | **7/7** (MCP VM, test profile) |
 | NenRegression | `tests/NenRegression.luau` | audit fixes H1, M1, L4 | **10/10** (MCP VM, test profile) |
 
-Combat total: **374 checks**, all on the manual clock except the forced-awakening section, which waits
-about 2 s for Ren to activate (the whole six-suite run takes a few seconds).
+Combat total: **374 checks** in six suites, all on the manual clock except the forced-awakening
+section, which waits about 2 s for Ren to activate. NenCombatSuite adds 51 (it waits about 15 s in
+total: technique activation is real time). In-game total with RenOutput Main and AuraPresence Npc: **472**.
 Output during the runs: no server error or warning; one unrelated client error fixed before the run
 (the v1 client reading removed Config keys).
 
@@ -39,6 +41,7 @@ Output during the runs: no server error or warning; one unrelated client error f
 | Training dummy modes against the real player, switched through the real Dev request: Block (3 blocks), Parry (3 Heavies parried), Dodge (perfect dodge), Attack (it hit the player 4 times in 4 s) | Tested-pass |
 | Overlay (F3 through the hook): readout, frame meter, frame-data dump, 12 hitbox lines while a Heavy runs | Tested-pass (text and instance counts; **not looked at**) |
 | Movement guard against the real player doing a string, a Heavy, a grab lunge, a dodge and a feint | Tested-pass (0 suspect frames in 600) |
+| Ken and Ko in the HUD (five kanji slots with a test profile) and a Ko activation through the real Technique request (Active, arm damage x2 on the server) | Tested-pass |
 | Grab connecting and dash strike **from the client** | **Untested** (server side covered by the suites) |
 | Anything by real keyboard / mouse, gamepad, touch; two real players; real network latency | **Untested** (MCP input needs the Studio window in front; nobody was at the machine) |
 | Hit effects, camera shake, sounds, the look of the new placeholder animations | **Untested by eye** |

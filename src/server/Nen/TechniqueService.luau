@@ -13,8 +13,10 @@
 	- Ending a node-closing technique (Zetsu) starts a reopen period: aura techniques cannot
 	  complete activation until it has passed, however they are requested.
 
-	Effects are data (Config.Techniques[id].Modifiers) read through GetModifiers. Techniques never
-	call combat; combat and future systems read modifiers. All aura changes go through AuraService.
+	Effects are data (Config.Techniques[id].Modifiers) read through GetModifiers(entity, context).
+	Techniques never call combat; combat and future systems read modifiers. All aura changes go
+	through AuraService. An armed technique (MaxActiveSeconds, EndsAfterContacts: Ko) ends by itself
+	or when combat reports the user's contact through NotifyContact.
 
 	Output techniques (definition.Output, Ren): the player picks a target step for the session (never
 	saved); the server keeps an effective output that ramps toward it on a tick that runs only while
@@ -43,6 +45,7 @@ local NEUTRAL_MODIFIERS = {
 	DamageTakenMultiplier = 1, -- incoming non-aura damage
 	AuraDamageTakenMultiplier = 1, -- incoming aura damage (used instead of DamageTakenMultiplier)
 	PhysicalDamageMultiplier = 1, -- outgoing non-aura damage
+	GuardDamageMultiplier = 1, -- outgoing guard damage (on top of PhysicalDamageMultiplier)
 	AuraRegenMultiplier = 1, -- applied to AuraService regen while active
 }
 
@@ -289,11 +292,18 @@ function TechniqueService.GetActivationDelay(entity, techniqueId)
 end
 
 -- Combined effects of the entity's Active techniques (see NEUTRAL_MODIFIERS for conventions).
-function TechniqueService.GetModifiers(entity)
+-- context (optional) describes the strike being resolved: { Limb = "Arms" | "Legs" }. A modifier
+-- limited to limbs (spec.Limbs) applies only to a strike of one of them; without a context it
+-- does not apply at all.
+function TechniqueService.GetModifiers(entity, context)
 	local result = table.clone(NEUTRAL_MODIFIERS)
+	local limb = context and context.Limb
 	for id, record in records[entity] or {} do
 		if record.Phase == "Active" then
 			for field, spec in Config.Techniques[id].Modifiers or {} do
+				if spec.Limbs and not (limb and table.find(spec.Limbs, limb)) then
+					continue
+				end
 				local value = masteryValue(entity, id, spec)
 				if spec.Scale == "Output" then
 					value = 1 + value * (record.Output or 1)
@@ -390,7 +400,37 @@ local function completeActivation(entity, techniqueId, token)
 	if regen then
 		AuraService.SetRegenModifier(entity, effectKey(techniqueId), masteryValue(entity, techniqueId, regen))
 	end
+	if definition.MaxActiveSeconds then
+		-- An armed state (Ko): it ends by itself, unless this very activation already ended.
+		task.delay(definition.MaxActiveSeconds, function()
+			if getRecord(entity, techniqueId) == record and record.Phase == "Active" then
+				TechniqueService.Deactivate(entity, techniqueId, "Expired")
+			end
+		end)
+	end
 	fireChanged(entity)
+end
+
+-- One of the entity's strikes made contact (hit or blocked). context = { Limb }. Techniques with
+-- EndsAfterContacts count it (only strikes of their ContactLimbs, if they name any) and end once
+-- they have had enough. The end is deferred to the end of the current step, so a swing that
+-- touches two targets keeps its modifiers for both.
+function TechniqueService.NotifyContact(entity, context)
+	local limb = context and context.Limb
+	for techniqueId, record in records[entity] or {} do
+		local definition = Config.Techniques[techniqueId]
+		if record.Phase == "Active" and definition.EndsAfterContacts
+			and (not definition.ContactLimbs or (limb and table.find(definition.ContactLimbs, limb))) then
+			record.Contacts = (record.Contacts or 0) + 1
+			if record.Contacts == definition.EndsAfterContacts then
+				task.defer(function()
+					if getRecord(entity, techniqueId) == record then
+						TechniqueService.Deactivate(entity, techniqueId, "Spent")
+					end
+				end)
+			end
+		end
+	end
 end
 
 -- Starts activation. Returns ok, reason. Never makes a technique Active immediately.

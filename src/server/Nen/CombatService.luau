@@ -28,8 +28,9 @@ CombatService.HitResolved = Signal.new()
 -- interrupts activations and meditation) and never force-awakens either.
 local OUTCOMES = { Hit = true, Blocked = true, GuardBreak = true }
 
--- fn(entity) -> modifier table (TechniqueService.GetModifiers). Injected at startup so combat
--- reads technique effects without depending on the technique system.
+-- fn(entity, context) -> modifier table (TechniqueService.GetModifiers). Injected at startup so
+-- combat reads technique effects without depending on the technique system. context describes the
+-- strike ({ Limb }), so a technique can affect only some strikes.
 local modifierSource = nil
 
 local NEUTRAL = setmetatable({}, {
@@ -44,21 +45,21 @@ end
 
 -- The entity's combined modifiers (every field neutral at 1 when no source is set). Lets combat
 -- modules scale values such as guard damage without requiring the technique system.
-function CombatService.GetModifiers(entity)
+function CombatService.GetModifiers(entity, context)
 	if modifierSource then
-		return modifierSource(entity)
+		return modifierSource(entity, context)
 	end
 	return NEUTRAL
 end
 
 -- Kind "Aura" hits use the target's AuraDamageTakenMultiplier; every other kind is physical and
 -- uses attacker PhysicalDamageMultiplier x target DamageTakenMultiplier.
-local function modifiedDamage(attacker, target, damage, kind)
+local function modifiedDamage(attacker, target, damage, kind, context)
 	local targetModifiers = CombatService.GetModifiers(target)
 	if kind == "Aura" then
 		return damage * targetModifiers.AuraDamageTakenMultiplier
 	end
-	return damage * CombatService.GetModifiers(attacker).PhysicalDamageMultiplier * targetModifiers.DamageTakenMultiplier
+	return damage * CombatService.GetModifiers(attacker, context).PhysicalDamageMultiplier * targetModifiers.DamageTakenMultiplier
 end
 
 -- Stats hook (roadmap step 5): character stats will scale outgoing damage here.
@@ -102,12 +103,13 @@ local function isDuplicate(attacker, target, attackId)
 	return false
 end
 
--- hit = { Attacker, Target, Damage, AttackId, Kind?, DamageType?, Move?, Outcome?, Scale? }. AttackId
+-- hit = { Attacker, Target, Damage, AttackId, Kind?, DamageType?, Move?, Outcome?, Scale?, Limb? }. AttackId
 -- identifies one swing/projectile so a single attack can never resolve twice against the same
 -- target. Damage is the raw value for the reported Outcome (default "Hit"). DamageType is one of
 -- Config.Combat.DamageTypes (default DefaultDamageType); only the caller's block rule reads it.
 -- Scale (0..1, default 1) multiplies the damage applied (combo scaling, chip through a guard);
 -- RawDamage stays the move's own Damage, so rules that read it (forced awakening) ignore scaling.
+-- Limb ("Arms" | "Legs") is the striking limb group: the context of the attacker's modifiers.
 function CombatService.ReportHit(hit)
 	if type(hit) ~= "table" then
 		return false, "BadHit"
@@ -154,7 +156,8 @@ function CombatService.ReportHit(hit)
 	end
 
 	local kind = hit.Kind or "Melee"
-	local finalDamage = modifiedDamage(attacker, target, damage * scale * outgoingScale(attacker, hit), kind)
+	local context = if hit.Limb then { Limb = hit.Limb } else nil
+	local finalDamage = modifiedDamage(attacker, target, damage * scale * outgoingScale(attacker, hit), kind, context)
 	EntityUtil.GetHumanoid(target):TakeDamage(finalDamage)
 	local life = lifeState(target)
 	local result = {

@@ -100,6 +100,21 @@ function FrameData.CancelWindow(move, frame, contact, slot, coyote)
 	return nil, ahead
 end
 
+-- The limb group a move strikes with ("Arms" | "Legs"), from its Striker part; nil for a dodge.
+-- It is the context of modifier queries: a technique may boost only some limbs (Ko: Arms).
+function FrameData.LimbGroup(move)
+	local striker = move and move.Striker
+	if not striker then
+		return nil
+	end
+	if string.find(striker, "Hand") or string.find(striker, "Arm") then
+		return "Arms"
+	elseif string.find(striker, "Foot") or string.find(striker, "Leg") then
+		return "Legs"
+	end
+	return nil
+end
+
 function FrameData.Cost(move)
 	return move.Stamina and move.Stamina.Cost or 0
 end
