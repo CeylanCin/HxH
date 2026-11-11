@@ -380,7 +380,7 @@ local function combatTests()
 	floor.Parent = workspace
 	table.insert(created, floor)
 	local mastery = 60 -- the lowest mastery that allows 25%
-	local damage = Config.Combat.M1[1].Damage
+	local damage = Config.Combat.Moves.Light1.Damage
 	local function lane(index)
 		local origin = AREA + Vector3.new(-80 + index * 25, 3, 200)
 		return origin, origin + Vector3.new(3, 0, 0)
@@ -399,7 +399,7 @@ local function combatTests()
 			ready = activateRen(defender, defenderOutput) and ready
 		end
 		local before = call("Debug", "GetHitResolvedCount", defender)
-		call("MeleeService", "RequestM1", attacker)
+		call("ActionService", "Press", attacker, "Light")
 		waitFor(function()
 			return call("Debug", "GetHitResolvedCount", defender) > before
 		end, 1)

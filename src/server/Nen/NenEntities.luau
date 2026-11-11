@@ -11,6 +11,10 @@ local CombatService = require(script.Parent.CombatService)
 local CombatState = require(script.Parent.CombatState)
 local MovementService = require(script.Parent.MovementService)
 local GuardService = require(script.Parent.GuardService)
+local StaminaService = require(script.Parent.StaminaService)
+local ActionService = require(script.Parent.ActionService)
+local HitResolver = require(script.Parent.HitResolver)
+local PositionHistory = require(script.Parent.PositionHistory)
 
 local NenEntities = {}
 
@@ -21,6 +25,7 @@ function NenEntities.Add(entity, raw)
 	AwakeningService.Refresh(entity)
 	CombatState.Add(entity)
 	GuardService.Add(entity)
+	StaminaService.Add(entity)
 	return data, repaired
 end
 
@@ -32,15 +37,20 @@ function NenEntities.Remove(entity)
 	CombatState.Remove(entity)
 	MovementService.Remove(entity)
 	GuardService.Remove(entity)
+	StaminaService.Remove(entity)
+	ActionService.Forget(entity)
+	HitResolver.Forget(entity)
+	PositionHistory.Forget(entity)
 end
 
 -- Death of any entity: techniques end, the combat state becomes Dead (the held block input is
--- dropped), movement multipliers go and the guard is full again.
+-- dropped), movement multipliers go and the guard and stamina are full again.
 function NenEntities.OnDied(entity)
 	TechniqueService.DeactivateAll(entity, "Died")
 	CombatState.SetDead(entity)
 	MovementService.Reset(entity)
 	GuardService.Reset(entity)
+	StaminaService.Reset(entity)
 end
 
 -- A new character (player respawn): Idle combat state, base movement and a full guard on the new body.
@@ -48,6 +58,8 @@ function NenEntities.OnCharacterAdded(entity)
 	CombatState.Reset(entity)
 	MovementService.Reset(entity)
 	GuardService.Reset(entity)
+	StaminaService.Reset(entity)
+	PositionHistory.Clear(entity) -- never interpolate across a respawn teleport
 end
 
 -- NPC Nen users (trainers, enemies). Techniques end when the NPC dies; everything is cleaned up

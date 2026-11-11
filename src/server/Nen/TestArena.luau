@@ -19,7 +19,7 @@ local Config = require(ReplicatedStorage.Nen.Config)
 local EntityUtil = require(script.Parent.EntityUtil)
 local NenEntities = require(script.Parent.NenEntities)
 local CombatState = require(script.Parent.CombatState)
-local MeleeService = require(script.Parent.MeleeService)
+local ActionService = require(script.Parent.ActionService)
 local AuraService = require(script.Parent.AuraService)
 local SafeLoop = require(script.Parent.SafeLoop)
 
@@ -137,7 +137,7 @@ local function tick()
 	if target and CombatState.Get(attacker) ~= "HitStun" then
 		root.CFrame = CFrame.lookAt(root.Position, Vector3.new(target.Position.X, root.Position.Y, target.Position.Z))
 	end
-	MeleeService.RequestM1(attacker)
+	ActionService.Press(attacker, "Light")
 end
 
 local function makePad(name, offset, color, text, onTouch)

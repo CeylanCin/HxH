@@ -1,6 +1,6 @@
 --[[
 	Server-side hit resolution: the single place damage is applied. Attacks (server code only,
-	never a remote; MeleeService today) call ReportHit. It validates the hit, drops duplicates of
+	never a remote; HitResolver today) call ReportHit. It validates the hit, drops duplicates of
 	the same attack, applies damage and announces the outcome on HitResolved so systems such as
 	forced awakening react to validated results only.
 
@@ -102,10 +102,12 @@ local function isDuplicate(attacker, target, attackId)
 	return false
 end
 
--- hit = { Attacker, Target, Damage, AttackId, Kind?, DamageType?, Move?, Outcome? }. AttackId
+-- hit = { Attacker, Target, Damage, AttackId, Kind?, DamageType?, Move?, Outcome?, Scale? }. AttackId
 -- identifies one swing/projectile so a single attack can never resolve twice against the same
 -- target. Damage is the raw value for the reported Outcome (default "Hit"). DamageType is one of
 -- Config.Combat.DamageTypes (default DefaultDamageType); only the caller's block rule reads it.
+-- Scale (0..1, default 1) multiplies the damage applied (combo scaling, chip through a guard);
+-- RawDamage stays the move's own Damage, so rules that read it (forced awakening) ignore scaling.
 function CombatService.ReportHit(hit)
 	if type(hit) ~= "table" then
 		return false, "BadHit"
@@ -129,6 +131,10 @@ function CombatService.ReportHit(hit)
 	if not OUTCOMES[outcome] then
 		return false, "BadOutcome"
 	end
+	local scale = if hit.Scale == nil then 1 else hit.Scale
+	if type(scale) ~= "number" or scale ~= scale or scale < 0 or scale > 1 then
+		return false, "BadScale"
+	end
 	local damageType = hit.DamageType or Config.Combat.DefaultDamageType
 	if not Config.Combat.DamageTypes[damageType] then
 		return false, "BadDamageType"
@@ -148,7 +154,7 @@ function CombatService.ReportHit(hit)
 	end
 
 	local kind = hit.Kind or "Melee"
-	local finalDamage = modifiedDamage(attacker, target, damage * outgoingScale(attacker, hit), kind)
+	local finalDamage = modifiedDamage(attacker, target, damage * scale * outgoingScale(attacker, hit), kind)
 	EntityUtil.GetHumanoid(target):TakeDamage(finalDamage)
 	local life = lifeState(target)
 	local result = {

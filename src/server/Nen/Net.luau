@@ -2,7 +2,8 @@
 	The only client boundary for Nen. Client -> server traffic arrives on Remotes.Request as
 	(action, payload); it is rate limited per player and dispatched to handlers registered with
 	Net.On. Handlers must validate their payload: a request is never proof of anything.
-	Server -> client traffic goes to the owning player only, on Remotes.Sync as (kind, payload).
+	Server -> client traffic goes to the owning player only, on Remotes.Sync as (kind, payload),
+	except Broadcast: public combat events every client may see (they carry no private state).
 
 	Rate limits: every action shares one token bucket per player (Config.Net), unless it was
 	registered with its own limit, which gives it a separate bucket. Spamming such an action
@@ -54,6 +55,11 @@ function Net.Send(player, kind, payload)
 	if player.Parent == Players then
 		Remotes.Sync:FireClient(player, kind, payload)
 	end
+end
+
+-- Public presentation events (hit sparks, parry flashes): every client gets them.
+function Net.Broadcast(kind, payload)
+	Remotes.Sync:FireAllClients(kind, payload)
 end
 
 function Net.Notify(player, text, tone)

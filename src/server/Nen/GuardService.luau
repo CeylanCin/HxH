@@ -1,13 +1,14 @@
 --[[
-	Guard bar values per entity (combat phase 2, server-owned, never saved). A blocked hit drains
-	the guard; at 0 MeleeService breaks the guard. Regeneration depends on the guard mode, which
-	MeleeService sets from the combat state:
+	Guard bar values per entity (server-owned, never saved). A blocked hit drains the guard; at 0
+	HitResolver breaks the guard. Regeneration depends on the guard mode, which ActionService sets
+	from the combat state:
 	- "Guarding" (Blocking, BlockStun): RegenWhileBlockingPerSecond (0: holding block never refills);
 	- "Broken" (GuardBroken): no regeneration; Refill sets the guard when GuardBroken ends;
 	- "Open" (everything else): RegenPerSecond.
 	Regeneration only starts RegenDelaySeconds after the later of the last drain and the moment
 	the guard stopped being held or broken. Values are integrated from the server clock on every
-	read and on a SafeLoop tick, so the measured rate does not depend on the tick length.
+	read and on a SafeLoop tick, so the measured rate does not depend on the tick length. Time is
+	CombatClock (steppable in tests).
 
 	The guard fraction is public (decision m-6): the server writes it to the character as the
 	attribute Config.Combat.Replication.GuardAttribute, rounded down to Block.AttributeStep, so it
@@ -20,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Nen.Config)
 local EntityUtil = require(script.Parent.EntityUtil)
 local SafeLoop = require(script.Parent.SafeLoop)
+local CombatClock = require(script.Parent.CombatClock)
 
 local BLOCK = Config.Combat.Block
 local ATTRIBUTE = Config.Combat.Replication.GuardAttribute
@@ -34,7 +36,7 @@ local RATES = {
 
 local GuardService = {}
 
--- [entity] = { Value, Mode, RegenFrom, LastTick, Published } (os.clock times)
+-- [entity] = { Value, Mode, RegenFrom, LastTick, Published } (CombatClock times)
 local records = {}
 
 -- Brings Value up to now at the current mode's rate, from the later of the last tick and RegenFrom.
@@ -62,7 +64,7 @@ function GuardService.Add(entity)
 	if records[entity] then
 		return
 	end
-	local now = os.clock()
+	local now = CombatClock.Now()
 	records[entity] = { Value = BLOCK.GuardMax, Mode = "Open", RegenFrom = now, LastTick = now }
 	publish(entity, records[entity], true)
 end
@@ -81,7 +83,7 @@ function GuardService.Get(entity)
 	if not record then
 		return nil
 	end
-	settle(record, os.clock())
+	settle(record, CombatClock.Now())
 	return record.Value, BLOCK.GuardMax
 end
 
@@ -97,7 +99,7 @@ function GuardService.Drain(entity, amount)
 	if not record or type(amount) ~= "number" or amount ~= amount or amount < 0 then
 		return nil, false
 	end
-	local now = os.clock()
+	local now = CombatClock.Now()
 	settle(record, now)
 	record.Value = math.max(0, record.Value - amount)
 	record.RegenFrom = now + BLOCK.RegenDelaySeconds
@@ -111,7 +113,7 @@ function GuardService.Refill(entity, fraction)
 	if not record then
 		return
 	end
-	settle(record, os.clock())
+	settle(record, CombatClock.Now())
 	record.Value = math.max(record.Value, BLOCK.GuardMax * math.clamp(fraction, 0, 1))
 	publish(entity, record)
 end
@@ -123,7 +125,7 @@ function GuardService.SetMode(entity, mode)
 		return
 	end
 	assert(RATES[mode], "unknown guard mode " .. tostring(mode))
-	local now = os.clock()
+	local now = CombatClock.Now()
 	settle(record, now)
 	if mode == "Open" then
 		record.RegenFrom = math.max(record.RegenFrom, now + BLOCK.RegenDelaySeconds)
@@ -137,7 +139,7 @@ function GuardService.Reset(entity)
 	if not record then
 		return
 	end
-	local now = os.clock()
+	local now = CombatClock.Now()
 	record.Value = BLOCK.GuardMax
 	record.Mode = "Open"
 	record.RegenFrom = now
@@ -147,7 +149,7 @@ end
 
 function GuardService.Init()
 	SafeLoop.Run("GuardRegen", BLOCK.RegenTickSeconds, function()
-		local now = os.clock()
+		local now = CombatClock.Now()
 		for entity, record in records do
 			-- A read (Get) may already have settled the value to full between ticks; the attribute
 			-- must still be published (measured: it stayed at 0.95 before this check).

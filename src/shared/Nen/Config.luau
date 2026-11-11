@@ -323,45 +323,64 @@ Config.Presence = {
 	DefaultDamageType) decides whether a block can stop the hit (MeleeService.canBlockDamageType).
 	M2 (combat phase 3) has its own table below; weave values are added in phase 4.
 ]]
+--[[
+	Combat v2 (vault/Combat/CombatDesign.md). Time is in frames (FramesPerSecond). Per-move numbers
+	live in CombatMoves (exposed here as Moves); this table holds the rules every move shares.
+]]
 Config.Combat = {
-	MaxHitDistance = 20, -- hard cap in CombatService.ReportHit
+	FramesPerSecond = 60,
+	Moves = require(script.Parent.CombatMoves),
+	-- The move each input slot starts from a neutral state (Dodge: the direction picks the variant).
+	SlotRoots = { Light = "Light1", Heavy = "Heavy", Grab = "Grab", Dodge = "DodgeB" },
+
+	MaxHitDistance = 20, -- hard cap in CombatService.ReportHit (present positions)
 	DuplicateHitWindowSeconds = 5,
-
-	InputBufferSeconds = 0.2, -- an M1 pressed this close to the end of an attack runs right after it
-	ComboResetSeconds = 0.6, -- after an attack ends, the next M1 continues the chain only within this
-	ChainCooldownSeconds = 0.6, -- after the last chain step ends, no new M1 for this long
-
-	RangeToleranceStuds = 1.5, -- latency allowance added to every move's Range
-	VerticalReachStuds = 4,
 	KnockbackMaxForce = 1e6, -- strong enough to override walking for the push duration
 
-	M1 = {
-		{ Startup = 0.12, Active = 0.08, Recovery = 0.20, Damage = 3, HitStun = 0.50, Range = 6, ArcDegrees = 100, MaxTargets = 1, MoveSpeed = 0.4, GuardDamage = 15 },
-		{ Startup = 0.12, Active = 0.08, Recovery = 0.20, Damage = 3, HitStun = 0.50, Range = 6, ArcDegrees = 100, MaxTargets = 1, MoveSpeed = 0.4, GuardDamage = 15 },
-		{ Startup = 0.12, Active = 0.08, Recovery = 0.20, Damage = 3, HitStun = 0.50, Range = 6, ArcDegrees = 100, MaxTargets = 1, MoveSpeed = 0.4, GuardDamage = 15 },
-		{ Startup = 0.12, Active = 0.08, Recovery = 0.22, Damage = 3, HitStun = 0.55, Range = 6, ArcDegrees = 100, MaxTargets = 1, MoveSpeed = 0.4, GuardDamage = 15 },
-		-- Finisher: ends the string by pushing the target out of range.
-		{ Startup = 0.16, Active = 0.10, Recovery = 0.45, Damage = 5, HitStun = 0.70, Range = 6.5, ArcDegrees = 110, MaxTargets = 1, MoveSpeed = 0.3,
-		  GuardDamage = 20, Knockback = { Speed = 40, Lift = 10, Duration = 0.25 } },
+	-- A press that cannot start yet waits Frames (client mirror and server). CoyoteFrames: the
+	-- server still accepts a cancel this long after its window closed (latency jitter).
+	Buffer = { Frames = 8, CoyoteFrames = 3 },
+	-- A Light started within this many frames after the previous Light ended continues the string.
+	LinkFrames = 12,
+
+	-- Hit tests: a target is a cylinder of TargetRadius; ToleranceStuds is added to every reach.
+	Hit = { TargetRadius = 1.2, ToleranceStuds = 0.4 },
+	-- Lag compensation (vault/Combat/Netcode.md): a player's attack tests each target where it was
+	-- min(ping + InterpolationSeconds, MaxRewindSeconds) ago.
+	LagCompensation = { HistorySeconds = 0.5, InterpolationSeconds = 0.05, MaxRewindSeconds = 0.2 },
+
+	-- Combos: hit n deals DamageScale[n] of its damage (the last entry repeats); from hit
+	-- StunDecayFrom each hit loses StunDecayFrames more hitstun (never below MinStunFraction).
+	-- Hit MaxHits of any combo launches by rule (ForcedLaunch), which ends stun locks.
+	Combo = {
+		DamageScale = { 1, 1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4 },
+		StunDecayFrom = 4,
+		StunDecayFrames = 2,
+		MinStunFraction = 0.6,
+		MaxHits = 8,
+		ForcedLaunch = { Speed = 35, Lift = 12, Frames = 14, Stun = 36 },
+		GrabStartsAt = 2, -- a combo opened by a Grab starts its scaling at this hit number
 	},
 
-	-- Heavy attack (combat phase 3, owner rules 2026-10-24; every value provisional). A long, readable
-	-- Startup. Against a blocker inside the guard arc it removes GuardDamageFraction x GuardMax (x the
-	-- usual guard modifiers; a fraction of 1 or more is an instant break, decision m-2). If that empties
-	-- the guard the hit is a GuardBreak: GuardBroken, no knockback, only GuardBreakDamage (the attacker
-	-- follows up with an M1 string); otherwise it is a normal block. Any other hit deals Damage and
-	-- knocks the target back: KnockedBack for HitStun seconds (no actions, not hittable, decision m-9),
-	-- pushed like the M1 finisher. A target whose guard is already broken gets a plain HitStun of the same
-	-- length and no push. CooldownSeconds counts from the end of Recovery (not from an interrupted M2).
-	M2 = {
-		Startup = 0.35, Active = 0.10, Recovery = 0.45,
-		Damage = 10, GuardBreakDamage = 4, GuardDamageFraction = 1,
-		HitStun = 0.70,
-		Knockback = { Speed = 55, Lift = 15, Duration = 0.30 },
-		Range = 7, ArcDegrees = 90, MaxTargets = 2, MoveSpeed = 0.2,
-		CooldownSeconds = 1.0,
-		KnockedBackWalkMultiplier = 0, -- no movement while knocked back (the push itself is physics)
-		KnockedBackJumpMultiplier = 0,
+	-- Parry: a fresh Block press arms a window of WindowFrames from the moment the guard rises. A
+	-- strike blocked inside it is parried: no damage, no guard cost, the attacker is Staggered for
+	-- the move's ParryStagger. A press less than RearmFrames after the previous press arms nothing.
+	Parry = { WindowFrames = 8, RearmFrames = 36, StaminaGain = 15 },
+
+	Dodge = {
+		Variants = { Forward = "DodgeF", Back = "DodgeB", Left = "DodgeL", Right = "DodgeR" },
+	},
+	-- A Grab cannot touch a target for this long after it left a stun (no unblockable loops).
+	Grab = { ThrowProtectFrames = 8, GuardRefillFraction = 0.5 },
+
+	-- Stamina: the physical resource. Costs and refunds are per move (CombatMoves .Stamina).
+	Stamina = {
+		Max = 100,
+		RegenPerSecond = 25,
+		RegenDelaySeconds = 0.75, -- after the last spend
+		BlockingRegenScale = 0.5, -- regeneration while Blocking or BlockStun
+		RegenTickSeconds = 0.1,
+		AttributeStep = 0.02, -- the public stamina attribute is rounded down to this fraction
 	},
 
 	-- Damage types: the one extension point for future weapons (TECHNICAL_DECISIONS.md §4.15).
@@ -369,74 +388,69 @@ Config.Combat = {
 	DefaultDamageType = "Blunt",
 	DamageTypes = { Blunt = true, Sharp = true, Ballistic = true },
 
-	-- Hold-to-block (combat phase 2, owner design 2026-10-24). The guard covers the front only; a
-	-- blocked hit drains the guard bar instead of stunning. Regeneration is zero while holding
-	-- block, so a passive blocker always breaks eventually; once released, it waits
-	-- RegenDelaySeconds after the later of the last drain and the release, then refills slowly.
+	-- Hold-to-block (owner design 2026-10-24, kept from v1). The guard covers the front only; a
+	-- blocked hit drains the guard bar instead of stunning (BlockStun per move). Regeneration is
+	-- zero while holding block, so a passive blocker always breaks eventually; once released, it
+	-- waits RegenDelaySeconds after the later of the last drain and the release, then refills.
 	Block = {
 		ArcDegrees = 180, -- full frontal arc the guard covers (90 each side of the facing)
 		WalkMultiplier = 0.5, -- movement while blocking
 		JumpMultiplier = 0.5,
-		BlockStunSeconds = 0.2, -- after a blocked hit; the guard stays up
 		BlockStunWalkMultiplier = 0.25,
 		BlockStunJumpMultiplier = 0,
 		GuardBrokenWalkMultiplier = 0, -- rooted, like HitStun
 		GuardBrokenJumpMultiplier = 0,
 		GuardMax = 100,
-		ChipDamageFraction = 0, -- share of a blocked hit's Damage still taken (before modifiers)
 		RegenDelaySeconds = 1.0,
 		RegenPerSecond = 12.5, -- after the delay, not blocking: 8 s from empty to full
 		RegenWhileBlockingPerSecond = 0, -- holding block never refills the guard
 		RegenTickSeconds = 0.1, -- server regeneration step
-		GuardBrokenSeconds = 1.0, -- no actions, no knockback
+		GuardBrokenFrames = 60, -- no actions; a hit during it is a normal hit
 		RefillFractionAfterBreak = 0.5, -- guard when GuardBroken ends (or is cut short by a hit)
 		AttributeStep = 0.05, -- the public guard attribute is rounded down to this fraction
 		BarHoldAfterFullSeconds = 0.6, -- the guard bar starts fading this long after it is full again
 	},
 
-	-- Weave (combat phase 4, owner design 2026-10-25; every value provisional). The press opens a
-	-- server-owned window of WindowSeconds (Weaving). Every melee hit that lands on the weaver during
-	-- that window is negated completely (no damage, stun, guard damage, knockback or HitResolved);
-	-- the weaver enters WeaveCounter for CounterWindowSeconds, where an M1 or M2 starts with Startup x
-	-- CounterStartupMultiplier, and the weaved attacker's remaining Active window is cancelled and it is
-	-- Staggered for AttackerStaggerSeconds. A window that ends with no hit is a miss: WeaveRecovery for
-	-- MissRecoverySeconds (no actions, hittable). CooldownSeconds counts from the press, hit or miss.
-	-- LatencyGraceMaxSeconds stays 0: no latency grace is built (decision m-5).
-	Weave = {
-		WindowSeconds = 0.20,
-		MissRecoverySeconds = 0.35,
-		CooldownSeconds = 4.0, -- owner decision 2026-10-25: 1.0 s was too short for PvP
-		CounterWindowSeconds = 0.5,
-		CounterStartupMultiplier = 0.5,
-		AttackerStaggerSeconds = 0.45,
-		LatencyGraceMaxSeconds = 0,
-		-- Movement (COMBAT_DESIGN.md §a): normal while weaving and in the counter window, slowed in the
-		-- miss recovery, none while staggered.
-		RecoveryWalkMultiplier = 0.5,
-		RecoveryJumpMultiplier = 0.5,
-		StaggerWalkMultiplier = 0,
-		StaggerJumpMultiplier = 0,
-	},
-
 	-- MovementService is the only writer of WalkSpeed / JumpHeight: base x named multipliers.
+	-- Walking while a move runs is the move's WalkScale; states below have { walk, jump }.
 	Movement = {
 		BaseWalkSpeed = 16, -- Roblox default; future stats feed this through one input
 		BaseJumpHeight = 7.2,
-		AttackJumpMultiplier = 1, -- attacking only slows walking (per move MoveSpeed)
-		HitStunWalkMultiplier = 0, -- no movement while stunned
-		HitStunJumpMultiplier = 0,
+		AttackJumpMultiplier = 0, -- no jump cancels out of a move
+		States = {
+			HitStun = { 0, 0 },
+			KnockedBack = { 0, 0 },
+			Staggered = { 0, 0 },
+			Dodging = { 0, 0 }, -- the dodge travel is the only movement
+		},
+	},
+
+	-- Movement sanity (MovementGuard): a fighter's flat speed, averaged over WindowSeconds, may not
+	-- exceed its allowed speed x Tolerance + SlackStuds per second. Above it the fighter cannot land
+	-- hits for PenaltySeconds and is put back where it was last in bounds.
+	MovementGuard = {
+		Enabled = true,
+		WindowSeconds = 0.4,
+		Tolerance = 1.35,
+		SlackStudsPerSecond = 6,
+		BurstStudsPerSecond = 60, -- allowance while dodging, lunging or knocked back
+		PenaltySeconds = 1.0,
+		TeleportStuds = 45, -- a single-step jump this large is always out of bounds
 	},
 
 	-- Public replication of combat state (decision m-13): attributes on the character model and a
 	-- CollectionService tag on every combat character, read by clients for presentation.
 	Replication = {
 		Tag = "NenCombatant",
-		StateAttribute = "CombatState", -- "Idle" | "Attacking" | "Blocking" | "BlockStun" | "HitStun" | "KnockedBack" | "GuardBroken"
-		-- | "Weaving" | "WeaveRecovery" | "WeaveCounter" | "Staggered" | "Dead"
-		MoveAttribute = "CombatMove", -- e.g. "M1_3" while attacking or stunned by it
+		StateAttribute = "CombatState", -- "Idle" | "Attacking" | "Dodging" | "Blocking" | "BlockStun" | "HitStun"
+		-- | "KnockedBack" | "GuardBroken" | "Staggered" | "Dead"
+		MoveAttribute = "CombatMove", -- the running move, or the move that caused the stun
 		PhaseAttribute = "CombatPhase", -- "Startup" | "Active" | "Recovery" while attacking
-		SinceAttribute = "CombatStateSince", -- server time of the last state entry (re-entering HitStun changes it)
+		SinceAttribute = "CombatStateSince", -- server time of the last state entry
+		SeqAttribute = "CombatActionSeq", -- the Seq of the press that started the running move (0: none)
+		DurationAttribute = "CombatStateFrames", -- frames the state lasts from its entry (stuns; 0: open-ended)
 		GuardAttribute = "NenGuard", -- guard fraction 0..1, rounded down to Block.AttributeStep (decision m-6: public)
+		StaminaAttribute = "NenStamina", -- stamina fraction 0..1, rounded down to Stamina.AttributeStep
 	},
 }
 
