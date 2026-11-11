@@ -173,9 +173,11 @@ function HitResolver.Resolve(action, target, now)
 		return
 	end
 
+	local limb = FrameData.LimbGroup(move)
 	local report = {
 		Attacker = attacker,
 		Target = target,
+		Limb = limb,
 		Damage = move.Damage,
 		AttackId = action.AttackId,
 		Kind = "Melee",
@@ -191,7 +193,8 @@ function HitResolver.Resolve(action, target, now)
 			return
 		end
 		action.Contact = action.Contact or "Block"
-		local guardDamage = move.GuardDamage * CombatService.GetModifiers(attacker).PhysicalDamageMultiplier
+		local attackerModifiers = CombatService.GetModifiers(attacker, { Limb = limb })
+		local guardDamage = move.GuardDamage * attackerModifiers.PhysicalDamageMultiplier * attackerModifiers.GuardDamageMultiplier
 			* CombatService.GetModifiers(target).DamageTakenMultiplier
 		local _, emptied = GuardService.Drain(target, guardDamage)
 		local remaining = remainingFrames(action, now)

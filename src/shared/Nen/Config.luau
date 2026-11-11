@@ -112,7 +112,7 @@ Config.Mastery = {
 -- being unlocked. Nothing is written to profiles, so removing an id here (when real unlock
 -- progression exists) instantly restores the normal unlock requirement.
 Config.Development = {
-	AvailableWhenAwakened = { "Ten", "Zetsu", "Ren" },
+	AvailableWhenAwakened = { "Ten", "Zetsu", "Ren", "Ken", "Ko" },
 	-- Admin test panel (owner request 2026-10-28): set your own technique mastery to any value to test
 	-- the tier visuals. The server decides who is an admin: everyone in Studio (StudioAlways), and in
 	-- live servers only these user ids. The change is a real mastery change and is saved like any other.
@@ -199,6 +199,11 @@ Config.Development = {
 	MinOutputByMastery  lowest allowed output by mastery for an Output technique:
 	                { { Mastery = %, MinOutput = value } }; the highest Mastery <= current mastery
 	                applies; below every entry only the highest step is allowed
+	MaxActiveSeconds  (optional) the Active state ends by itself after this long (reason "Expired")
+	EndsAfterContacts (optional) it ends once this many of the user's strikes have made contact
+	                (hit or blocked; reason "Spent"); ContactLimbs limits which strikes count
+	Modifiers[...].Limbs  (optional) the modifier only applies to strikes of these limb groups
+	                ("Arms", "Legs"): the query context names the striking limb
 	Key             default keyboard key (presentation only; players can rebind it per session)
 	Kanji, Translation, Description  slot and menu presentation (provisional wording)
 ]]
@@ -296,6 +301,66 @@ Config.Techniques = {
 			{ Mastery = 60, MinOutput = 0.25 },
 		},
 		Mastery = { GainPerActiveSecond = 0.02, Efficiency = { ActivationCost = 0.3 } },
+	},
+	-- Ken: the defensive stance (vault/Nen/NenSystem.md). Much less damage and guard damage taken
+	-- (the guard formula reads the defender's DamageTakenMultiplier), nothing for offence, a heavy
+	-- drain. It is Ten pushed to its limit: Ten must be Active, and Ren ends when Ken starts.
+	Ken = {
+		DisplayName = "Ken",
+		Kanji = "堅",
+		Translation = "Fortify",
+		Description = "Hold a thick layer of aura over your whole body. You take far less damage and your guard holds much longer, but it drains you fast and adds nothing to your strikes.",
+		Order = 4,
+		Key = "K",
+		Toggleable = true,
+		ActivationDelay = 0.8,
+		ActivationDelayMin = 0.35,
+		ActivationCost = 8,
+		SustainPerSecond = 6,
+		CooldownSeconds = 2,
+		Requires = { "Ren" }, -- learning prerequisite
+		RequiresActive = { "Ten" },
+		ExclusiveWith = { "Ren" },
+		EndsOnDepletion = true,
+		CancelActivationOnHit = false,
+		Modifiers = {
+			DamageTakenMultiplier = { Base = 0.6, Mastered = 0.45 },
+			AuraDamageTakenMultiplier = { Base = 0.6, Mastered = 0.45 },
+		},
+		Mastery = { GainPerActiveSecond = 0.02, Efficiency = { SustainPerSecond = 0.4, ActivationCost = 0.3 } },
+	},
+	-- Ko: all aura in the fists (NEN_TRAINING_DESIGN.md section e). An armed state: once Active it
+	-- lasts MaxActiveSeconds or until the first arm strike that makes contact. While armed, arm
+	-- strikes hit and break guards far harder, and the user takes much more damage everywhere.
+	-- Kicks get no bonus and do not spend it.
+	Ko = {
+		DisplayName = "Ko",
+		Kanji = "硬",
+		Translation = "Harden",
+		Description = "Gather all your aura into your fists for one strike. It hits and breaks guards far harder, but your body is left unprotected until it lands or the aura disperses.",
+		Order = 5,
+		Key = "H",
+		Toggleable = true,
+		ActivationDelay = 0.6,
+		ActivationDelayMin = 0.25,
+		ActivationCost = 20,
+		SustainPerSecond = 0,
+		CooldownSeconds = 4,
+		Requires = { "Ren" },
+		RequiresActive = {},
+		ExclusiveWith = { "Ren", "Ken" },
+		EndsOnDepletion = true,
+		CancelActivationOnHit = true,
+		MaxActiveSeconds = 2.5,
+		EndsAfterContacts = 1,
+		ContactLimbs = { "Arms" },
+		Modifiers = {
+			PhysicalDamageMultiplier = { Base = 2.0, Mastered = 2.6, Limbs = { "Arms" } },
+			GuardDamageMultiplier = { Base = 1.5, Mastered = 1.8, Limbs = { "Arms" } },
+			DamageTakenMultiplier = { Base = 1.6, Mastered = 1.4 },
+			AuraDamageTakenMultiplier = { Base = 1.8, Mastered = 1.8 },
+		},
+		Mastery = { GainPerActiveSecond = 0.02, Efficiency = { ActivationCost = 0.4 } },
 	},
 }
 

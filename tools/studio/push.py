@@ -269,6 +269,9 @@ def run_tests(studio, suites, globals_literal, timeout):
 
 
 def main():
+    # Reports may contain kanji and the Windows console is often cp1252: never crash on printing.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="compare only, change nothing")
     parser.add_argument("--all", action="store_true", help="push every script")

@@ -13,8 +13,8 @@ Rewritten after every milestone. If a session is cut off, start here. Map: [[00_
 - **Phase 1 (combat v2): built, tested and merged into `main`** (slices A, B and the tooling and
   hardening of slice C). What is left of Phase 1 is presentation: real poses for the new moves
   and the animation re-export, after the owner has played it.
-- **Phase 2 (Nen on v2): not started.** The existing Nen side (Ten, Zetsu, Ren, output steps,
-  presence, pressure, awakening) runs unchanged on the new combat and its suites pass.
+- **Phase 2 (Nen on v2): slice N1 is built, tested and merged** (modifier context by limb, Ken,
+  Ko). Plan and the remaining slices: [[NenSystem]]. Next is N2, the Hatsu framework.
 
 ## What exists now (details: [[CombatDesign]], [[FrameData]], [[Netcode]], [[TestSuites]])
 | Piece | State |
@@ -30,6 +30,7 @@ Rewritten after every milestone. If a session is cut off, start here. Map: [[00_
 | Movement guard (`MovementGuard`: speed and teleport sanity, suspect fighters land nothing) | **Tested-pass** (HardeningSuite 59/59; no false flag on the real player) |
 | Training dummy modes (`DummyBrain`: Idle, Block, Parry, Dodge, Attack; F4) and the dev overlay (F3) | **Tested-pass through the debug hook**; overlay **not looked at** |
 | Forced awakening on v2 (unblocked Ren Heavy only) | **Tested-pass** (DefenceSuite 77/77) |
+| **Ken** (K) and **Ko** (H): `Config.Techniques` entries on the shared lifecycle; limb context in `GetModifiers`; `GuardDamageMultiplier`; armed-state fields `MaxActiveSeconds`, `EndsAfterContacts`, `ContactLimbs` | **Tested-pass** (NenCombatSuite 51/51; slots and a real Ko request checked with a test profile) |
 | `tools/studio/push.py`: push, verify, play, run suites from the command line | Works (used for everything above) |
 
 The Studio place MYGAMEE matches `main` (81 instances, checked by `push.py --check`). **It is not
@@ -43,8 +44,12 @@ saved: save the place (and publish when you want it live).**
      pipeline for every slot (timings changed).
    - Hit sparks from `CombatEvent` (exact attacker) instead of the nearest-attacker guess.
    - A suite check for the Net rate limit (the only hardening item without one).
-2. **Phase 2:** write [[NenSystem]], then Ken, Ko, the visibility system, aura capacity, Hatsu
-   framework. Nen techniques become moves in `CombatMoves` (costs through `AuraService`).
+2. **Phase 2, slice N2 (Hatsu framework, [[NenSystem]] section 4):** aura-cost moves (`Aura.Cost`
+   paid through `AuraService` when the move starts), the six types and the affinity table, the
+   on-hit effect vocabulary in `HitResolver` (pull, silence, aura steal, stamina drain, extra
+   stun), a `Hatsu` input slot, one example ability per type, the saved `NenType` field (additive,
+   with its migration note), `HatsuSuite`.
+3. **N3 / N4 (designed only):** Perception + En, Gyo, In; Ryu and Shu. [[NenSystem]] sections 2 and 5.
 
 ## Feel checklist for the owner (play in Studio, tell me what feels off)
 Stand in front of the **Training dummy** (immortal, at x 9, z -16) and the **Attacker dummy** (it
@@ -69,6 +74,12 @@ Idle, Block, Parry, Dodge, Attack.
 9. **Feint:** press C then F within the first quarter second. Does it feel like a real bait?
 10. **Stamina bar** (yellow): does it tell you why a dodge or a Heavy did not come out? Do costs
     feel right (dodge 22, Heavy 14, grab 12, light 4)?
+
+Nen (needs an awakened character; yours is mid-awakening in this place, so finish the awakening
+or use the F2 admin panel after it): **Ken (K)** with Ten on: stand in the Attacker dummy's string
+and watch your health and guard barely move, and your aura drain fast. **Ko (H)**: arm it, then
+jab the Training dummy within 2.5 s: one punch for double damage, and you take much more while it
+is armed. Neither has an aura look yet (the looks are being reworked separately).
 Also say if anything looks wrong in the **new placeholder animations** (Grab, forward dodge,
 backstep): they reuse old poses on purpose and will be redone.
 

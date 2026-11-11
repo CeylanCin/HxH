@@ -143,3 +143,25 @@ can overturn (also listed in [[NextSteps]]). **[Removal]** = something existing 
   profile (`tools/studio/test_profile_swap.luau` / `test_profile_restore.luau`).
 - **Why not rewrite them onto the harness:** they pass unchanged, one check needs the isolated
   module copies of the MCP VM, and the Nen side is rebuilt in Phase 2 anyway.
+
+## D-015 Modifier queries take the strike as context; Ko is spent by arm contacts only (2026-11-11) [Default]
+- **Decision:** `GetModifiers(entity, context)` with `context = { Limb = "Arms" | "Legs" }`, derived
+  from the move's `Striker`. A modifier may carry `Limbs`; without a matching context it does not
+  apply. This is the interface change [[NenTrainingDesign]] j.8 asked approval for, taken here
+  because the 2026-11-10 brief orders Ko built.
+- **Ko's end:** the design said "the first strike that makes contact". Built as "the first **arm**
+  strike that makes contact" (`ContactLimbs = { "Arms" }`): a kick is neither boosted nor does it
+  waste the armed state. The end is deferred to the end of the simulation step, so a Heavy that
+  touches two targets boosts both.
+- **Target region** (the defence side of the context, for Ryu) is not built: nothing uses it yet.
+- **Alternative:** a hardcoded "is Ko active and is this a punch" check in the hit resolver
+  (rejected: combat must never name a technique).
+
+## D-016 Ken and Ko are new technique ids in saved profiles: additive, no migration (2026-11-11)
+- `NenProfiles` builds one entry per `Config.Techniques` id and fills missing ones with
+  `{ Unlocked = false, Mastery = 0 }`, so every existing save loads unchanged and gains the two
+  entries the next time it is saved. No shape change, no version bump.
+- Both are in `Config.Development.AvailableWhenAwakened` (the temporary rule that lets every
+  awakened character use a technique without unlocking it), like Ten, Zetsu and Ren.
+- Neither is listed in `Config.Presence.Techniques`: no aura look is drawn for them, on purpose
+  (the looks are reworked separately).
