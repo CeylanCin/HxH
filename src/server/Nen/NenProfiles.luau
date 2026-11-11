@@ -42,7 +42,8 @@ local function defaultData()
 	for id in Config.Techniques do
 		techniques[id] = { Unlocked = false, Mastery = 0 }
 	end
-	return { State = States.UNAWAKENED, OpenedNodes = {}, Techniques = techniques, Emergency = nil }
+	-- NenType: one of Config.Hatsu.Types, or nil until the character has been assigned one.
+	return { State = States.UNAWAKENED, OpenedNodes = {}, Techniques = techniques, Emergency = nil, NenType = nil }
 end
 
 local function openAllNodes(data)
@@ -113,6 +114,15 @@ function NenProfiles.Normalize(raw)
 		end
 	end
 
+	-- Optional since 2026-11-11 (additive: saves without it load as "no type yet").
+	if raw.NenType ~= nil then
+		if type(raw.NenType) == "string" and table.find(Config.Hatsu.Types, raw.NenType) then
+			data.NenType = raw.NenType
+		else
+			repaired = true
+		end
+	end
+
 	data.State = if AwakeningStates.IsValid(raw.State) then raw.State else States.UNAWAKENED
 	if AwakeningStates.IsLeaking(data.State) and type(raw.Emergency) == "table" then
 		local severity = tonumber(raw.Emergency.Severity)
@@ -153,6 +163,7 @@ function NenProfiles.Serialize(entity)
 		OpenedNodes = opened,
 		Techniques = techniques,
 		Emergency = data.Emergency and { Severity = data.Emergency.Severity },
+		NenType = data.NenType,
 	}
 end
 
@@ -279,6 +290,22 @@ function NenProfiles.SetMastery(entity, techniqueId, percent)
 	return true
 end
 
+function NenProfiles.GetNenType(entity)
+	local data = profiles[entity]
+	return data and data.NenType
+end
+
+-- Assigns the character's Nen type (nil clears it). Returns false for an unknown type.
+function NenProfiles.SetNenType(entity, nenType)
+	local data = profiles[entity]
+	if not data or (nenType ~= nil and not table.find(Config.Hatsu.Types, nenType)) then
+		return false
+	end
+	data.NenType = nenType
+	NenProfiles.Changed:Fire(entity, data.State, data.State)
+	return true
+end
+
 -- What the owning client needs for presentation.
 function NenProfiles.GetClientView(entity)
 	local data = profiles[entity]
@@ -303,6 +330,7 @@ function NenProfiles.GetClientView(entity)
 		NodeTotal = #Config.Nodes,
 		Techniques = techniques,
 		Emergency = data.Emergency and { Severity = data.Emergency.Severity },
+		NenType = data.NenType,
 	}
 end
 

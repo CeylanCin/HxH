@@ -56,6 +56,7 @@ local outputSteps = {} -- [entity] = { [techniqueId] = wanted step index } (sess
 local ramping = {} -- [record] = { Entity, Id, LastStep } while an effective output moves toward its target
 local rampLoopRunning = false
 local generation = 0
+local activationGate = nil -- fn(entity, techniqueId) -> ok, reason (HatsuService: silenced)
 
 local function effectKey(techniqueId)
 	return "Technique:" .. techniqueId
@@ -448,6 +449,12 @@ function TechniqueService.Activate(entity, techniqueId)
 	if not TechniqueService.IsAvailable(entity, techniqueId) then
 		return false, "NotAvailable"
 	end
+	if activationGate then
+		local ok, reason = activationGate(entity, techniqueId)
+		if not ok then
+			return false, reason
+		end
+	end
 	local existing = getRecord(entity, techniqueId)
 	if existing then
 		return false, if existing.Phase == "Active" then "AlreadyActive" else "AlreadyActivating"
@@ -485,6 +492,12 @@ function TechniqueService.Activate(entity, techniqueId)
 	fireChanged(entity)
 	task.delay(completesAt - now, completeActivation, entity, techniqueId, token)
 	return true
+end
+
+-- fn(entity, techniqueId) -> ok, reason, asked before any activation starts (an effect that
+-- seals Nen registers here, so this module never names it).
+function TechniqueService.SetActivationGate(gate)
+	activationGate = gate
 end
 
 -- Cancels activations that a cause (currently "Hit") interrupts, per CancelActivationOnHit.

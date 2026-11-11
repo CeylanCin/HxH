@@ -37,6 +37,12 @@ Light1 = {
 	Anim = "M1_1", Striker = "LeftHand", Fx = "Light", Sound = "Light", Weight = 0.3,
 }
 ```
+Optional fields: `OnHit = { Pull = { To, Frames }, StaminaDrain = n, AuraSteal = n, Silence = seconds }`
+(effects of an unblocked hit, a fixed vocabulary), `Hatsu = { Type, Aura }` (a Nen ability: started
+by the `Hatsu` slot, costs aura, damage and OnHit amounts are multiplied by the user's affinity),
+`Hitbox = { Shape = "Box", Width, Depth, Height, Offset }` for a ranged line, `RecoveryOnHit`,
+`Invulnerable` and `Travel` (dodges), `Knockback` (launchers).
+
 `FrameData.Validate()` rejects a table that breaks the rules (windows outside the move, unknown
 slots, a missing animation slot name, a negative advantage that the notes say is safe, ...).
 
@@ -56,4 +62,10 @@ slots, a missing animation slot name, a negative advantage that the notes say is
 - No infinite: every combo route must end in a Launch or run out of gatling steps; check the
   dump's "combos into" column.
 - Nothing unreactable **and** unblockable **and** unparryable **and** safe. Pick at most two.
-- Nen techniques and Hatsu are moves in this same format (costs go through `AuraService`).
+- A Hatsu ability is a move in this same format: add it here, name it in
+  `Config.Hatsu.Abilities[<type>]`, and give its type a role nobody else has. Its aura cost goes
+  through `AuraService` (HatsuService does it); never write ability logic in a script. A new kind
+  of on-hit effect is added once, in `HitResolver` (physical) or `HatsuService.OnHit` (Nen), and
+  then listed in `FrameData.Validate`.
+- Sustained techniques (Ten, Ken, Ko...) are not moves: they are `Config.Techniques` entries whose
+  modifiers the hit resolver queries with the strike's limb as context.

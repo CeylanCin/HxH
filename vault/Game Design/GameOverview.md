@@ -1,7 +1,7 @@
 ---
 status: living
 area: Game Design
-updated: 2026-11-10
+updated: 2026-11-11
 ---
 # Game overview
 
@@ -36,11 +36,12 @@ The owner plays on an **AZERTY** keyboard: the key *labelled* A is physical Q, Z
 | Block (hold) / Parry (tap at the right time) | F | L2 | Block |
 | Dodge (with a movement direction) | Q (labelled A on AZERTY) | B | Dodge |
 | Grab (guard break) | E | X | Grab |
-| Techniques | T / Z / R | wheel | slots |
+| Hatsu (own Nen ability) | B | D-pad Down | Hatsu |
+| Techniques (Ten, Zetsu, Ren, Ken, Ko) | T / Z / R / K / H | wheel | slots |
 | Technique wheel | G (hold) | L1 | Techniques |
 | Menu | N | D-pad Up | Menu |
 | Meditate | M | Y | Meditate |
 | Ren output + / - | V / X | D-pad Right / Left | - / + |
-| Training overlay (Studio/admin) | F3 | | |
+| Dev overlay, dummy mode, Nen type (Studio/admin) | F3, F4, J | | |
 
 The authoritative list is [[CombatDesign]] section "Inputs"; if they disagree, that note wins.

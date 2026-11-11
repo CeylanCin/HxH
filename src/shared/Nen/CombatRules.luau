@@ -10,6 +10,7 @@
 		Contact,               "Hit" | "Block" | "Perfect" | nil for the running move
 		LinkFrom,              the last Light, while its link window is open (neutral states)
 		DodgeVariant,          the Dodge move for the input direction (slot "Dodge")
+		SlotMoves,             [slot] = move for the fighter's dynamic slots (Hatsu: its own ability)
 		Stamina,               current stamina
 		Coyote,                extra frames after a cancel window (server only)
 	}
@@ -69,7 +70,17 @@ function Rules.Resolve(snapshot, slot)
 	else
 		return nil, rule.Reason, not rule.Final
 	end
-	local name = if slot == "Dodge" then snapshot.DodgeVariant or COMBAT.SlotRoots.Dodge else FrameData.Follow(from, slot)
+	local name
+	if slot == "Dodge" then
+		name = snapshot.DodgeVariant or COMBAT.SlotRoots.Dodge
+	elseif COMBAT.DynamicSlots[slot] then
+		name = snapshot.SlotMoves and snapshot.SlotMoves[slot]
+		if not name or not MOVES[name] then
+			return nil, "NoAbility", false
+		end
+	else
+		name = FrameData.Follow(from, slot)
+	end
 	local move = MOVES[name]
 	if FrameData.Cost(move) + extraCost > (snapshot.Stamina or 0) then
 		return nil, "NoStamina", false

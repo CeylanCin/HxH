@@ -125,7 +125,8 @@ Techniques and meditation start from Idle only, as in v1 (ending one is never ga
 | Block / Parry | F (hold / tap) | L2 | Block |
 | Dodge | Q (labelled A on AZERTY) + move direction; no direction = backstep | B | Dodge |
 | Grab | E | X | Grab |
-| Overlay / Training panel (Studio, admins) | F3 / F4 | | |
+| Hatsu (the own Nen ability, [[NenSystem]]) | B | D-pad Down | Hatsu |
+| Overlay / dummy mode / Nen type (Studio, admins) | F3 / F4 / J | | |
 
 Every press goes into an 8-frame buffer on the client (for prediction) and on the server (for
 authority). One buffered press at a time; a newer press replaces it.

@@ -48,6 +48,7 @@ local CombatPredictor = {}
 CombatPredictor.Changed = Signal.new() -- (): something the overlay shows changed
 
 local request -- fn(action, payload), set by Init
+local getNenType = nil -- fn() -> the own Nen type (for the Hatsu slot), set by Init
 local seq = 0
 local current = nil -- the predicted (or adopted) running move: { Name, Move, StartedAt, Seq, Confirmed, Contact, Deadline, ... }
 local buffered = nil -- { Slot, Direction, Seq, ExpiresAt }
@@ -217,6 +218,8 @@ local function snapshot(character, root, direction, now)
 			view.LinkFrom = lastLight.Name
 		end
 	end
+	local nenType = getNenType and getNenType()
+	view.SlotMoves = { Hatsu = nenType and Config.Hatsu.Abilities[nenType] or nil }
 	if direction then
 		view.DodgeVariant = FrameData.DodgeVariant(root.CFrame:VectorToObjectSpace(direction))
 	else
@@ -429,9 +432,10 @@ function CombatPredictor.GetDebug()
 	return view
 end
 
--- context = { Request = fn(action, payload) }
+-- context = { Request = fn(action, payload), GetNenType = fn() -> string? }
 function CombatPredictor.Init(context)
 	request = context.Request
+	getNenType = context.GetNenType
 	local connection
 	local function bind(character)
 		if connection then

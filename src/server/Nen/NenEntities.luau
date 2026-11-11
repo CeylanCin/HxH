@@ -16,6 +16,7 @@ local ActionService = require(script.Parent.ActionService)
 local HitResolver = require(script.Parent.HitResolver)
 local PositionHistory = require(script.Parent.PositionHistory)
 local MovementGuard = require(script.Parent.MovementGuard)
+local HatsuService = require(script.Parent.HatsuService)
 
 local NenEntities = {}
 
@@ -43,6 +44,7 @@ function NenEntities.Remove(entity)
 	HitResolver.Forget(entity)
 	PositionHistory.Forget(entity)
 	MovementGuard.Forget(entity)
+	HatsuService.Forget(entity)
 end
 
 -- Death of any entity: techniques end, the combat state becomes Dead (the held block input is

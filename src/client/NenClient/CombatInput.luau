@@ -8,7 +8,8 @@
 	person; unlocked right click rotates the camera, decision m-7). Block (hold; a well-timed tap
 	is a parry): F, gamepad L2, a touch button held down. Dodge: Q ("A" on AZERTY), gamepad B, touch
 	Dodge; the direction is the movement direction at the press (none = backstep). Grab: E,
-	gamepad X, touch Grab. Defaults: Config.Input.Combat, Config.Ui.Combat.
+	gamepad X, touch Grab. Hatsu (the fighter's own Nen ability): B, D-pad Down, touch Hatsu.
+	Defaults: Config.Input.Combat, Config.Ui.Combat.
 
 	Input is silent while canAct() is false (wheel or menu open, key capture, meditation, dead)
 	and for presses the game already processed (clicks on UI, chat typing). No client gate looks at
@@ -46,7 +47,7 @@ function CombatInput.new(gui, context)
 	local heavyLockedMouse = userInputType(INPUT.Heavy.LockedMouse)
 	-- [KeyCode] = slot, for every keyboard and gamepad binding of a tap slot.
 	local tapKeys = {}
-	for _, slot in { "Light", "Heavy", "Dodge", "Grab" } do
+	for _, slot in { "Light", "Heavy", "Dodge", "Grab", "Hatsu" } do
 		for _, device in { "Keyboard", "Gamepad" } do
 			local keyCode = INPUT[slot][device] and Bindings.KeyCode(INPUT[slot][device])
 			if keyCode then
@@ -149,6 +150,10 @@ function CombatInput.new(gui, context)
 	local grabButton = touchButton("GrabButton", UI.GrabButtonSize, UI.GrabButtonOffset, UI.GrabText)
 	grabButton.Activated:Connect(function()
 		press("Grab")
+	end)
+	local hatsuButton = touchButton("HatsuButton", UI.HatsuButtonSize, UI.HatsuButtonOffset, UI.HatsuText)
+	hatsuButton.Activated:Connect(function()
+		press("Hatsu")
 	end)
 	-- Touch hold button: the touch's own end (finger lifted anywhere) releases the block.
 	local blockButton = touchButton("BlockButton", UI.BlockButtonSize, UI.BlockButtonOffset, UI.BlockText)

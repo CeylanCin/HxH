@@ -43,6 +43,7 @@ ServerScriptService.Nen (authoritative)
   TestArena         dev fixtures near spawn: attacker dummy, training dummy, heal and aura pads
   DummyBrain        the training dummy's behaviours (Idle, Block, Parry, Dodge, Attack)
   TestRunner        Studio-only: runs ServerStorage.NenTests suites
+  HatsuService      Nen abilities: slot resolver, gate (affinity, aura, silence), cost, Nen on-hit effects
   AuraService, TechniqueService, NenPresence, RenPressure, MeditationService,
   AwakeningService, NenProfiles, NenEntities, Persistence, EntityUtil, SafeLoop
 

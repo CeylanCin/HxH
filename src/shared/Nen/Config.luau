@@ -366,6 +366,33 @@ Config.Techniques = {
 
 -- Pressure felt by characters without Nen (UNAWAKENED / AWAKENING_TRAINING) near an active Ren
 -- user. Presentation only: no damage, movement or input effects.
+-- Hatsu (vault/Nen/NenSystem.md section 4; HatsuService). Types sit on a hexagon in this order;
+-- a user of one type uses an ability of another at AffinityBySteps[steps around the hexagon].
+-- ClosedType is usable by its own users only. Abilities: the move (CombatMoves) each type's users
+-- start with the Hatsu slot. Affinity scales an ability's damage and on-hit effects.
+Config.Hatsu = {
+	Types = { "Enhancement", "Transmutation", "Conjuration", "Specialization", "Manipulation", "Emission" },
+	AffinityBySteps = { [0] = 1, [1] = 0.8, [2] = 0.6, [3] = 0.4 },
+	ClosedType = "Specialization",
+	Abilities = {
+		Enhancement = "Rock",
+		Transmutation = "ShockPalm",
+		Conjuration = "Chain",
+		Specialization = "ThiefHand",
+		Manipulation = "Needle",
+		Emission = "AuraBullet",
+	},
+	-- One line per type for the UI (roles, not rules).
+	Roles = {
+		Enhancement = "Raw power: the hardest single hit.",
+		Transmutation = "Changes the aura's property: a shock that opens a combo.",
+		Conjuration = "Tools and space: a chain that pulls the target in.",
+		Specialization = "Breaks the rules: steals aura and stamina.",
+		Manipulation = "Control: silences the target's Nen.",
+		Emission = "Range: aura that hits from far away.",
+	},
+}
+
 Config.RenPressure = {
 	Radius = 30,
 	TickSeconds = 0.5,
@@ -410,9 +437,12 @@ Config.Combat = {
 	FramesPerSecond = 60,
 	Moves = require(script.Parent.CombatMoves),
 	-- The move each input slot starts from a neutral state (Dodge: the direction picks the variant).
-	SlotRoots = { Light = "Light1", Heavy = "Heavy", Grab = "Grab", Dodge = "DodgeB" },
+	SlotRoots = { Light = "Light1", Heavy = "Heavy", Grab = "Grab", Dodge = "DodgeB", Hatsu = "Rock" },
+	-- Slots whose move depends on the fighter (the Hatsu slot starts the fighter's own ability).
+	-- The runner asks a resolver for the move; without one the press is refused ("NoAbility").
+	DynamicSlots = { Hatsu = true },
 
-	MaxHitDistance = 20, -- hard cap in CombatService.ReportHit (present positions)
+	MaxHitDistance = 20, -- default hard cap in CombatService.ReportHit (present positions); a move that reaches farther raises it for its own hits
 	DuplicateHitWindowSeconds = 5,
 	KnockbackMaxForce = 1e6, -- strong enough to override walking for the push duration
 
@@ -423,7 +453,9 @@ Config.Combat = {
 	LinkFrames = 12,
 
 	-- Hit tests: a target is a cylinder of TargetRadius; ToleranceStuds is added to every reach.
-	Hit = { TargetRadius = 1.2, ToleranceStuds = 0.4 },
+	-- RewindSlackStuds: how much farther than a move's reach the target may be by now (it moved
+	-- during the lag-compensation rewind) for the hit to still stand.
+	Hit = { TargetRadius = 1.2, ToleranceStuds = 0.4, RewindSlackStuds = 8 },
 	-- Lag compensation (vault/Combat/Netcode.md): a player's attack tests each target where it was
 	-- min(ping + InterpolationSeconds, MaxRewindSeconds) ago.
 	LagCompensation = { HistorySeconds = 0.5, InterpolationSeconds = 0.05, MaxRewindSeconds = 0.2 },
@@ -1299,10 +1331,13 @@ Config.Input = {
 		-- without: backstep.
 		Dodge = { Keyboard = "Q", Gamepad = "ButtonB" },
 		Grab = { Keyboard = "E", Gamepad = "ButtonX" },
+		-- The fighter's own Hatsu ability (needs a Nen type and enough aura).
+		Hatsu = { Keyboard = "B", Gamepad = "DPadDown" },
 	},
 	-- Development tools (Studio and admins only; the server decides who is an admin).
 	DevOverlay = { Keyboard = "F3" },
 	TrainingPanel = { Keyboard = "F4" },
+	DevNenType = { Keyboard = "J" }, -- admins, while the overlay is open: cycle the own Nen type
 	-- Rebindable per session like technique keys (Nen menu, under the technique). They only act
 	-- while the technique is Activating or Active (gamepad: Active only). X and V sit either side
 	-- of C on QWERTY and AZERTY alike: left lowers, right raises, like the D-pad.
@@ -1472,6 +1507,9 @@ Config.Ui = {
 		GrabButtonSize = 64, -- touch grab button, left of the Block button
 		GrabButtonOffset = Vector2.new(249, 24),
 		GrabText = "Grab",
+		HatsuButtonSize = 64, -- touch Hatsu button, above the Grab button
+		HatsuButtonOffset = Vector2.new(249, 96),
+		HatsuText = "Hatsu",
 		-- Guard bar (owner decision 2026-10-24): one thin bar beside every combat character, seen by
 		-- everyone, shown only while its guard is below full, fading out shortly after it is full
 		-- again (Config.Combat.Block.BarHoldAfterFullSeconds). Driven by the public NenGuard attribute.
@@ -2648,6 +2686,9 @@ Config.Ui = {
 			Blocking = "Not while blocking.",
 			GuardBroken = "Your guard is broken.",
 			NoStamina = "Not enough stamina.",
+			Silenced = "Your Nen is sealed.",
+			NodesClosed = "Not while your nodes are closed.",
+			NoAbility = "You have no Hatsu yet.",
 			Staggered = "Not while staggered.",
 			Meditating = "Not while meditating.",
 		},
