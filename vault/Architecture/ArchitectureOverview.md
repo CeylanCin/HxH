@@ -1,7 +1,7 @@
 ---
 status: living
 area: Architecture
-updated: 2026-11-10
+updated: 2026-11-11
 ---
 # Architecture overview
 
@@ -25,7 +25,8 @@ ReplicatedStorage.Nen (shared: both sides read, nobody writes)
   CombatMoves       the move table (frame data, hitboxes, cancels, costs, presentation names)
   FrameData         pure helpers: totals, phase at frame, advantage, validation, dump
   CombatRules       pure state rules: what may start from which state / frame (server + prediction)
-  HitGeometry       pure hitbox tests (arc, box, sphere)
+  HitGeometry       pure hitbox tests (arc, box, sphere), soft-lock target pick
+  CombatMotion      velocity pushes: knockback, NPC lunges, the local player's lunges and dodges
   AwakeningStates, Mastery, Signal, Remotes/Request, Remotes/Sync
 
 ServerScriptService.Nen (authoritative)
@@ -39,19 +40,20 @@ ServerScriptService.Nen (authoritative)
   CombatService     ReportHit: the single place damage is applied (+ HitResolved signal)
   GuardService      guard meter      StaminaService   stamina pool
   MovementService   walk / jump multipliers           MovementGuard  speed sanity check
-  TrainingRoom      dev fixtures and the configurable dummy (DummyBrain)
+  TestArena         dev fixtures near spawn: attacker dummy, training dummy, heal and aura pads
+  DummyBrain        the training dummy's behaviours (Idle, Block, Parry, Dodge, Attack)
   TestRunner        Studio-only: runs ServerStorage.NenTests suites
   AuraService, TechniqueService, NenPresence, RenPressure, MeditationService,
   AwakeningService, NenProfiles, NenEntities, Persistence, EntityUtil, SafeLoop
 
 StarterPlayerScripts.NenClient (input, prediction, presentation)
   CombatInput       devices -> slot presses
-  CombatPredictor   local mirror of the own fighter: buffer, cancels, predicted starts
-  CombatMotion      lunges, dodge travel, soft lock (own character only)
+  CombatPredictor   local mirror of the own fighter: buffer, cancels, predicted starts and contact,
+                    hit-stop on the local timeline, soft lock, lunge and dodge travel
   CombatAnimator    one controller per fighter, tracks stretched to frame data
   CombatFx          sparks, hit-stop, shake, sounds, telegraphs (from public combat events)
-  CombatOverlay     dev overlay: hitboxes, frame meter, advantage, buffer
-  TrainingPanel     dev panel: dummy behaviour, frame-data dump
+  CombatOverlay     dev overlay (F3): hitboxes, frame meter, advantage, buffer, frame-data dump;
+                    F4 cycles the training dummy's behaviour
   GuardBar, StatusHud, TechniqueBar, TechniqueWheel, Menu, AuraFx, ...
 ```
 

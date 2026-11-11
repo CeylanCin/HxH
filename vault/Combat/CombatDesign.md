@@ -1,7 +1,7 @@
 ---
 status: living
 area: Combat
-updated: 2026-11-10
+updated: 2026-11-11
 ---
 # Combat design (combat v2)
 
@@ -140,12 +140,16 @@ authority). One buffered press at a time; a newer press replaces it.
 - Sounds are still Roblox built-ins pitched per event (the owner can supply ids: [[NextSteps]]).
 
 ## 11. Dev tooling
-- **Training room** near spawn: a dummy with modes Idle, Block, Parry, Attack, Dodge (and the
-  attack pattern), set from the training panel (F4) or `/dummy <mode>` in chat.
-- **Overlay** (F3): hitboxes of every active move, own move frame meter (startup / active /
-  recovery / cancel windows), last frame advantage, stamina, the input buffer, ping.
-- **Frame data dump:** `/framedata <move>` in chat, the panel's Dump button, or the debug hook.
-  See [[Skill - Frame Data Tuning]].
+- **Test arena** near spawn (`TestArena`): an attacker dummy that fights a player within 14 studs,
+  and an immortal training dummy whose behaviour is cycled with **F4**: Idle, Block, Parry, Dodge,
+  Attack (`DummyBrain`; it plays through the same `ActionService` calls as a player).
+- **Overlay** (**F3**): the own move's frame meter (startup | active | recovery), contact,
+  predicted or confirmed, the server's view, the input buffer, the last frame advantage, the time
+  from press to animation, ping, stamina, guard, and the hitbox of every running strike (yellow
+  startup, red active, grey recovery).
+- **Frame data dump:** the overlay prints the full data of the last move used; the same text comes
+  from `FrameData.Dump(name)` through the debug hook or `tools/studio/push.py --run`.
+  See [[Skill - Frame Data Tuning]]. (No chat commands: the overlay and the hook cover it.)
 
 ## 12. Hardening (replaces v1 "phase 6")
 - One remote, one handler; every field type-checked; unknown ops dropped; sequence numbers must

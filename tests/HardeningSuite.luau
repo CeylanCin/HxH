@@ -1,7 +1,8 @@
 --[[
 	Hardening: the Combat request handler refuses everything that is not a well-formed intent
 	(types, NaN, infinities, replayed sequence numbers, forged fields), dead and unknown entities
-	cannot act, and a long random fight never breaks the state machine's invariants.
+	cannot act, a long random fight never breaks the state machine's invariants, and the movement
+	guard catches speed and teleport cheats without punishing what the game itself does.
 	The handler is called directly with a dummy as the "player" (it only needs an entity), so no
 	remote is involved; the rate limit itself lives in Net and is checked by hand (TestSuites.md).
 	Manual clock; instant.
@@ -180,6 +181,95 @@ do
 	t.info(string.format("soak events: Hit %d, Block %d, Parry %d, GuardBreak %d, PerfectDodge %d, Rejected %d", kinds.Hit or 0, kinds.Block or 0,
 		kinds.Parry or 0, kinds.GuardBreak or 0, kinds.PerfectDodge or 0, kinds.Rejected or 0))
 	t.check("the soak exercised hits, blocks and dodges", (kinds.Hit or 0) > 20 and (kinds.Block or 0) > 0 and (kinds.PerfectDodge or 0) + (kinds.Parry or 0) > 0)
+end
+
+t.section("Movement guard")
+do
+	local a, b = t.pair(4)
+	local guard, GUARD = t.MovementGuard, COMBAT.MovementGuard
+	local FRAME = FrameData.FRAME
+	local BASE = COMBAT.Movement.BaseWalkSpeed
+	guard.Track(a) -- treat the dummy as a client-simulated fighter
+	local violations = {}
+	local connection = guard.Violation:Connect(function(entity, reason)
+		if entity == a then
+			table.insert(violations, reason)
+		end
+	end)
+	local root = t.root(a)
+	local function walk(studsPerSecond, frames, direction)
+		for _ = 1, frames do
+			root.CFrame += (direction or Vector3.xAxis) * (studsPerSecond * FRAME)
+			t.frames(1)
+		end
+	end
+	local function restart()
+		guard.Reset(a)
+		t.reset(a, b)
+		t.place(a, 0, 0)
+		t.face(a, b)
+		table.clear(violations)
+		t.frames(2)
+	end
+	t.frames(2)
+	walk(BASE, 180)
+	t.eq("walking at the base speed for 3 s is fine", #violations, 0)
+	walk(BASE * GUARD.Tolerance, 120)
+	t.eq("the tolerance covers a slightly fast client", #violations, 0)
+
+	restart()
+	local startX = root.Position.X
+	walk(BASE * 2.5, 240) -- the banked second of travel runs out after about 2.2 s
+	t.check("a 2.5x speed hack is caught as Speed", #violations >= 1 and violations[1] == "Speed", table.concat(violations, ","))
+	t.check("and the fighter is pulled back (it got far less far than it tried)", root.Position.X - startX < BASE * 2.5 * 4 * 0.6,
+		"travelled " .. (root.Position.X - startX))
+
+	restart()
+	t.frames(60) -- a full budget
+	root.CFrame += Vector3.new(20, 0, 0)
+	t.frames(1)
+	t.eq("a 20-stud catch-up after standing still is honest lag, not a violation", #violations, 0)
+
+	restart()
+	t.frames(60)
+	root.CFrame += Vector3.new(0, 0, -(GUARD.TeleportStuds + 5))
+	t.frames(1)
+	t.eq("a teleport is caught at once", violations[1], "Teleport")
+	t.check("the fighter is back where it was", (root.Position - t.root(b).Position).Magnitude < 5, tostring(root.Position))
+	t.check("and is suspect", guard.IsSuspect(a, t.CombatClock.Now()))
+	t.clear()
+	t.press(a, "Light")
+	t.frames(Moves.Light1.Startup + Moves.Light1.Active)
+	t.eq("a suspect fighter lands nothing", #t.resolved(b), 0)
+	t.frames(math.ceil(GUARD.PenaltySeconds * FrameData.FPS))
+	t.reset(a, b)
+	t.press(a, "Light")
+	t.frames(Moves.Light1.Startup)
+	t.eq("after the penalty its hits connect again", #t.resolved(b), 1)
+
+	-- What the game itself does is allowed: a dodge, a knockback, a server teleport.
+	restart()
+	local dodge = Moves.DodgeB
+	t.press(a, "Dodge", Vector3.xAxis)
+	walk(dodge.Travel.Distance / ((dodge.Travel.To - dodge.Travel.From + 1) * FRAME), dodge.Travel.To - dodge.Travel.From + 1)
+	t.eq("a dodge's travel is allowed", #violations, 0)
+	restart()
+	t.place(b, 0, 4)
+	t.face(b, a)
+	t.press(b, "Heavy")
+	t.frames(Moves.Heavy.Startup)
+	local push = Moves.Heavy.Knockback
+	walk(push.Speed, push.Frames, -Vector3.zAxis)
+	t.check("a knockback's travel is allowed", t.state(a) == "KnockedBack" and #violations == 0, t.state(a) .. " " .. #violations)
+	restart()
+	t.frames(30)
+	guard.Reset(a)
+	root.CFrame += Vector3.new(200, 0, 0)
+	t.frames(2)
+	t.eq("a move the server announced (Reset) is not a violation", #violations, 0)
+	t.eq("NPCs are not tracked unless asked", guard.IsSuspect(b, t.CombatClock.Now()), false)
+	connection:Disconnect()
+	guard.Forget(a)
 end
 
 return t.report()

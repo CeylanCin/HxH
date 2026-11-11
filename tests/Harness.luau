@@ -26,6 +26,7 @@ local StaminaService = require(Nen.StaminaService)
 local MovementService = require(Nen.MovementService)
 local PositionHistory = require(Nen.PositionHistory)
 local NenEntities = require(Nen.NenEntities)
+local MovementGuard = require(Nen.MovementGuard)
 
 local FOLDER = "NenTestDummies"
 local AREA = Vector3.new(900, 60, 900) -- far from spawn: no Ren pressure reaches players
@@ -60,6 +61,7 @@ function Harness.new(suite)
 		PositionHistory = PositionHistory,
 		CombatClock = CombatClock,
 		NenEntities = NenEntities,
+		MovementGuard = MovementGuard,
 	}
 	local lines, passed, total = {}, 0, 0
 	local sectionName, sectionIndex = "", 0
