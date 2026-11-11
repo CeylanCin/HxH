@@ -17,20 +17,23 @@ Light1 = {
 	Startup = 5, Active = 3, Recovery = 13,          -- frames at 60 fps; first active frame = Startup + 1
 	Damage = 3, GuardDamage = 12, Chip = 0,
 	HitStun = 20, BlockStun = 13, HitStop = 3,       -- frames
-	Reaction = "Light",              -- Light | Heavy | Launch (Launch = KnockedBack + Knockback)
-	Hitbox = { Shape = "Arc", Range = 6, Arc = 100, Height = 4, MaxTargets = 1 },
+	Reaction = "Light",              -- Light | Heavy (animation only) | Launch (KnockedBack + Knockback)
+	ParryStagger = 30,               -- frames the attacker is Staggered when parried
+	Hitbox = { Shape = "Arc", Range = 6.2, Arc = 100, Height = 4, MaxTargets = 1 },
 	Lunge = { From = 1, To = 5, Distance = 2.5 },    -- forward travel, stops at Track.StopDistance
-	Track = { Range = 10, Cone = 120, StopDistance = 3 },   -- soft lock toward the best target
+	Track = { Range = 10, Cone = 120, StopDistance = 3.2 }, -- soft lock toward the best target
 	WalkScale = 0.35,                -- walk speed multiplier while the move runs
 	Cancel = {                       -- frame windows (from move start) and the slots they accept
-		Hit   = { From = 8, To = 19, Into = { "Light", "Heavy", "Grab", "Dodge" } },
-		Block = { From = 8, To = 19, Into = { "Light", "Heavy", "Dodge" } },
-		Whiff = { From = 16, To = 21, Into = { "Light" } },
+		Hit   = { From = 9, To = 21, Into = { "Light", "Heavy", "Grab", "Dodge", "Hatsu" } },
+		Block = { From = 9, To = 21, Into = { "Light", "Heavy", "Dodge" } },
+		Free  = { From = 16, To = 21, Into = { "Light" } },   -- no contact (a whiff): late and Light only
+		-- Feint = { From, To, Into = { "Block", "Dodge" }, Cost }  during startup (Heavy)
+		-- Perfect = { ... }  a dodge that avoided a hit
 	},
 	Next = { Light = "Light2" },     -- gatling: what a slot leads to from this move
 	Stamina = { Cost = 4, OnHit = 3 },
-	Flags = {},                      -- Unblockable, Unparryable, HitsStunned = false ...
-	Anim = "M1_1", Striker = "LeftHand", Fx = "Light", Sound = "Light", Weight = 0.3,
+	Flags = {},                      -- Unblockable, Unparryable, NoStunnedTargets
+	Anim = "M1_1", Striker = "LeftHand", Fx = "Light", Weight = 0.25,
 }
 ```
 Optional fields: `OnHit = { Pull = { To, Frames }, StaminaDrain = n, AuraSteal = n, Silence = seconds }`
@@ -40,14 +43,18 @@ by the `Hatsu` slot, costs aura, damage and OnHit amounts are multiplied by the 
 `Invulnerable` and `Travel` (dodges), `Knockback` (launchers).
 
 `FrameData.Validate()` rejects a table that breaks the rules (windows outside the move, unknown
-slots, a missing animation slot name, a negative advantage that the notes say is safe, ...).
+slots, a whiff cancel before the recovery, a Feint window outside the startup, a launcher without
+Knockback, an unknown Hatsu type or OnHit effect, a missing animation name). `NenServer` warns at
+start-up for every problem, and FrameDataSuite fails.
 
 ## Steps
 1. Decide the move's **job** and its **counterplay** first (write both in CombatDesign.md). A
    move without a clear answer does not go in.
 2. Add the table. Reuse an animation slot when one fits; otherwise make one with the skill
    `animation-export-pipeline`.
-3. Wire the input only if it is a new slot (`Config.Input.Combat`, `CombatInput`).
+3. Wire the input only if it is a new slot (`Config.Combat.SlotRoots`, `Config.Input.Combat`,
+   `CombatInput`). A slot whose move depends on the fighter goes in `Config.Combat.DynamicSlots`
+   with a resolver (`ActionService.SetSlotResolver`), like `Hatsu`.
 4. Dump and read the numbers (skill `frame-data-tuning`): on-hit and on-block advantage, what it
    combos into, what punishes it.
 5. Add or extend a suite check (cancel routes, advantage, counterplay). Run all combat suites.
@@ -55,8 +62,8 @@ slots, a missing animation slot name, a negative advantage that the notes say is
    meta (new option, removed option).
 
 ## Rules
-- No infinite: every combo route must end in a Launch or run out of gatling steps; check the
-  dump's "combos into" column.
+- No infinite: every combo route must end in a Launch or run out of gatling steps (FrameDataSuite
+  "Design rules" checks it, and the combo cap launches on the 8th hit whatever happens).
 - Nothing unreactable **and** unblockable **and** unparryable **and** safe. Pick at most two.
 - A Hatsu ability is a move in this same format: add it here, name it in
   `Config.Hatsu.Abilities[<type>]`, and give its type a role nobody else has. Its aura cost goes

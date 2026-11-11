@@ -22,7 +22,8 @@ Map of content: [[00_Index]].
 - Awakening: natural (node-opening meditation), forced (Ren hit), aura-leak emergency and emergency Ten.
 - Aura: pool, regeneration, drains, reservations (`AuraService`).
 - Techniques: Ten, Zetsu, Ren (with output steps), shared lifecycle, mastery as a stored percent.
-- Combat v2: see [[CombatDesign]] and [[NextSteps]] for the live status.
+- Combat v2: Light string, Heavy and feint, Grab, Block and Parry, Dodge, stamina, combos with scaling ([[CombatDesign]]).
+- Nen in combat: Ken, Ko, and the Hatsu framework with six types and one ability each ([[NenSystem]]).
 - UI: status bars, technique slots and wheel, 3D menu, meditation minigames.
 - Saving: one DataStore profile with validation and repair.
 
@@ -32,7 +33,7 @@ The owner plays on an **AZERTY** keyboard: the key *labelled* A is physical Q, Z
 | Action | Keyboard | Gamepad | Touch |
 |---|---|---|---|
 | Light attack | Left click | R2 | Attack |
-| Heavy attack (hold to charge a feint window) | C, or right click while the mouse is locked | R1 | Heavy |
+| Heavy attack (press Block or Dodge in its first quarter second to feint) | C, or right click while the mouse is locked | R1 | Heavy |
 | Block (hold) / Parry (tap at the right time) | F | L2 | Block |
 | Dodge (with a movement direction) | Q (labelled A on AZERTY) | B | Dodge |
 | Grab (guard break) | E | X | Grab |

@@ -13,14 +13,15 @@ One frame = 1/60 s. Everything is in `src/shared/Nen/CombatMoves.luau`; global r
 parry window, stamina, combo scaling, lag compensation) are in `Config.Combat`.
 
 ## Read the numbers
-In a playtest, Server datamodel:
-```lua
-local hook = game.ServerScriptService.Nen.NenStudioDebug
-return hook:Invoke("Combat", "Dump", "Light1")     -- one move, every field and derived value
-return hook:Invoke("Combat", "DumpAll")            -- the whole table (paste into vault/Combat/FrameData.md)
+In a playtest (the Edit datamodel caches modules and returns stale numbers):
+```bash
+python tools/studio/push.py --play start
+python tools/studio/push.py --dm Server --run "return game.ServerScriptService.Nen.NenStudioDebug:Invoke([[Combat]], [[Dump]], [[Light1]])"
+python tools/studio/push.py --dm Server --run "return game.ServerScriptService.Nen.NenStudioDebug:Invoke([[Combat]], [[DumpAll]])"
 ```
-In game (Studio or admin): `/framedata Light1` in chat, or the Dump button of the training
-overlay (F3). The overlay also shows the live frame, the last advantage and the buffer.
+`Dump` gives one move with every field and derived value; `DumpAll` the whole table (it goes into
+`vault/Combat/FrameData.md`). In game (Studio or admin) the overlay (F3) prints the dump of the
+last move you used, with the live frame meter, the last advantage and the buffer.
 
 ## The maths
 - Total = Startup + Active + Recovery. First active frame = Startup + 1.
@@ -37,11 +38,12 @@ overlay (F3). The overlay also shows the live frame, the last advantage and the 
 | Symptom | Turn this |
 |---|---|
 | String drops on hit | raise HitStun or open `Cancel.Hit.From` earlier |
-| Mashing wins | more whiff Recovery, later `Cancel.Whiff.From`, higher stamina cost |
+| Mashing wins | more whiff Recovery, later `Cancel.Free.From`, higher stamina cost |
 | Blocking is too safe | GuardDamage up, grab startup down (keep it reactable) |
 | Parry too easy / too hard | `Config.Combat.Parry.WindowFrames` (and `RearmFrames` against mashing) |
 | Dodge spam | stamina cost up, i-frame window shorter, recovery longer |
-| Feels laggy on input | check `Buffer.Frames`, never shorten Startup to hide latency |
+| Feels laggy on input | overlay "input>anim" (should be 0 ms), `Buffer.Frames`; never shorten Startup to hide latency |
+| A Nen ability is too strong for other types | `Config.Hatsu.AffinityBySteps`, not the move |
 | Hits feel weak | HitStop frames and `Weight` (shake, spark size), not Damage |
 
 ## After a change
