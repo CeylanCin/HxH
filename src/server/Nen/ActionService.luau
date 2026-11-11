@@ -10,7 +10,7 @@
 
 	Step (once per Heartbeat, or by hand under the manual clock):
 	  1. timed states that ran out end (CombatState.Step)
-	  2. positions are recorded for lag compensation
+	  2. movement sanity (MovementGuard), then positions are recorded for lag compensation
 	  3. every running move advances: phase, hitbox sampling (HitResolver.Collect), end of move
 	  4. every contact of this step is resolved together (HitResolver.Resolve), so attacks trade
 	  5. buffered presses start if they now can, or expire
@@ -35,6 +35,7 @@ local GuardService = require(script.Parent.GuardService)
 local StaminaService = require(script.Parent.StaminaService)
 local PositionHistory = require(script.Parent.PositionHistory)
 local HitResolver = require(script.Parent.HitResolver)
+local MovementGuard = require(script.Parent.MovementGuard)
 
 local COMBAT = Config.Combat
 local MOVES = COMBAT.Moves
@@ -336,6 +337,7 @@ function ActionService.Step()
 	local now = CombatClock.Now()
 	CombatState.Step(now)
 	local records = CombatState.GetRecords()
+	MovementGuard.Step(records, now)
 	PositionHistory.Record(records, now)
 
 	local pending = {}

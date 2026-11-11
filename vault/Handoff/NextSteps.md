@@ -10,8 +10,9 @@ Rewritten after every milestone. If a session is cut off, start here. Map: [[00_
 ## Where we are
 - **Brief:** the owner's 2026-11-10 brief (vault, then combat v2, then Nen on top). [[DecisionLog]] D-001.
 - **Phase 0 (vault): done.**
-- **Phase 1 (combat v2): slices A and B are built, tested and merged into `main`.** Slice C
-  (training room, overlay, movement guard, real poses for the new moves) is next.
+- **Phase 1 (combat v2): built, tested and merged into `main`** (slices A, B and the tooling and
+  hardening of slice C). What is left of Phase 1 is presentation: real poses for the new moves
+  and the animation re-export, after the owner has played it.
 - **Phase 2 (Nen on v2): not started.** The existing Nen side (Ten, Zetsu, Ren, output steps,
   presence, pressure, awakening) runs unchanged on the new combat and its suites pass.
 
@@ -26,28 +27,30 @@ Rewritten after every milestone. If a session is cut off, start here. Map: [[00_
 | Request validation, sequence numbers, state invariants under a random fight | **Tested-pass** (HardeningSuite 45/45) |
 | Client prediction (`CombatPredictor`), new inputs, animator, effects, stamina bar | **Tested-pass through the debug hook** (see TestSuites "Client checks"); **Untested by a human hand** |
 | Nen suites on v2 | NenRegression 10/10, RenOutput Main 30/30, Pressure 6/6, AuraPresence Npc 17/17, Player 7/7; Matrix **Untested** |
+| Movement guard (`MovementGuard`: speed and teleport sanity, suspect fighters land nothing) | **Tested-pass** (HardeningSuite 59/59; no false flag on the real player) |
+| Training dummy modes (`DummyBrain`: Idle, Block, Parry, Dodge, Attack; F4) and the dev overlay (F3) | **Tested-pass through the debug hook**; overlay **not looked at** |
+| Forced awakening on v2 (unblocked Ren Heavy only) | **Tested-pass** (DefenceSuite 77/77) |
 | `tools/studio/push.py`: push, verify, play, run suites from the command line | Works (used for everything above) |
 
 The Studio place MYGAMEE matches `main` (81 instances, checked by `push.py --check`). **It is not
 saved: save the place (and publish when you want it live).**
 
 ## Next, in order
-1. **Slice C (Phase 1 polish and tooling):**
-   - `MovementGuard` (speed sanity: the last hardening item; design in [[CombatDesign]] section 12,
-     values already in `Config.Combat.MovementGuard`) with its suite.
-   - Training room: replace `TestArena`'s two fixed dummies by a dummy with modes Idle / Block /
-     Parry / Attack / Dodge (`DummyBrain`), `/dummy <mode>` and `/framedata <move>` chat commands.
-   - Overlay (F3): hitboxes, own frame meter, last advantage, buffer, input-to-animation
-     (`CombatPredictor.GetDebug()` already returns all of it); training panel (F4).
+1. **Rest of Phase 1 (presentation, after the owner's feel pass):**
+   - Tune frame data from the feel checklist below ([[Skill - Frame Data Tuning]]).
    - Real poses for `Grab`, `DodgeF`, `DodgeB` and a `Parry` deflect (today they are built from
-     existing poses), then the animation export pipeline for every slot whose timing changed.
-   - A suite check for the forced-awakening rule (unblocked Ren Heavy only) and for the Net rate limit.
+     existing poses), teach `tools/animation/export_rbxmx.py` the move table, then run the export
+     pipeline for every slot (timings changed).
+   - Hit sparks from `CombatEvent` (exact attacker) instead of the nearest-attacker guess.
+   - A suite check for the Net rate limit (the only hardening item without one).
 2. **Phase 2:** write [[NenSystem]], then Ken, Ko, the visibility system, aura capacity, Hatsu
    framework. Nen techniques become moves in `CombatMoves` (costs through `AuraService`).
 
 ## Feel checklist for the owner (play in Studio, tell me what feels off)
 Stand in front of the **Training dummy** (immortal, at x 9, z -16) and the **Attacker dummy** (it
 only attacks when you are within 14 studs). Keys are physical: **Q is the key labelled A on AZERTY.**
+**F3** opens the overlay (frame meter, advantage, hitboxes); **F4** cycles the Training dummy:
+Idle, Block, Parry, Dodge, Attack.
 1. **Light string** (left click x5): does each click answer instantly? Does the rhythm feel
    connected, or is there a dead beat between hits? (`Cancel.Hit.From` per Light.)
 2. **Hit weight:** freeze on hit (3 f lights, 5 f Light4 / Light5, 7 f Heavy), sparks, shake.
@@ -61,8 +64,8 @@ only attacks when you are within 14 studs). Keys are physical: **Q is the key la
    attacker's stagger clear enough to know you got it? (`Config.Combat.Parry`.)
 7. **Dodge (Q + direction, Q alone = backstep):** distance (11 studs), speed, the vulnerable end.
    Dodge through the Attacker dummy's hit: do you notice the perfect-dodge effect and the refund?
-8. **Grab (E)** on the blocking... there is no blocking dummy yet (slice C): try it on the
-   Training dummy. Is the reach (4.5 studs) and the 14-frame startup right?
+8. **Grab (E):** press F4 until the Training dummy is in **Block** mode, then grab it: its
+   guard should break. Is the reach (4.5 studs) and the 14-frame startup right?
 9. **Feint:** press C then F within the first quarter second. Does it feel like a real bait?
 10. **Stamina bar** (yellow): does it tell you why a dodge or a Heavy did not come out? Do costs
     feel right (dodge 22, Heavy 14, grab 12, light 4)?
@@ -84,7 +87,9 @@ backstep): they reuse old poses on purpose and will be redone.
 - **Revoke the old Open Cloud key** pasted in chat on 2026-10-25 (P4), if not done yet.
 - **Decisions I took as defaults** (overturn any of them): the weave became Dodge + Parry (D-006),
   the Heavy no longer breaks a guard in one hit and Grab does (D-007), stamina is the resource
-  (D-008), no jumping out of a move, the attacker dummy only fights within 14 studs.
+  (D-008), no jumping out of a move, the attacker dummy only fights within 14 studs, the combat
+  request limit went from 15/s to 30/s (five slots plus releases), no chat commands (overlay and
+  F4 instead).
 - Carried over, untouched by this brief: Ren look V4 review, Ren output tuning (0d), texture
   upload (Q7): [[ProjectStatusArchive]] section 6.
 

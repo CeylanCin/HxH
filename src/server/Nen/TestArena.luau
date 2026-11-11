@@ -2,8 +2,9 @@
 	Permanent test fixtures near spawn (development only, Config.Development.TestArena):
 	- an attacker dummy that keeps pressing Light through ActionService (the normal string, buffer
 	  and stamina rules apply) at the nearest player within FaceRadius, and stands still otherwise;
-	- an immortal training dummy that stands still and takes hits normally (stun, effects, guard),
-	  but its health is put back to full right after every hit;
+	- an immortal training dummy that takes hits normally (stun, effects, guard) with its health put
+	  back to full right after every hit, and a behaviour admins can switch (DummyBrain: Idle, Block,
+	  Parry, Dodge, Attack);
 	- a pad that heals the touching player to full health and a pad that refills their aura.
 	Both dummies are real Nen NPC entities (NenEntities.AddNpc). A dummy pushed away is put back on
 	its spot once it has been idle for a moment, and a dead or destroyed dummy is respawned.
@@ -22,6 +23,7 @@ local CombatState = require(script.Parent.CombatState)
 local ActionService = require(script.Parent.ActionService)
 local AuraService = require(script.Parent.AuraService)
 local SafeLoop = require(script.Parent.SafeLoop)
+local DummyBrain = require(script.Parent.DummyBrain)
 
 local ARENA = Config.Development.TestArena
 local FOLDER_NAME = "NenTestArena"
@@ -30,6 +32,7 @@ local TestArena = {}
 
 local folder
 local dummies = {} -- [kind] = { Model, Home (CFrame), AwaySince, RespawnAt }
+local dummyMode = ARENA.Dummy.DefaultMode
 
 local function profile()
 	local nodes = {}
@@ -77,6 +80,9 @@ local function spawnDummy(kind)
 		makeImmortal(humanoid)
 	end
 	NenEntities.AddNpc(model, profile())
+	if not isAttacker then
+		model:SetAttribute("NenDummyMode", dummyMode) -- shown by the dev overlay
+	end
 	dummies[kind] = { Model = model, Home = home }
 end
 
@@ -144,6 +150,38 @@ local function tick()
 	ActionService.Press(attacker, "Light")
 end
 
+-- The training dummy thinks on every frame (a parry needs frame timing), and only while a player
+-- is close enough to matter.
+local function think()
+	local record = dummies.Training
+	local model = record and record.Model
+	if not model or not model.Parent or not EntityUtil.IsAlive(model) then
+		return
+	end
+	local root = model:FindFirstChild("HumanoidRootPart")
+	local targetRoot = root and nearestPlayerRoot(root.Position)
+	local target = targetRoot and Players:GetPlayerFromCharacter(targetRoot.Parent)
+	DummyBrain.Step(model, dummyMode, target, os.clock())
+end
+
+-- Admin tool: "Idle" | "Block" | "Parry" | "Dodge" | "Attack". Returns whether the mode exists.
+function TestArena.SetDummyMode(mode)
+	if not table.find(ARENA.Dummy.Modes, mode) then
+		return false
+	end
+	dummyMode = mode
+	local record = dummies.Training
+	if record and record.Model then
+		DummyBrain.Reset(record.Model)
+		record.Model:SetAttribute("NenDummyMode", mode)
+	end
+	return true
+end
+
+function TestArena.GetDummyMode()
+	return dummyMode
+end
+
 local function makePad(name, offset, color, text, onTouch)
 	local pad = Instance.new("Part")
 	pad.Name = name
@@ -203,6 +241,14 @@ function TestArena.Init()
 	spawnDummy("Attacker")
 	spawnDummy("Training")
 	SafeLoop.Run("TestArena", ARENA.AttackEverySeconds, tick)
+	local lastError = -math.huge
+	RunService.Heartbeat:Connect(function()
+		local ok, err = xpcall(think, debug.traceback)
+		if not ok and os.clock() - lastError >= Config.Loops.ErrorLogIntervalSeconds then
+			lastError = os.clock()
+			warn("[Nen] training dummy brain failed:", err)
+		end
+	end)
 end
 
 return TestArena

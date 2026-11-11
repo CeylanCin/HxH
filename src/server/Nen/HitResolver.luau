@@ -30,6 +30,7 @@ local CombatService = require(script.Parent.CombatService)
 local GuardService = require(script.Parent.GuardService)
 local StaminaService = require(script.Parent.StaminaService)
 local PositionHistory = require(script.Parent.PositionHistory)
+local MovementGuard = require(script.Parent.MovementGuard)
 
 local COMBAT = Config.Combat
 local BLOCK = COMBAT.Block
@@ -73,6 +74,9 @@ function HitResolver.Collect(action, now, pending)
 	local attackerCharacter = EntityUtil.GetCharacter(action.Entity)
 	if not attackerRoot or not attackerCharacter then
 		return
+	end
+	if MovementGuard.IsSuspect(action.Entity, now) then
+		return -- a fighter whose movement is out of bounds lands nothing
 	end
 	local hitbox = action.Move.Hitbox
 	local origin, look = attackerRoot.Position, HitGeometry.FlatLook(attackerRoot.CFrame)

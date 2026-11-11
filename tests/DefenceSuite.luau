@@ -324,4 +324,85 @@ do
 	t.block(b, false)
 end
 
+-- Forced awakening (owner rule, decision m-1): only an UNBLOCKED hit whose own damage reaches
+-- Config.ForcedAwakening.MinimumDamage, from an awakened attacker with Ren active, awakens an
+-- unawakened target. In v2 that is the Heavy; Lights, blocked or parried Heavies never do.
+-- Ren activates in real time (TechniqueService is not on the combat clock), so this section waits.
+t.section("Forced awakening")
+do
+	local Nen = game:GetService("ServerScriptService").Nen
+	local TechniqueService = require(Nen.TechniqueService)
+	local NenProfiles = require(Nen.NenProfiles)
+	local a = t.dummy("A", 0, 0)
+	local function target(name, z)
+		local model = t.dummy(name, 0, z, { Unawakened = true })
+		t.face(model, a)
+		return model
+	end
+	local b = target("B", 4)
+	t.face(a, b)
+	TechniqueService.Activate(a, "Ren")
+	local deadline = os.clock() + 6
+	while TechniqueService.GetPhase(a, "Ren") ~= "Active" and os.clock() < deadline do
+		task.wait(0.05)
+	end
+	if t.check("setup: the attacker's Ren is Active", TechniqueService.GetPhase(a, "Ren") == "Active", tostring(TechniqueService.GetPhase(a, "Ren")))
+		and t.check("setup: the target has no Nen", NenProfiles.GetState(b) == "UNAWAKENED", tostring(NenProfiles.GetState(b))) then
+		t.check("the Heavy's own damage reaches the threshold and no Light's does",
+			Moves.Heavy.Damage >= Config.ForcedAwakening.MinimumDamage and Moves.Light5.Damage < Config.ForcedAwakening.MinimumDamage)
+		-- A full Light string with Ren never awakens.
+		for _ = 1, 200 do
+			t.press(a, "Light")
+			t.frames(1)
+			if t.state(b) == "KnockedBack" then
+				break
+			end
+		end
+		t.eq("a full Ren Light string does not force-awaken", NenProfiles.GetState(b), "UNAWAKENED")
+		-- A blocked Ren Heavy does not either.
+		local c = target("C", 4)
+		t.place(b, 0, 60)
+		t.reset(a)
+		t.block(c, true)
+		t.frames(PAST_PARRY)
+		t.press(a, "Heavy")
+		t.frames(Moves.Heavy.Startup)
+		t.eq("a blocked Ren Heavy does not force-awaken", NenProfiles.GetState(c), "UNAWAKENED")
+		t.block(c, false)
+		-- A parried one neither.
+		t.untilTrue(function()
+			return t.state(a) == "Idle" and t.state(c) == "Idle"
+		end, 200)
+		t.frames(COMBAT.Parry.RearmFrames)
+		t.reset(a)
+		t.press(a, "Heavy")
+		t.frames(Moves.Heavy.Startup - 2)
+		t.block(c, true)
+		t.frames(2)
+		t.check("a parried Ren Heavy does not force-awaken", t.state(a) == "Staggered" and NenProfiles.GetState(c) == "UNAWAKENED",
+			t.describe(a) .. " " .. tostring(NenProfiles.GetState(c)))
+		t.block(c, false)
+		t.untilTrue(function()
+			return t.state(a) == "Idle"
+		end, 200)
+		-- The unblocked Ren Heavy does.
+		t.reset(a)
+		t.press(a, "Heavy")
+		t.frames(Moves.Heavy.Startup)
+		t.eq("an unblocked Ren Heavy force-awakens", NenProfiles.GetState(c), "FORCED_AWAKENING")
+		-- Without Ren, the same Heavy does not.
+		TechniqueService.Deactivate(a, "Ren", "Test")
+		local d = target("D", 4)
+		t.place(c, 0, 60)
+		t.untilTrue(function()
+			return t.state(a) == "Idle"
+		end, 200)
+		t.reset(a)
+		t.press(a, "Heavy")
+		t.frames(Moves.Heavy.Startup)
+		t.check("a Heavy without Ren does not force-awaken", t.state(d) == "KnockedBack" and NenProfiles.GetState(d) == "UNAWAKENED",
+			t.describe(d) .. " " .. tostring(NenProfiles.GetState(d)))
+	end
+end
+
 return t.report()

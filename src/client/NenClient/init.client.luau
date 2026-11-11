@@ -41,6 +41,7 @@ local CombatFx = require(script.CombatFx)
 local GuardBar = require(script.GuardBar)
 local AuraFx = require(script.AuraFx)
 local AdminPanel = require(script.AdminPanel)
+local CombatOverlay = require(script.CombatOverlay)
 
 local Colors = Ui.Colors
 local TEXT = Config.Ui.Text
@@ -177,6 +178,11 @@ present("CombatFx", CombatFx.new, CombatAnimator)
 present("GuardBar", GuardBar.new)
 present("AuraFx", AuraFx.new) -- auras from the public NenActive attribute
 present("AdminPanel", AdminPanel.new, gui, ClientState, request, notify) -- F2, admins only (server-decided)
+-- F3: frame meter, advantage, buffer and hitboxes; F4 cycles the training dummy's mode (admins).
+local overlay = nil
+present("CombatOverlay", function()
+	overlay = CombatOverlay.new(gui, { State = ClientState, Request = request, Predictor = CombatPredictor })
+end)
 
 -- Buttons (touch and mouse): bottom right on desktop, right middle on touch (clear of the jump
 -- button and thumbstick).
@@ -347,7 +353,7 @@ end)
 -- Studio-only test access to the live client modules (a BindableFunction under this script; it
 -- never exists in live games). Tests and the agent press slots through the real predictor.
 if RunService:IsStudio() then
-	local services = { CombatPredictor = CombatPredictor, CombatAnimator = CombatAnimator }
+	local services = { CombatPredictor = CombatPredictor, CombatAnimator = CombatAnimator, CombatOverlay = overlay or {} }
 	local hook = Instance.new("BindableFunction")
 	hook.Name = "NenClientDebug"
 	hook.OnInvoke = function(service, method, ...)

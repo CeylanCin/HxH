@@ -25,6 +25,7 @@ local HitResolver = require(Nen.HitResolver)
 local StaminaService = require(Nen.StaminaService)
 local CombatClock = require(Nen.CombatClock)
 local TestRunner = require(Nen.TestRunner)
+local MovementGuard = require(Nen.MovementGuard)
 local FrameData = require(ReplicatedStorage.Nen.FrameData)
 local MovementService = require(Nen.MovementService)
 local GuardService = require(Nen.GuardService)
@@ -260,6 +261,17 @@ Net.On("AdminSetMastery", function(player, payload)
 	NenProfiles.SetMastery(player, payload.Id, value)
 end, Config.Net.Limits.AdminSetMastery)
 
+-- Development requests, admins only (everyone in Studio; Config.Development.Admin). Dropped
+-- silently for anyone else. { Command = "DummyMode", Mode } switches the training dummy.
+Net.On("Dev", function(player, payload)
+	if not isAdmin(player) or type(payload) ~= "table" then
+		return
+	end
+	if payload.Command == "DummyMode" and type(payload.Mode) == "string" and TestArena.SetDummyMode(payload.Mode) then
+		Net.Notify(player, "Training dummy: " .. payload.Mode, "Info")
+	end
+end, Config.Net.Limits.Dev)
+
 -- Combat intents: { Op = "Light" | "Heavy" | "Grab" | "Dodge", Seq, Dir? } and
 -- { Op = "Block", Seq, Active = boolean } (hold-to-block: true on press, false on release). Seq is the
 -- client's press counter: it must increase, and it comes back in rejections and in the public
@@ -338,6 +350,8 @@ if RunService:IsStudio() then
 		HitResolver = HitResolver,
 		StaminaService = StaminaService,
 		CombatClock = CombatClock,
+		MovementGuard = MovementGuard,
+		TestArena = TestArena,
 		Tests = TestRunner,
 		-- Frame-data dump (skill frame-data-tuning): Dump(moveName), DumpAll(), Validate().
 		Combat = { Dump = FrameData.Dump, DumpAll = FrameData.DumpAll, Validate = FrameData.Validate },

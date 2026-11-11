@@ -152,6 +152,20 @@ Config.Development = {
 		AuraPadText = "AURA",
 		AttackerName = "Attacker dummy",
 		TrainingDummyName = "Training dummy (immortal)",
+		-- The training dummy's behaviour (DummyBrain), switched by admins from the dev overlay.
+		Dummy = {
+			Modes = { "Idle", "Block", "Parry", "Dodge", "Attack" },
+			DefaultMode = "Idle",
+			ParryLeadFrames = 3, -- raises its guard this many frames before a strike would land
+			ParryHoldFrames = 20, -- then holds it this long
+			DodgeLeadFrames = 4, -- backsteps this many frames before a strike would land
+			HeavyChance = 0.2, -- Attack mode: share of sequences that are a Heavy
+			GrabChance = 0.15, -- and a Grab; the rest are Light strings of StringMin..StringMax moves
+			StringMin = 2,
+			StringMax = 5,
+			AttackPauseSeconds = 0.9, -- between sequences
+			PlanSeconds = 4, -- a sequence that has not finished by then is dropped
+		},
 	},
 }
 
@@ -425,15 +439,17 @@ Config.Combat = {
 		},
 	},
 
-	-- Movement sanity (MovementGuard): a fighter's flat speed, averaged over WindowSeconds, may not
-	-- exceed its allowed speed x Tolerance + SlackStuds per second. Above it the fighter cannot land
-	-- hits for PenaltySeconds and is put back where it was last in bounds.
+	-- Movement sanity (MovementGuard, players only): a travel budget fills at the fighter's allowed
+	-- speed (WalkSpeed x Tolerance + SlackStudsPerSecond), holds at most BankSeconds of travel (so
+	-- honest lag catches up), and every step's flat distance is taken from it. An empty budget, or
+	-- one step longer than TeleportStuds, puts the fighter back and stops its hits for PenaltySeconds.
 	MovementGuard = {
 		Enabled = true,
-		WindowSeconds = 0.4,
+		BankSeconds = 1.0,
 		Tolerance = 1.35,
 		SlackStudsPerSecond = 6,
-		BurstStudsPerSecond = 60, -- allowance while dodging, lunging or knocked back
+		BurstStudsPerSecond = 70, -- allowance while a move, a dodge or a knockback moves the fighter
+		BurstGraceSeconds = 0.4, -- and this long after
 		PenaltySeconds = 1.0,
 		TeleportStuds = 45, -- a single-step jump this large is always out of bounds
 	},
@@ -1188,8 +1204,9 @@ Config.Net = {
 	Burst = 20,
 	-- Actions with their own bucket, so spamming one can never starve the others.
 	Limits = {
-		Combat = { RequestsPerSecond = 15, Burst = 10 },
+		Combat = { RequestsPerSecond = 30, Burst = 20 }, -- five slots, presses and releases, mashing
 		TechniqueOutput = { RequestsPerSecond = 10, Burst = 5 },
+		Dev = { RequestsPerSecond = 4, Burst = 4 }, -- development requests (admins only)
 		AdminSetMastery = { RequestsPerSecond = 5, Burst = 5 },
 	},
 }
@@ -1350,6 +1367,26 @@ Config.Ui = {
 			MenuSway = true,
 			ShowBarValues = true,
 			WheelMode = "Hold",
+		},
+	},
+	-- Development overlay (CombatOverlay, F3; Studio and admins): frame meter, advantage, buffer and
+	-- hitboxes. Hitbox lines are drawn on every fighter's running strike.
+	DevOverlay = {
+		Width = 470,
+		Margin = 16, -- from the left edge
+		BottomOffset = 130, -- from the bottom, above the technique slots
+		TextSize = 14,
+		TextColor = Color3.fromRGB(230, 235, 245),
+		BackgroundTransparency = 0.35,
+		MeterDone = "#", -- frames already played
+		MeterTodo = ".", -- frames still to come ("|" separates startup, active and recovery)
+		HitboxThickness = 0.15, -- studs
+		HitboxTransparency = 0.2,
+		ArcSegments = 10,
+		PhaseColors = {
+			Startup = Color3.fromRGB(255, 220, 60),
+			Active = Color3.fromRGB(255, 60, 60),
+			Recovery = Color3.fromRGB(150, 150, 160),
 		},
 	},
 	-- Combat presentation (animations: Config.Combat.Animations). Hit feedback and the guard bar are

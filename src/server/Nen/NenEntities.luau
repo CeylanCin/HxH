@@ -15,6 +15,7 @@ local StaminaService = require(script.Parent.StaminaService)
 local ActionService = require(script.Parent.ActionService)
 local HitResolver = require(script.Parent.HitResolver)
 local PositionHistory = require(script.Parent.PositionHistory)
+local MovementGuard = require(script.Parent.MovementGuard)
 
 local NenEntities = {}
 
@@ -41,6 +42,7 @@ function NenEntities.Remove(entity)
 	ActionService.Forget(entity)
 	HitResolver.Forget(entity)
 	PositionHistory.Forget(entity)
+	MovementGuard.Forget(entity)
 end
 
 -- Death of any entity: techniques end, the combat state becomes Dead (the held block input is
@@ -60,6 +62,7 @@ function NenEntities.OnCharacterAdded(entity)
 	GuardService.Reset(entity)
 	StaminaService.Reset(entity)
 	PositionHistory.Clear(entity) -- never interpolate across a respawn teleport
+	MovementGuard.Reset(entity) -- the respawn moved it on purpose
 end
 
 -- NPC Nen users (trainers, enemies). Techniques end when the NPC dies; everything is cleaned up

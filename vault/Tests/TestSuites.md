@@ -14,9 +14,9 @@ A suite that was not run in the current state of the code is **Untested**, whate
 | FrameDataSuite | `tests/FrameDataSuite.luau` | move table validation, design rules (whiffs punishable, enders launch, no gatling loop, confirm route), and for every strike: first active frame, total length, advantage on hit and on block as the runner really produces them | **114/114** |
 | StringSuite | `tests/StringSuite.luau` | gatling order, combo scaling, launcher, KnockedBack not hittable, link window, whiff rules, stun gates, movement multipliers, death and removal mid-string | **37/37** |
 | CancelSuite | `tests/CancelSuite.luau` | cancel windows per contact, the 8-frame buffer (early press, expiry, newest wins), no-stamina refusal, Light4 > Heavy true combo, Light3 > Heavy gap, combo cap with two attackers, feint and coyote frames, dash strike, dodge variants | **43/43** |
-| DefenceSuite | `tests/DefenceSuite.luau` | block arc, guard drain, break, refill, regen rules; parry window edges, re-arm, reward, from behind; grab vs guard, vs parry, vs strike, throw protection; dodge i-frame edges, perfect dodge, cost; stamina regen | **69/69** |
+| DefenceSuite | `tests/DefenceSuite.luau` | block arc, guard drain, break, refill, regen rules; parry window edges, re-arm, reward, from behind; grab vs guard, vs parry, vs strike, throw protection; dodge i-frame edges, perfect dodge, cost; stamina regen; forced awakening (unblocked Ren Heavy only: not Lights, not blocked, not parried, not without Ren) | **77/77** |
 | HitDetectionSuite | `tests/HitDetectionSuite.luau` | arc / box / sphere maths, soft-lock pick, reach and arc edges through the runner, target limits, one contact per swing, trades, position history, rewind window, defence judged at the present | **44/44** |
-| HardeningSuite | `tests/HardeningSuite.luau` | 20 malformed payloads, replayed and stale Seq, forged fields ignored, direction sanitising, dead and unknown entities, and a 1500-frame random three-way fight checked against the state invariants every frame | **45/45** |
+| HardeningSuite | `tests/HardeningSuite.luau` | 20 malformed payloads, replayed and stale Seq, forged fields ignored, direction sanitising, dead and unknown entities, a 1500-frame random three-way fight checked against the state invariants every frame, and the movement guard (walking, tolerance, 2.5x speed hack, lag catch-up, teleport, suspect fighters land nothing, dodge / knockback / server teleport allowed) | **59/59** |
 | RenOutputSuite Main | `tests/RenOutputSuite.luau` | Ren output steps, floor, ramp, drain, depletion, real combat damage by output | **30/30** (in game) |
 | RenOutputSuite Pressure | same | Ren pressure radius and intensity by output | **6/6** (MCP VM, test profile) |
 | RenOutputSuite Matrix | same | drain and modifiers on the full output x mastery grid | **Untested on v2** (needs a temporary Config edit; last 16/16 on 2026-10-28) |
@@ -24,7 +24,8 @@ A suite that was not run in the current state of the code is **Untested**, whate
 | AuraPresenceSuite Player | same | the same on the real player (reload, death, respawn) | **7/7** (MCP VM, test profile) |
 | NenRegression | `tests/NenRegression.luau` | audit fixes H1, M1, L4 | **10/10** (MCP VM, test profile) |
 
-Combat total: **352 checks**, all on the manual clock (the whole six-suite run takes a few seconds).
+Combat total: **374 checks**, all on the manual clock except the forced-awakening section, which waits
+about 2 s for Ren to activate (the whole six-suite run takes a few seconds).
 Output during the runs: no server error or warning; one unrelated client error fixed before the run
 (the v1 client reading removed Config keys).
 
@@ -35,7 +36,10 @@ Output during the runs: no server error or warning; one unrelated client error f
 | The server's confirmation arrives about 65 ms later in Studio and never restarts the animation | Tested-pass (14 mashed presses: each of Light1 to Light5 played exactly once) |
 | Mashing Light plays Light1 to Light5 with cancels; the dummy is launched by Light5 | Tested-pass |
 | Heavy, dodge (11.8 studs travelled, design 11), predicted guard on the press, Heavy feint into block | Tested-pass |
-| Grab connecting, parry and perfect dodge **from the client**, dash strike from the client | **Untested** (server side covered by the suites) |
+| Training dummy modes against the real player, switched through the real Dev request: Block (3 blocks), Parry (3 Heavies parried), Dodge (perfect dodge), Attack (it hit the player 4 times in 4 s) | Tested-pass |
+| Overlay (F3 through the hook): readout, frame meter, frame-data dump, 12 hitbox lines while a Heavy runs | Tested-pass (text and instance counts; **not looked at**) |
+| Movement guard against the real player doing a string, a Heavy, a grab lunge, a dodge and a feint | Tested-pass (0 suspect frames in 600) |
+| Grab connecting and dash strike **from the client** | **Untested** (server side covered by the suites) |
 | Anything by real keyboard / mouse, gamepad, touch; two real players; real network latency | **Untested** (MCP input needs the Studio window in front; nobody was at the machine) |
 | Hit effects, camera shake, sounds, the look of the new placeholder animations | **Untested by eye** |
 
@@ -61,7 +65,6 @@ Output during the runs: no server error or warning; one unrelated client error f
 ## Known gaps
 - No suite covers the remote rate limit itself (`Net` token buckets): unchanged v1 code, last
   checked by hand on 2026-10-25. The combat bucket is still 15/s burst 10.
-- `MovementGuard` (speed sanity) is not built yet, so nothing tests it.
 - AuraPresence Player's "no exact mastery in any attribute" check compares numbers: with a
   mastery of exactly 0 it matches `CombatStateFrames = 0`. Run it with a non-zero test mastery.
 
@@ -76,9 +79,9 @@ timings, the weave states and the instant guard break. It was rewritten, not por
 | Suite | request spam, malformed payloads | HardeningSuite (rate limit: see gaps) |
 | BlockSuite | frontal guard arc, guard drain, break, regen rules, refill | DefenceSuite |
 | M2Suite | heavy timings, knockback, KnockedBack not hittable | FrameDataSuite, StringSuite, CancelSuite |
-| M2Suite | forced awakening by an unblocked Ren heavy only | **Not re-asserted yet** (rule kept in code: raw damage 10 = Heavy only) |
+| M2Suite | forced awakening by an unblocked Ren heavy only | DefenceSuite (Forced awakening) |
 | M2Suite | instant guard break | Removed (D-007); grab crush in DefenceSuite |
 | WeaveSuite | negated hit leaves no trace (no damage, stun, HitResolved) | DefenceSuite (dodge i-frames, parry) |
 | WeaveSuite | counter after a successful evade | DefenceSuite (perfect dodge cancel, parry stagger) |
 | WeaveSuite | weave states, cooldown, counter startup multiplier | Removed with the weave (D-006) |
-| Sparring mode | dummies for hand tests | Test arena dummies; training room modes are planned |
+| Sparring mode | dummies for hand tests | Test arena: attacker dummy, and the training dummy with modes Idle / Block / Parry / Dodge / Attack (F4) |
