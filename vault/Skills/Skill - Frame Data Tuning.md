@@ -27,7 +27,8 @@ last move you used, with the live frame meter, the last advantage and the buffer
 - Total = Startup + Active + Recovery. First active frame = Startup + 1.
 - On hit = HitStun - (Active - 1) - Recovery. On block = BlockStun - (Active - 1) - Recovery.
   (Hit on the first active frame; hit-stop freezes both sides, so it cancels out.)
-- A cancel into move B at frame c **combos** when `c + B.Startup + 1 <= hitFrame + HitStun`.
+- A cancel into move B at frame c **combos** when `c + B.Startup <= hitFrame + HitStun` (B is on
+  its frame 1 at c, so its first active frame is c + B.Startup; the stun covers the frames after the hit).
   It is a **true blockstring** with BlockStun in place of HitStun.
 - A move is **punishable on block** when `-(on block) >= fastest startup + 1` of the defender
   (Light1). Whiff punish: the whole Recovery is open.
