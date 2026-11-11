@@ -65,6 +65,9 @@ ActionService.Rejected = Signal.new() -- (entity, slot, seq, reason): a buffered
 
 local actions = {} -- [entity] = the running action
 local attackCounter = 0
+-- Hooks other systems register so the runner never names them (NenServer wires Hatsu here):
+local moveGate = nil -- fn(entity, move) -> ok, reason, power: may this move start? (power scales its effect)
+local slotResolvers = {} -- [slot] = fn(entity) -> move name, for Config.Combat.DynamicSlots
 
 local function flat(vector)
 	return Vector3.new(vector.X, 0, vector.Z)
@@ -99,6 +102,12 @@ local function snapshot(entity, now)
 		view.MoveName, view.Frame, view.Contact = action.Name, frameOf(action, now), action.Contact
 	elseif data.LastLight and now - data.LastLight.EndedAt <= COMBAT.LinkFrames * FRAME + EPS then
 		view.LinkFrom = data.LastLight.Name
+	end
+	if next(slotResolvers) then
+		view.SlotMoves = {}
+		for slot, resolver in slotResolvers do
+			view.SlotMoves[slot] = resolver(entity)
+		end
 	end
 	return view
 end
@@ -160,7 +169,7 @@ local function driveNpc(entity, action)
 	end)
 end
 
-local function start(entity, name, press, extraCost, now)
+local function start(entity, name, press, extraCost, now, power)
 	local move = MOVES[name]
 	StaminaService.Spend(entity, FrameData.Cost(move) + extraCost)
 	local data = CombatState.GetData(entity)
@@ -185,6 +194,7 @@ local function start(entity, name, press, extraCost, now)
 		Contact = nil, -- "Hit" | "Block" | "Perfect"
 		Recovery = nil, -- override once a Grab has connected
 		Cancelled = false, -- parried
+		Power = power or 1, -- scales damage and on-hit effects (a Hatsu at its user's affinity)
 	}
 	actions[entity] = action
 	CombatState.SetPhase(entity, token, FrameData.Phase(move, 1))
@@ -202,7 +212,15 @@ local function tryStart(entity, press, now)
 	if not name then
 		return false, reason, transient
 	end
-	start(entity, name, press, extraCost, now)
+	local power = nil
+	if moveGate then
+		local ok, gateReason, gatePower = moveGate(entity, MOVES[name])
+		if not ok then
+			return false, gateReason, false
+		end
+		power = gatePower
+	end
+	start(entity, name, press, extraCost, now, power)
 	return true
 end
 
@@ -374,6 +392,17 @@ function ActionService.Step()
 			end
 		end
 	end
+end
+
+-- fn(entity, move) -> ok, reason, power. Asked after the rules accepted a move and before it
+-- starts (Nen abilities: awakened, aura, affinity). One gate; it must pass moves it does not know.
+function ActionService.SetMoveGate(gate)
+	moveGate = gate
+end
+
+-- fn(entity) -> move name for a dynamic slot (Config.Combat.DynamicSlots).
+function ActionService.SetSlotResolver(slot, resolver)
+	slotResolvers[slot] = resolver
 end
 
 -- Read-only views for tests, the training room and the overlay.

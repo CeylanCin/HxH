@@ -88,6 +88,21 @@ function StaminaService.Spend(entity, amount)
 	return true
 end
 
+-- Takes up to amount (an opponent's effect). Unlike Spend it never fails: it takes what is there.
+function StaminaService.Drain(entity, amount)
+	local record = records[entity]
+	if not record or type(amount) ~= "number" or amount ~= amount or amount <= 0 then
+		return 0
+	end
+	local now = CombatClock.Now()
+	settle(record, now)
+	local taken = math.min(record.Value, amount)
+	record.Value -= taken
+	record.RegenFrom = now + STAMINA.RegenDelaySeconds
+	publish(entity, record)
+	return taken
+end
+
 function StaminaService.Gain(entity, amount)
 	local record = records[entity]
 	if not record or type(amount) ~= "number" or amount ~= amount or amount <= 0 then

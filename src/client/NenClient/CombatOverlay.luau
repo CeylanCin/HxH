@@ -9,8 +9,9 @@
 	  - the frame data of the last move (FrameData.Dump);
 	  - the hitbox of every fighter's running strike, drawn on the ground plane from the same data
 	    the server tests: yellow in startup, red while active, grey in recovery.
-	F4 (Config.Input.TrainingPanel) cycles the training dummy's behaviour (a Dev request the server
-	only honours for admins).
+	F4 (Config.Input.TrainingPanel) cycles the training dummy's behaviour and, while the overlay is
+	open, J (Config.Input.DevNenType) cycles the own Nen type: Dev requests the server only honours
+	for admins.
 	Presentation only; nothing here is sent to the server except that request.
 ]]
 
@@ -124,8 +125,27 @@ function CombatOverlay.new(gui, context)
 		local hitbox = MOVES[moveName].Hitbox
 		local shape = { Lines = {}, Key = moveName }
 		shapes[character] = shape
-		if hitbox.Shape ~= "Arc" then
-			return shape -- only arcs exist today; other shapes get their drawing when a move uses them
+		local thicknessBox = OVERLAY.HitboxThickness
+		if hitbox.Shape == "Box" then
+			-- The outline of the box on the ground, widened by the target radius like the server test.
+			local reach = COMBAT.Hit.TargetRadius
+			local near, far = (hitbox.Offset or 0) - reach, (hitbox.Offset or 0) + hitbox.Depth + reach
+			local half = hitbox.Width / 2 + reach
+			for _, side in { -half, half } do
+				local edge = line(root)
+				edge.Size = Vector3.new(thicknessBox, thicknessBox, far - near)
+				edge.CFrame = CFrame.new(side, 0, -(near + far) / 2)
+				table.insert(shape.Lines, edge)
+			end
+			for _, depth in { near, far } do
+				local edge = line(root)
+				edge.Size = Vector3.new(2 * half, thicknessBox, thicknessBox)
+				edge.CFrame = CFrame.new(0, 0, -depth)
+				table.insert(shape.Lines, edge)
+			end
+			return shape
+		elseif hitbox.Shape ~= "Arc" then
+			return shape
 		end
 		local range = hitbox.Range + COMBAT.Hit.TargetRadius -- how far a target's centre can be and still be hit
 		local half = math.rad(hitbox.Arc / 2)
@@ -187,6 +207,10 @@ function CombatOverlay.new(gui, context)
 			end
 		end
 		table.insert(lines, string.format("COMBAT OVERLAY [F3]     dummy: %s [F4]", mode))
+		local profile = context.State.Profile
+		local nenType = profile and profile.NenType
+		table.insert(lines, string.format("nen     %s  hatsu [B]: %s   (type [J])", tostring(nenType or "no type"),
+			tostring(nenType and Config.Hatsu.Abilities[nenType] or "-")))
 		if character then
 			table.insert(lines, string.format("server  %s %s %s", tostring(character:GetAttribute(REPLICATION.StateAttribute)),
 				tostring(character:GetAttribute(REPLICATION.MoveAttribute) or ""), tostring(character:GetAttribute(REPLICATION.PhaseAttribute) or "")))
@@ -232,9 +256,16 @@ function CombatOverlay.new(gui, context)
 
 	local overlayKey = Bindings.KeyCode(Config.Input.DevOverlay.Keyboard)
 	local dummyKey = Bindings.KeyCode(Config.Input.TrainingPanel.Keyboard)
-	UserInputService.InputBegan:Connect(function(input)
+	local typeKey = Bindings.KeyCode(Config.Input.DevNenType.Keyboard)
+	UserInputService.InputBegan:Connect(function(input, processed)
 		if input.KeyCode == overlayKey then
 			setVisible(not visible)
+		elseif input.KeyCode == typeKey and visible and not processed then
+			-- Admin tool: the next Nen type (a real, saved change, like the mastery panel).
+			local types = Config.Hatsu.Types
+			local profile = context.State.Profile
+			local index = table.find(types, profile and profile.NenType) or 0
+			context.Request("Dev", { Command = "NenType", Type = types[index % #types + 1] })
 		elseif input.KeyCode == dummyKey and allowed() then
 			local current = nil
 			for _, other in CollectionService:GetTagged(REPLICATION.Tag) do

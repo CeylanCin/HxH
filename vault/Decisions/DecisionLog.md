@@ -165,3 +165,27 @@ can overturn (also listed in [[NextSteps]]). **[Removal]** = something existing 
   awakened character use a technique without unlocking it), like Ten, Zetsu and Ren.
 - Neither is listed in `Config.Presence.Techniques`: no aura look is drawn for them, on purpose
   (the looks are reworked separately).
+
+## D-017 Hatsu framework: abilities are moves; the Nen type is a new saved field (2026-11-11) [Default]
+- **Abilities are `CombatMoves` entries** with `Hatsu = { Type, Aura }` and an optional `OnHit`
+  from a fixed vocabulary (Pull, StaminaDrain, AuraSteal, Silence). They use the same runner,
+  buffer, cancels, hit rules and prediction as a punch. `ActionService` gained two generic hooks
+  (slot resolver, move gate) so it never names Nen.
+- **Affinity** scales damage and on-hit amounts, never frame data: 100 / 80 / 60 / 40% by steps
+  around the hexagon. **Specialization is closed**: other types cannot use it at all (0%), a
+  Specialist uses the others by the hexagon. Alternative considered: 0% for a Specialist's
+  non-neighbours as in some readings of the source; kept simple.
+- **Saved data:** the profile gains the optional field `NenType`. It is additive: a save without
+  it loads as "no type yet" with no repair, an unknown value is dropped and reported as repaired,
+  and `SchemaVersion` stays 1 because no existing field changed meaning. This is the migration
+  note the data rule asks for. Round trip tested in HatsuSuite ("Saved type"); **a real DataStore
+  save and load of the field was not done.**
+- **Assignment** is an admin Dev request for now (a real, saved change, like the mastery panel).
+  How players get a type is the owner's design call.
+- **Ranged abilities are instant lines** (Box hitboxes), not projectiles: no new replicated
+  object, no new hit path, the same lag compensation. The hard distance cap of a hit now follows
+  the move's own reach (`hit.MaxDistance`, server-set, can only raise the default 20 studs).
+- **Silence** ends the target's active techniques and blocks new ones and abilities for its
+  duration, through a generic activation gate on `TechniqueService`.
+- **Removed nothing.** One ability per type; a character uses its own type's ability, or another
+  one equipped for the session at its affinity (`HatsuService.Equip`, server API only so far).

@@ -27,10 +27,14 @@
 	Travel      { From, To, Distance }: a Dodge's travel along its input direction
 	RecoveryOnHit  shorter Recovery once the move has hit (Grab)
 	Anim, Striker (trail limb), Fx ("Light" | "Heavy" tier), Weight (0..1: shake, spark size)
+	OnHit       effects of an unblocked hit, a fixed vocabulary: Pull = { To, Frames } (drags the
+	            target to To studs in front), StaminaDrain, AuraSteal, Silence (seconds)
+	Hatsu       { Type, Aura }: a Nen ability (HatsuService): it costs Aura, needs an affinity with
+	            Type, and its damage and OnHit amounts are scaled by that affinity
 ]]
 
 local LIGHT_TRACK = { Range = 10, Cone = 120, StopDistance = 3.2 }
-local HIT_INTO = { "Light", "Heavy", "Grab", "Dodge" }
+local HIT_INTO = { "Light", "Heavy", "Grab", "Dodge", "Hatsu" } -- a Light that hit cancels into the special
 local BLOCK_INTO = { "Light", "Heavy", "Dodge" }
 local LIGHT_ONLY = { "Light" }
 
@@ -158,6 +162,96 @@ Moves.DashStrike = { -- gap closer out of a forward dodge; punishable on block
 	Next = { Light = "Light2" },
 	Stamina = { Cost = 4, OnHit = 3 },
 	Anim = "M1_2", Striker = "RightHand", Fx = "Light", Weight = 0.45,
+}
+
+-- Hatsu: the first ability of each Nen type (vault/Nen/NenSystem.md section 4). Same format, same
+-- rules as every other move; what makes them Nen is the Hatsu table. Animations are reused slots
+-- until each gets its own.
+
+Moves.Rock = { -- Enhancement: one enormous straight. Slow, loud, launches, wrecks a guard.
+	Kind = "Strike", Slot = "Hatsu",
+	Startup = 30, Active = 4, Recovery = 34,
+	Damage = 22, GuardDamage = 70, Chip = 0.1,
+	HitStun = 50, BlockStun = 22, HitStop = 9, Reaction = "Launch", ParryStagger = 60,
+	Knockback = { Speed = 70, Lift = 18, Frames = 20 },
+	Hitbox = { Shape = "Arc", Range = 7, Arc = 80, Height = 4, MaxTargets = 1 },
+	Lunge = { From = 22, To = 30, Distance = 4 }, Track = { Range = 12, Cone = 90, StopDistance = 3.5 }, WalkScale = 0.1,
+	Cancel = {},
+	Stamina = { Cost = 10, OnHit = 0 },
+	Hatsu = { Type = "Enhancement", Aura = 30 },
+	Anim = "M2", Striker = "RightHand", Fx = "Heavy", Weight = 1,
+}
+
+Moves.ShockPalm = { -- Transmutation: aura turned to electricity. Little damage, a long stun.
+	Kind = "Strike", Slot = "Hatsu",
+	Startup = 9, Active = 3, Recovery = 20,
+	Damage = 3, GuardDamage = 10, Chip = 0,
+	HitStun = 42, BlockStun = 14, HitStop = 6, Reaction = "Heavy", ParryStagger = 36,
+	Hitbox = { Shape = "Arc", Range = 5.5, Arc = 90, Height = 4, MaxTargets = 1 },
+	Lunge = { From = 1, To = 9, Distance = 2 }, Track = LIGHT_TRACK, WalkScale = 0.3,
+	Cancel = {
+		Hit = { From = 13, To = 32, Into = { "Light", "Heavy", "Grab" } },
+	},
+	Stamina = { Cost = 4, OnHit = 0 },
+	Hatsu = { Type = "Transmutation", Aura = 18 },
+	Anim = "M1_1", Striker = "LeftHand", Fx = "Light", Weight = 0.5,
+}
+
+Moves.AuraBullet = { -- Emission: a shot of aura. The only strike that reaches across the room.
+	Kind = "Strike", Slot = "Hatsu",
+	Startup = 18, Active = 3, Recovery = 26,
+	Damage = 8, GuardDamage = 20, Chip = 0.1,
+	HitStun = 24, BlockStun = 14, HitStop = 4, Reaction = "Light", ParryStagger = 30,
+	Hitbox = { Shape = "Box", Width = 3, Depth = 34, Height = 4, Offset = 1, MaxTargets = 1 },
+	Track = { Range = 34, Cone = 50, StopDistance = 0 }, WalkScale = 0.15,
+	Cancel = {},
+	Stamina = { Cost = 4, OnHit = 0 },
+	Hatsu = { Type = "Emission", Aura = 20 },
+	Anim = "M1_2", Striker = "RightHand", Fx = "Light", Weight = 0.5,
+}
+
+Moves.Chain = { -- Conjuration: a conjured chain that drags the target into reach.
+	Kind = "Strike", Slot = "Hatsu",
+	Startup = 16, Active = 3, Recovery = 24,
+	Damage = 4, GuardDamage = 16, Chip = 0,
+	HitStun = 34, BlockStun = 14, HitStop = 5, Reaction = "Light", ParryStagger = 40,
+	Hitbox = { Shape = "Box", Width = 3, Depth = 18, Height = 4, Offset = 1, MaxTargets = 1 },
+	Track = { Range = 18, Cone = 50, StopDistance = 0 }, WalkScale = 0.15,
+	Cancel = {
+		Hit = { From = 20, To = 43, Into = { "Light", "Heavy", "Grab" } },
+	},
+	OnHit = { Pull = { To = 3.5, Frames = 10 } },
+	Stamina = { Cost = 4, OnHit = 0 },
+	Hatsu = { Type = "Conjuration", Aura = 22 },
+	Anim = "Grab", Striker = "RightHand", Fx = "Light", Weight = 0.4,
+}
+
+Moves.Needle = { -- Manipulation: a planted needle seals the target's Nen for a few seconds.
+	Kind = "Strike", Slot = "Hatsu",
+	Startup = 14, Active = 3, Recovery = 24,
+	Damage = 2, GuardDamage = 8, Chip = 0,
+	HitStun = 20, BlockStun = 12, HitStop = 4, Reaction = "Light", ParryStagger = 34,
+	Hitbox = { Shape = "Box", Width = 2.5, Depth = 12, Height = 4, Offset = 1, MaxTargets = 1 },
+	Track = { Range = 12, Cone = 50, StopDistance = 0 }, WalkScale = 0.2,
+	Cancel = {},
+	OnHit = { Silence = 5 },
+	Stamina = { Cost = 4, OnHit = 0 },
+	Hatsu = { Type = "Manipulation", Aura = 22 },
+	Anim = "M1_1", Striker = "LeftHand", Fx = "Light", Weight = 0.3,
+}
+
+Moves.ThiefHand = { -- Specialization: a touch that takes aura and stamina for itself.
+	Kind = "Strike", Slot = "Hatsu",
+	Startup = 11, Active = 3, Recovery = 22,
+	Damage = 3, GuardDamage = 10, Chip = 0,
+	HitStun = 22, BlockStun = 13, HitStop = 5, Reaction = "Light", ParryStagger = 34,
+	Hitbox = { Shape = "Arc", Range = 5.5, Arc = 90, Height = 4, MaxTargets = 1 },
+	Lunge = { From = 1, To = 11, Distance = 2.5 }, Track = LIGHT_TRACK, WalkScale = 0.3,
+	Cancel = {},
+	OnHit = { AuraSteal = 25, StaminaDrain = 30 },
+	Stamina = { Cost = 4, OnHit = 0 },
+	Hatsu = { Type = "Specialization", Aura = 15 },
+	Anim = "Grab", Striker = "RightHand", Fx = "Light", Weight = 0.4,
 }
 
 -- Dodge: one move per direction relative to the fighter's facing, so the published move name

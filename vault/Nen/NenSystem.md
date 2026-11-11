@@ -30,8 +30,8 @@ itself is **parked** by the owner). Combat: [[CombatDesign]]. Map of content: [[
 | **Ten** 纏 | baseline shield: a little less damage taken, cheap | Built, tested (v1), runs on v2 |
 | **Zetsu** 絶 | recover aura fast, be fragile; later: hide from perception | Built, tested (v1), runs on v2 |
 | **Ren** 練 | offence: more damage dealt and less taken, by output step, steep drain; forced awakening of the unawakened with an unblocked Heavy | Built, tested, re-tested on v2 |
-| **Ken** 堅 | defence stance: much less damage and guard damage taken, heavy drain, no offence; needs Ten active, ends Ren | **Slice N1** |
-| **Ko** 硬 | all aura in the fists: an armed state (2.5 s or the first arm strike that touches) with huge arm damage and guard damage, and much more damage taken | **Slice N1** |
+| **Ken** 堅 (K) | defence stance: much less damage and guard damage taken, heavy drain, no offence; needs Ten active, ends Ren | Built, tested (N1) |
+| **Ko** 硬 (H) | all aura in the fists: an armed state (2.5 s or the first arm strike that touches) with huge arm damage and guard damage, and much more damage taken | Built, tested (N1) |
 | **Gyo** 凝 | see hidden aura (In, Zetsu users nearby) | Designed (section 5), needs the visibility layer |
 | **En** 円 | sense everything in a radius, sustained | Designed (section 5) |
 | **In** 隠 | hide conjured objects from those without Gyo | Designed (section 5); owner rule: never hides the user |
@@ -52,7 +52,14 @@ made contact). New modifier: `GuardDamageMultiplier` (attacker side).
 - Nen moves pay their `Aura.Cost` through `AuraService.Spend` when the move starts (after the
   rules accepted it), so a move that cannot be paid never starts, exactly like stamina.
 
-## 4. Hatsu framework (slice N2)
+## 4. Hatsu framework (slice N2, built)
+How it is wired, so nobody has to rediscover it: `ActionService` knows nothing about Nen. It has
+two hooks, set by `NenServer`: a **slot resolver** (`Hatsu` -> `HatsuService.GetAbility`) and a
+**move gate** (`HatsuService.Gate`: awakened, nodes open, not silenced, affinity above zero, enough
+aura; it returns the affinity as the move's `Power`). The aura is spent on `ActionService.Started`.
+`HitResolver` multiplies damage by `Power`, applies the physical on-hit effects (pull, stamina
+drain) and reports the rest in its event; `HatsuService.OnHit` applies the Nen ones (aura steal,
+silence). The client predicts the Hatsu move like any other, from its own profile's type.
 - **Six types** on the usual hexagon: Enhancement, Transmutation, Conjuration, Specialization,
   Manipulation, Emission. A character has one type. An ability of a type is used at an
   **affinity**: 100% own type, 80% adjacent, 60% two steps, 40% opposite; Specialization is 0% for
@@ -73,8 +80,11 @@ made contact). New modifier: `GuardDamageMultiplier` (attacker side).
   by the `Hatsu` input slot. On-hit effects are a small fixed vocabulary handled once in
   `HitResolver` (`Pull`, `Silence`, `AuraSteal`, `StaminaDrain`, extra stun), so a new ability is
   data, not code.
-- **Type assignment** is saved data (a new optional profile field): designed with a migration note,
-  assigned by an admin tool until Water Divination exists as content.
+- **Type assignment** is saved data: the optional profile field `NenType` ([[DecisionLog]] D-017),
+  assigned today only by the admin Dev request (J in the overlay) until Water Divination exists.
+- Ranged abilities (Aura bullet, Chain, Needle) are **instant lines** (a long Box hitbox on the
+  active frames, with aim assist inside a 50 degree cone), not travelling projectiles. They are
+  blocked, parried and dodged like any strike.
 - Conditions and restrictions (vows) are designed as multipliers on affinity; not built.
 
 ## 5. Visibility system (designed, not built)
@@ -104,7 +114,7 @@ there. Ken and Ko are **not** listed, so they have no aura look yet.
 ## 8. Slices
 | Slice | Content | State |
 |---|---|---|
-| N1 | modifier context (limb), `GuardDamageMultiplier`, lifecycle fields, Ken, Ko, suite | see [[NextSteps]] |
-| N2 | Hatsu framework: types, affinity, aura-cost moves, on-hit effects, six example abilities, input slot, suite | see [[NextSteps]] |
+| N1 | modifier context (limb), `GuardDamageMultiplier`, lifecycle fields, Ken, Ko, suite | **Built, tested** (NenCombatSuite 51/51) |
+| N2 | Hatsu framework: types, affinity, aura-cost moves, on-hit effects, six example abilities, input slot, suite | **Built, tested** (HatsuSuite 64/64) |
 | N3 | Perception + En, Gyo, In | designed |
 | N4 | Ryu (allocation UI, per-region modifiers), Shu with weapons | designed |

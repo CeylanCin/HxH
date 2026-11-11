@@ -18,6 +18,7 @@ return {
 	{ Suite = "HitDetectionSuite" },
 	{ Suite = "HardeningSuite" },
 	{ Suite = "NenCombatSuite" },
+	{ Suite = "HatsuSuite" },
 	{ Suite = "RenOutputSuite", Label = "RenOutput Main", Globals = { NenRenOutputMode = "Main" } },
 	{ Suite = "AuraPresenceSuite", Label = "AuraPresence Npc", Globals = { NenPresenceMode = "Npc" } },
 }

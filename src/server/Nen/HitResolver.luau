@@ -178,6 +178,8 @@ function HitResolver.Resolve(action, target, now)
 		Attacker = attacker,
 		Target = target,
 		Limb = limb,
+		-- A ranged move may land beyond the default cap: its own reach plus the rewind allowance.
+		MaxDistance = FrameData.Reach(move) + HIT.TargetRadius + HIT.ToleranceStuds + HIT.RewindSlackStuds,
 		Damage = move.Damage,
 		AttackId = action.AttackId,
 		Kind = "Melee",
@@ -187,7 +189,7 @@ function HitResolver.Resolve(action, target, now)
 
 	-- 4. Block.
 	if guarding and not flags.Unblockable then
-		report.Outcome, report.Scale = "Blocked", move.Chip
+		report.Outcome, report.Scale = "Blocked", move.Chip * action.Power
 		local ok = CombatService.ReportHit(report)
 		if not ok or not EntityUtil.IsAlive(target) then
 			return
@@ -212,7 +214,7 @@ function HitResolver.Resolve(action, target, now)
 	-- 5. Hit. The combo counter runs while the target stays stunned (reset in OnStateChanged).
 	local count = (combos[target] or 0) + 1
 	local scale = COMBO.DamageScale[math.min(count, #COMBO.DamageScale)]
-	report.Outcome, report.Scale = "Hit", scale
+	report.Outcome, report.Scale = "Hit", scale * action.Power
 	local ok, result = CombatService.ReportHit(report)
 	if not ok then
 		return
@@ -223,7 +225,8 @@ function HitResolver.Resolve(action, target, now)
 	if move.RecoveryOnHit then
 		action.Recovery = move.RecoveryOnHit
 	end
-	local event = { Attacker = attacker, Target = target, Move = action.Name, Damage = result.Damage, Combo = count }
+	local event = { Attacker = attacker, Target = target, Move = action.Name, Damage = result.Damage, Combo = count,
+		OnHit = move.OnHit, Power = action.Power }
 	if not EntityUtil.IsAlive(target) then
 		event.Killed = true
 		HitResolver.Event:Fire("Hit", event)
@@ -249,6 +252,22 @@ function HitResolver.Resolve(action, target, now)
 		event.Launch = true
 	else
 		CombatState.Enter(target, "HitStun", action.Name, (stun + move.HitStop + CONTACT_FRAME) / FPS)
+	end
+	-- Physical on-hit effects (the Nen ones belong to whoever listens to the event).
+	local effects = move.OnHit
+	if effects then
+		if effects.StaminaDrain then
+			StaminaService.Drain(target, effects.StaminaDrain * action.Power)
+		end
+		if effects.Pull and not event.Launch then
+			local offset = attackerRoot.Position - targetRoot.Position
+			offset = Vector3.new(offset.X, 0, offset.Z)
+			local travel = offset.Magnitude - effects.Pull.To
+			if travel > 0.1 then
+				local seconds = effects.Pull.Frames / FPS
+				CombatMotion.Push(targetRoot, offset.Unit * (travel / seconds), seconds, true)
+			end
+		end
 	end
 	event.Advantage = stun - remaining
 	HitResolver.Event:Fire("Hit", event)

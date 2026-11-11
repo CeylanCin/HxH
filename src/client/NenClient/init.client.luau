@@ -167,7 +167,12 @@ end
 -- Combat input stays silent over the wheel, the menu, key capture, meditation and death.
 -- Every combat character is animated locally from the public combat attributes.
 present("CombatAnimator", CombatAnimator.new)
-CombatPredictor.Init({ Request = request })
+CombatPredictor.Init({
+	Request = request,
+	GetNenType = function()
+		return ClientState.Profile and ClientState.Profile.NenType
+	end,
+})
 CombatInput.new(gui, {
 	Predictor = CombatPredictor,
 	CanAct = function()

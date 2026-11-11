@@ -26,6 +26,7 @@ local StaminaService = require(Nen.StaminaService)
 local CombatClock = require(Nen.CombatClock)
 local TestRunner = require(Nen.TestRunner)
 local MovementGuard = require(Nen.MovementGuard)
+local HatsuService = require(Nen.HatsuService)
 local FrameData = require(ReplicatedStorage.Nen.FrameData)
 local MovementService = require(Nen.MovementService)
 local GuardService = require(Nen.GuardService)
@@ -132,6 +133,12 @@ RenPressure.Init()
 GuardService.Init()
 StaminaService.Init()
 ActionService.Init()
+-- Hatsu plugs into the runner through its hooks: which move the Hatsu slot starts, whether a Nen
+-- move may start (and at what power), its aura cost, and the Nen side of its on-hit effects.
+ActionService.SetSlotResolver("Hatsu", HatsuService.GetAbility)
+ActionService.SetMoveGate(HatsuService.Gate)
+ActionService.Started:Connect(HatsuService.OnStarted)
+TechniqueService.SetActivationGate(HatsuService.TechniqueGate)
 for _, problem in FrameData.Validate() do
 	warn("[Nen] CombatMoves: " .. problem) -- a broken move table is a bug, never a silent one
 end
@@ -262,13 +269,17 @@ Net.On("AdminSetMastery", function(player, payload)
 end, Config.Net.Limits.AdminSetMastery)
 
 -- Development requests, admins only (everyone in Studio; Config.Development.Admin). Dropped
--- silently for anyone else. { Command = "DummyMode", Mode } switches the training dummy.
+-- silently for anyone else. { Command = "DummyMode", Mode } switches the training dummy;
+-- { Command = "NenType", Type } assigns the sender's own Nen type.
 Net.On("Dev", function(player, payload)
 	if not isAdmin(player) or type(payload) ~= "table" then
 		return
 	end
 	if payload.Command == "DummyMode" and type(payload.Mode) == "string" and TestArena.SetDummyMode(payload.Mode) then
 		Net.Notify(player, "Training dummy: " .. payload.Mode, "Info")
+	elseif payload.Command == "NenType" and type(payload.Type) == "string" and NenProfiles.SetNenType(player, payload.Type) then
+		-- A real, saved change (like the admin mastery panel): the character's Nen type.
+		Net.Notify(player, "Nen type: " .. payload.Type .. " (" .. Config.Hatsu.Abilities[payload.Type] .. ")", "Info")
 	end
 end, Config.Net.Limits.Dev)
 
@@ -311,6 +322,9 @@ HitResolver.Event:Connect(function(kind, event)
 	-- Armed techniques (Ko) are spent by the user's contact. Combat only reports it.
 	if kind == "Hit" or kind == "Block" or kind == "GuardBreak" then
 		TechniqueService.NotifyContact(event.Attacker, { Limb = FrameData.LimbGroup(Config.Combat.Moves[event.Move]) })
+	end
+	if kind == "Hit" then
+		HatsuService.OnHit(event)
 	end
 	Net.Broadcast("CombatEvent", {
 		Kind = kind,
@@ -355,6 +369,7 @@ if RunService:IsStudio() then
 		StaminaService = StaminaService,
 		CombatClock = CombatClock,
 		MovementGuard = MovementGuard,
+		HatsuService = HatsuService,
 		TestArena = TestArena,
 		Tests = TestRunner,
 		-- Frame-data dump (skill frame-data-tuning): Dump(moveName), DumpAll(), Validate().

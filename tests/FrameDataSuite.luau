@@ -44,7 +44,8 @@ for _, name in FrameData.Names() do
 			t.check(name .. " (launcher) is punishable on block", -onBlock >= fastest, "on block " .. tostring(onBlock))
 		end
 		if move.Startup >= 14 then
-			t.check(name .. " (slow) costs stamina", FrameData.Cost(move) >= 10)
+			-- A slow, strong tool always costs a resource: stamina, or aura for a Nen ability.
+			t.check(name .. " (slow) costs a resource", FrameData.Cost(move) >= 10 or (move.Hatsu ~= nil and move.Hatsu.Aura >= 10))
 		end
 	end
 end

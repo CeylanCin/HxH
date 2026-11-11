@@ -13,8 +13,10 @@ Rewritten after every milestone. If a session is cut off, start here. Map: [[00_
 - **Phase 1 (combat v2): built, tested and merged into `main`** (slices A, B and the tooling and
   hardening of slice C). What is left of Phase 1 is presentation: real poses for the new moves
   and the animation re-export, after the owner has played it.
-- **Phase 2 (Nen on v2): slice N1 is built, tested and merged** (modifier context by limb, Ken,
-  Ko). Plan and the remaining slices: [[NenSystem]]. Next is N2, the Hatsu framework.
+- **Phase 2 (Nen on v2): slices N1 and N2 are built, tested and merged** (N1: modifier context
+  by limb, Ken, Ko. N2: the Hatsu framework with the six types and one ability each).
+  **Not built, designed only:** the visibility system (Perception, En, Gyo, In), Ryu, Shu, aura
+  capacity growth (parked with training). Plan: [[NenSystem]].
 
 ## What exists now (details: [[CombatDesign]], [[FrameData]], [[Netcode]], [[TestSuites]])
 | Piece | State |
@@ -30,6 +32,7 @@ Rewritten after every milestone. If a session is cut off, start here. Map: [[00_
 | Movement guard (`MovementGuard`: speed and teleport sanity, suspect fighters land nothing) | **Tested-pass** (HardeningSuite 59/59; no false flag on the real player) |
 | Training dummy modes (`DummyBrain`: Idle, Block, Parry, Dodge, Attack; F4) and the dev overlay (F3) | **Tested-pass through the debug hook**; overlay **not looked at** |
 | Forced awakening on v2 (unblocked Ren Heavy only) | **Tested-pass** (DefenceSuite 77/77) |
+| **Hatsu framework** (`HatsuService`): six types on a hexagon with affinity, abilities as moves that cost aura (`Hatsu = { Type, Aura }`), on-hit effects (pull, silence, aura steal, stamina drain), the `Hatsu` input slot (B), the saved `NenType`, one ability per type: Rock, Shock palm, Aura bullet, Chain, Needle, Thief's hand | **Tested-pass** (HatsuSuite 64/64; a real client press checked with a test profile) |
 | **Ken** (K) and **Ko** (H): `Config.Techniques` entries on the shared lifecycle; limb context in `GetModifiers`; `GuardDamageMultiplier`; armed-state fields `MaxActiveSeconds`, `EndsAfterContacts`, `ContactLimbs` | **Tested-pass** (NenCombatSuite 51/51; slots and a real Ko request checked with a test profile) |
 | `tools/studio/push.py`: push, verify, play, run suites from the command line | Works (used for everything above) |
 
@@ -44,12 +47,14 @@ saved: save the place (and publish when you want it live).**
      pipeline for every slot (timings changed).
    - Hit sparks from `CombatEvent` (exact attacker) instead of the nearest-attacker guess.
    - A suite check for the Net rate limit (the only hardening item without one).
-2. **Phase 2, slice N2 (Hatsu framework, [[NenSystem]] section 4):** aura-cost moves (`Aura.Cost`
-   paid through `AuraService` when the move starts), the six types and the affinity table, the
-   on-hit effect vocabulary in `HitResolver` (pull, silence, aura steal, stamina drain, extra
-   stun), a `Hatsu` input slot, one example ability per type, the saved `NenType` field (additive,
-   with its migration note), `HatsuSuite`.
-3. **N3 / N4 (designed only):** Perception + En, Gyo, In; Ryu and Shu. [[NenSystem]] sections 2 and 5.
+2. **Phase 2, what is left (each a slice of its own, designed in [[NenSystem]]):**
+   - **N3 visibility:** `Perception` (owner-only perception messages), then En, Gyo, In.
+   - **N4:** Ryu (allocation UI, target regions in the modifier context) and Shu with weapons.
+   - **Hatsu follow-ups:** own animations and effects per ability (they reuse punch and grab
+     slots and the plain hit sparks today), a real projectile for Aura bullet if the instant
+     line does not feel right, how a player gets a type in the game (Water Divination), more
+     than one ability per character, conditions and vows.
+   - Aura capacity growth and training stay **parked** (the owner's call).
 
 ## Feel checklist for the owner (play in Studio, tell me what feels off)
 Stand in front of the **Training dummy** (immortal, at x 9, z -16) and the **Attacker dummy** (it
@@ -80,6 +85,12 @@ or use the F2 admin panel after it): **Ken (K)** with Ten on: stand in the Attac
 and watch your health and guard barely move, and your aura drain fast. **Ko (H)**: arm it, then
 jab the Training dummy within 2.5 s: one punch for double damage, and you take much more while it
 is armed. Neither has an aura look yet (the looks are being reworked separately).
+
+**Hatsu (B):** open the overlay (F3) and press **J** to cycle your Nen type (it is saved, like the
+admin mastery panel), then **B** uses that type's ability: Rock (Enhancement), Shock palm
+(Transmutation), Chain (Conjuration), Thief's hand (Specialization), Needle (Manipulation), Aura
+bullet (Emission). Each costs aura. Tell me which roles feel right and which abilities feel weak,
+unfair or boring: these six are a first set, and they borrow punch and grab animations.
 Also say if anything looks wrong in the **new placeholder animations** (Grab, forward dodge,
 backstep): they reuse old poses on purpose and will be redone.
 
@@ -96,11 +107,14 @@ backstep): they reuse old poses on purpose and will be redone.
 - **Rojo** is still not installed. It is no longer blocking: `python tools/studio/push.py` pushes
   and verifies the repo through Studio's own MCP server.
 - **Revoke the old Open Cloud key** pasted in chat on 2026-10-25 (P4), if not done yet.
+- **A Nen type for your character:** today only the admin key (J in the overlay) assigns one.
+  How players get their type (Water Divination scene, a choice, random) is a design call for you.
 - **Decisions I took as defaults** (overturn any of them): the weave became Dodge + Parry (D-006),
   the Heavy no longer breaks a guard in one hit and Grab does (D-007), stamina is the resource
   (D-008), no jumping out of a move, the attacker dummy only fights within 14 studs, the combat
   request limit went from 15/s to 30/s (five slots plus releases), no chat commands (overlay and
-  F4 instead).
+  F4 instead), Ko is spent by arm contacts only (D-015), ranged abilities are instant lines, not
+  projectiles, and others cannot use Specialization at all (D-017).
 - Carried over, untouched by this brief: Ren look V4 review, Ren output tuning (0d), texture
   upload (Q7): [[ProjectStatusArchive]] section 6.
 

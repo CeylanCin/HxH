@@ -115,6 +115,20 @@ function FrameData.LimbGroup(move)
 	return nil
 end
 
+-- How far from the attacker's root a move's hitbox extends (studs), whatever its shape.
+function FrameData.Reach(move)
+	local hitbox = move and move.Hitbox
+	if not hitbox then
+		return 0
+	end
+	if hitbox.Shape == "Box" then
+		return (hitbox.Offset or 0) + hitbox.Depth
+	elseif hitbox.Shape == "Sphere" then
+		return (hitbox.Offset or 0) + hitbox.Radius
+	end
+	return hitbox.Range
+end
+
 function FrameData.Cost(move)
 	return move.Stamina and move.Stamina.Cost or 0
 end
@@ -200,6 +214,19 @@ function FrameData.Validate()
 		if type(move.Anim) ~= "string" then
 			fail(name, "missing Anim")
 		end
+		if move.Hatsu then
+			if not table.find(Config.Hatsu.Types, move.Hatsu.Type) then
+				fail(name, "unknown Hatsu type " .. tostring(move.Hatsu.Type))
+			end
+			if type(move.Hatsu.Aura) ~= "number" or move.Hatsu.Aura < 0 then
+				fail(name, "a Hatsu needs an aura cost")
+			end
+		end
+		for effect in move.OnHit or {} do
+			if effect ~= "Pull" and effect ~= "StaminaDrain" and effect ~= "AuraSteal" and effect ~= "Silence" then
+				fail(name, "unknown OnHit effect " .. tostring(effect))
+			end
+		end
 	end
 	table.sort(problems)
 	return problems
@@ -241,7 +268,23 @@ function FrameData.Dump(name)
 		table.insert(lines, string.format("  advantage: on hit %s  on block %s  parried: staggered %d f",
 			if move.Reaction == "Launch" then "launch" else signed(onHit), signed(onBlock), move.ParryStagger))
 		local box = move.Hitbox
-		table.insert(lines, string.format("  hitbox %s range %s arc %s height %s targets %d", box.Shape, box.Range, tostring(box.Arc), box.Height, box.MaxTargets))
+		if box.Shape == "Arc" then
+			table.insert(lines, string.format("  hitbox Arc range %s arc %s height %s targets %d", box.Range, tostring(box.Arc), box.Height, box.MaxTargets))
+		else
+			table.insert(lines, string.format("  hitbox %s width %s depth %s height %s targets %d", box.Shape, tostring(box.Width or box.Radius),
+				tostring(box.Depth or box.Offset), box.Height, box.MaxTargets))
+		end
+		if move.Hatsu then
+			table.insert(lines, string.format("  hatsu %s  aura cost %s (damage and on-hit effects x affinity)", move.Hatsu.Type, move.Hatsu.Aura))
+		end
+		if move.OnHit then
+			local effects = {}
+			for effect, value in move.OnHit do
+				table.insert(effects, effect .. " " .. (if type(value) == "table" then "to " .. value.To .. " studs" else tostring(value)))
+			end
+			table.sort(effects)
+			table.insert(lines, "  on hit: " .. table.concat(effects, ", "))
+		end
 		if move.Lunge then
 			table.insert(lines, string.format("  lunge %s studs over frames %d-%d", move.Lunge.Distance, move.Lunge.From, move.Lunge.To))
 		end

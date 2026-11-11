@@ -103,7 +103,7 @@ local function isDuplicate(attacker, target, attackId)
 	return false
 end
 
--- hit = { Attacker, Target, Damage, AttackId, Kind?, DamageType?, Move?, Outcome?, Scale?, Limb? }. AttackId
+-- hit = { Attacker, Target, Damage, AttackId, Kind?, DamageType?, Move?, Outcome?, Scale?, Limb?, MaxDistance? }. AttackId
 -- identifies one swing/projectile so a single attack can never resolve twice against the same
 -- target. Damage is the raw value for the reported Outcome (default "Hit"). DamageType is one of
 -- Config.Combat.DamageTypes (default DefaultDamageType); only the caller's block rule reads it.
@@ -148,7 +148,13 @@ function CombatService.ReportHit(hit)
 	if not attackerRoot or not targetRoot then
 		return false, "NoRoot"
 	end
-	if (attackerRoot.Position - targetRoot.Position).Magnitude > Config.Combat.MaxHitDistance then
+	-- The last sanity check on present positions. MaxDistance is set by server code for moves that
+	-- really reach farther than the default cap (ranged abilities); it can only raise the cap.
+	local maxDistance = Config.Combat.MaxHitDistance
+	if type(hit.MaxDistance) == "number" and hit.MaxDistance == hit.MaxDistance then
+		maxDistance = math.max(maxDistance, hit.MaxDistance)
+	end
+	if (attackerRoot.Position - targetRoot.Position).Magnitude > maxDistance then
 		return false, "OutOfRange"
 	end
 	if isDuplicate(attacker, target, hit.AttackId) then
