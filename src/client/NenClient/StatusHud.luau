@@ -4,8 +4,7 @@
 	- Health: the character Humanoid (server-replicated).
 	- Aura: shown only while the server reports an aura pool; extrapolated between server updates
 	  by the server-reported rate. Also hosts the forced-awakening emergency banner and vignette.
-	- Stamina: visual placeholder only. There is no stamina system yet, so it shows a full bar
-	  with no number; state.Stamina will drive it once the server sends one.
+	- Stamina: the public stamina attribute of the own character (StaminaService); pulses when low.
 ]]
 
 local Players = game:GetService("Players")
@@ -217,7 +216,7 @@ function StatusHud.new(gui, state)
 		health.SetWidth(widthFor(HUD.Health, humanoid and humanoid.MaxHealth, screenWidth))
 		local snapshot = state.Aura
 		aura.SetWidth(widthFor(HUD.Aura, snapshot and snapshot.Capacity, screenWidth))
-		stamina.SetWidth(math.min(HUD.Stamina.PlaceholderWidth, screenWidth * HUD.MaxWidthScale))
+		stamina.SetWidth(math.min(HUD.Stamina.Width, screenWidth * HUD.MaxWidthScale))
 	end
 
 	local function bindCharacter(character)
@@ -272,7 +271,13 @@ function StatusHud.new(gui, state)
 
 	RunService.RenderStepped:Connect(function(dt)
 		health.Step(dt)
-		stamina.Set(if state.Stamina then state.Stamina else 1, true)
+		local character = Players.LocalPlayer.Character
+		local fraction = character and character:GetAttribute(Config.Combat.Replication.StaminaAttribute) or 1
+		stamina.Set(fraction, true)
+		-- Low stamina pulses: the heavy tools (dodge, Heavy, grab) are about to be unavailable.
+		stamina.Fill.BackgroundColor3 = if fraction <= HUD.Stamina.LowFraction
+			then Colors.Stamina:Lerp(Colors.Danger, (math.sin(os.clock() * 10) + 1) / 2 * 0.6)
+			else Colors.Stamina
 		if not aura.Row.Visible then
 			return
 		end

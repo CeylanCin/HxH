@@ -1,7 +1,7 @@
 ---
 status: living
 area: Skills
-updated: 2026-11-10
+updated: 2026-11-11
 source: .claude/skills/frame-data-tuning/SKILL.md
 ---
 > [!info] Mirror of the project skill `frame-data-tuning` (the SKILL.md file is the source of truth; regenerate with `python tools/vault/mirror_skills.py`). Map of content: [[00_Index]].

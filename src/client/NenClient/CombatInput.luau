@@ -1,20 +1,21 @@
 --[[
-	Combat input (client): turns presses into Combat requests. A request is only an intent
-	({ Op = "M1" }, { Op = "M2" }, { Op = "Weave" }, { Op = "Block", Active = bool }); the server decides whether
-	anything happens. M1: left mouse button, gamepad R2 and a touch Attack button. M2 (heavy): C,
-	gamepad R1, a touch Heavy button, and right click ONLY while the mouse is locked
-	(MouseBehavior LockCenter: Shift Lock or first person; unlocked right click rotates the camera,
-	decision m-7). Block (hold): F, gamepad L2 and a touch Block button held down. Weave: Q ("A" on
-	AZERTY), gamepad B and a touch Weave button (Config.Input.Combat, Config.Ui.Combat).
+	Combat input (client): turns device presses into slot presses for CombatPredictor, which
+	predicts the move and sends the intent ({ Op, Seq, Dir? }); the server decides whether
+	anything happens.
+
+	Light: left mouse button, gamepad R2, touch Attack. Heavy: C, gamepad R1, touch Heavy, and
+	right click ONLY while the mouse is locked (MouseBehavior LockCenter: Shift Lock or first
+	person; unlocked right click rotates the camera, decision m-7). Block (hold; a well-timed tap
+	is a parry): F, gamepad L2, a touch button held down. Dodge: Q ("A" on AZERTY), gamepad B, touch
+	Dodge; the direction is the movement direction at the press (none = backstep). Grab: E,
+	gamepad X, touch Grab. Defaults: Config.Input.Combat, Config.Ui.Combat.
 
 	Input is silent while canAct() is false (wheel or menu open, key capture, meditation, dead)
 	and for presses the game already processed (clicks on UI, chat typing). No client gate looks at
-	the combat state, so a weave press is sent while stunned too (the server allows it in HitStun,
-	the one action HitStun allows) and every other press made while stunned is rejected by the
-	server, not by the client. A held block is
-	released (Active = false) when its key or button is let go, when the window loses focus, when
-	the character dies or is removed, and as soon as canAct() turns false (a menu or the wheel
-	opens). The server enforces its own rules regardless and clears a held block on death.
+	the combat state: presses made while stunned are sent too, because the server buffers them. A
+	held block is released when its key or button is let go, when the window loses focus, when the
+	character dies or is removed, and as soon as canAct() turns false. The server enforces its own
+	rules regardless and clears a held block on death.
 ]]
 
 local Players = game:GetService("Players")
@@ -38,53 +39,41 @@ local function userInputType(name)
 	return if ok then value else nil
 end
 
--- context = { Request = fn(action, payload), CanAct = fn() -> boolean, OnM1 = fn()?, OnM2 = fn()? }
--- OnM1 / OnM2 run after an M1 / M2 request is sent (presentation only: the predicted attack animation).
+-- context = { Predictor = CombatPredictor, CanAct = fn() -> boolean }
 function CombatInput.new(gui, context)
-	local m1Mouse = userInputType(INPUT.M1.Mouse)
-	local m1Gamepad = Bindings.KeyCode(INPUT.M1.Gamepad)
+	local predictor = context.Predictor
+	local lightMouse = userInputType(INPUT.Light.Mouse)
+	local heavyLockedMouse = userInputType(INPUT.Heavy.LockedMouse)
+	-- [KeyCode] = slot, for every keyboard and gamepad binding of a tap slot.
+	local tapKeys = {}
+	for _, slot in { "Light", "Heavy", "Dodge", "Grab" } do
+		for _, device in { "Keyboard", "Gamepad" } do
+			local keyCode = INPUT[slot][device] and Bindings.KeyCode(INPUT[slot][device])
+			if keyCode then
+				tapKeys[keyCode] = slot
+			end
+		end
+	end
 	local blockKeys = { Bindings.KeyCode(INPUT.Block.Keyboard), Bindings.KeyCode(INPUT.Block.Gamepad) }
-	local m2Keys = { Bindings.KeyCode(INPUT.M2.Keyboard), Bindings.KeyCode(INPUT.M2.Gamepad) }
-	local m2LockedMouse = userInputType(INPUT.M2.LockedMouse)
-	local weaveKeys = { Bindings.KeyCode(INPUT.Weave.Keyboard), Bindings.KeyCode(INPUT.Weave.Gamepad) }
 
-	local function m1()
+	local function press(slot)
 		if context.CanAct() then
-			context.Request("Combat", { Op = "M1" })
-			if context.OnM1 then
-				context.OnM1()
-			end
+			predictor.Press(slot)
 		end
 	end
 
-	local function m2()
-		if context.CanAct() then
-			context.Request("Combat", { Op = "M2" })
-			if context.OnM2 then
-				context.OnM2()
-			end
-		end
-	end
-
-	-- The weave is not predicted: its window is only 0.20 s and the server owns it.
-	local function weave()
-		if context.CanAct() then
-			context.Request("Combat", { Op = "Weave" })
-		end
-	end
-
-	-- Hold-to-block: one press and one release request per hold, whatever device holds it.
+	-- Hold-to-block: one press and one release per hold, whatever device holds it.
 	local blockHeld = false
 	local function pressBlock()
 		if not blockHeld and context.CanAct() then
 			blockHeld = true
-			context.Request("Combat", { Op = "Block", Active = true })
+			predictor.SetBlock(true)
 		end
 	end
 	local function releaseBlock()
 		if blockHeld then
 			blockHeld = false
-			context.Request("Combat", { Op = "Block", Active = false })
+			predictor.SetBlock(false)
 		end
 	end
 
@@ -92,17 +81,16 @@ function CombatInput.new(gui, context)
 		if processed then
 			return
 		end
-		if (m1Mouse and input.UserInputType == m1Mouse) or (m1Gamepad and input.KeyCode == m1Gamepad) then
-			m1()
-		elseif table.find(m2Keys, input.KeyCode) then
-			m2()
-		elseif m2LockedMouse and input.UserInputType == m2LockedMouse
-			and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
-			m2() -- unlocked right click stays camera rotation
+		if lightMouse and input.UserInputType == lightMouse then
+			press("Light")
+		elseif heavyLockedMouse and input.UserInputType == heavyLockedMouse then
+			if UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
+				press("Heavy") -- unlocked right click stays camera rotation
+			end
+		elseif tapKeys[input.KeyCode] then
+			press(tapKeys[input.KeyCode])
 		elseif table.find(blockKeys, input.KeyCode) then
 			pressBlock()
-		elseif table.find(weaveKeys, input.KeyCode) then
-			weave()
 		end
 	end)
 	-- Releases are never filtered: a key let go over the UI or chat still drops the guard.
@@ -131,49 +119,39 @@ function CombatInput.new(gui, context)
 		task.spawn(bindCharacter, player.Character)
 	end
 
-	local attackButton = Ui.button({
-		Name = "AttackButton",
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -UI.AttackButtonOffset.X, 1, -UI.AttackButtonOffset.Y),
-		Size = UDim2.fromOffset(UI.AttackButtonSize, UI.AttackButtonSize),
-		Text = UI.AttackText,
-		Visible = false,
-		Parent = gui,
-	})
-	attackButton.Activated:Connect(m1)
-
-	local heavyButton = Ui.button({
-		Name = "HeavyButton",
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -UI.HeavyButtonOffset.X, 1, -UI.HeavyButtonOffset.Y),
-		Size = UDim2.fromOffset(UI.HeavyButtonSize, UI.HeavyButtonSize),
-		Text = UI.HeavyText,
-		Visible = false,
-		Parent = gui,
-	})
-	heavyButton.Activated:Connect(m2)
-
-	local weaveButton = Ui.button({
-		Name = "WeaveButton",
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -UI.WeaveButtonOffset.X, 1, -UI.WeaveButtonOffset.Y),
-		Size = UDim2.fromOffset(UI.WeaveButtonSize, UI.WeaveButtonSize),
-		Text = UI.WeaveText,
-		Visible = false,
-		Parent = gui,
-	})
-	weaveButton.Activated:Connect(weave)
-
+	-- Touch buttons (hidden on keyboard and gamepad).
+	local buttons = {}
+	local function touchButton(name, size, offset, text)
+		local button = Ui.button({
+			Name = name,
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -offset.X, 1, -offset.Y),
+			Size = UDim2.fromOffset(size, size),
+			Text = text,
+			Visible = false,
+			Parent = gui,
+		})
+		table.insert(buttons, button)
+		return button
+	end
+	local attackButton = touchButton("AttackButton", UI.AttackButtonSize, UI.AttackButtonOffset, UI.AttackText)
+	attackButton.Activated:Connect(function()
+		press("Light")
+	end)
+	local heavyButton = touchButton("HeavyButton", UI.HeavyButtonSize, UI.HeavyButtonOffset, UI.HeavyText)
+	heavyButton.Activated:Connect(function()
+		press("Heavy")
+	end)
+	local dodgeButton = touchButton("DodgeButton", UI.DodgeButtonSize, UI.DodgeButtonOffset, UI.DodgeText)
+	dodgeButton.Activated:Connect(function()
+		press("Dodge")
+	end)
+	local grabButton = touchButton("GrabButton", UI.GrabButtonSize, UI.GrabButtonOffset, UI.GrabText)
+	grabButton.Activated:Connect(function()
+		press("Grab")
+	end)
 	-- Touch hold button: the touch's own end (finger lifted anywhere) releases the block.
-	local blockButton = Ui.button({
-		Name = "BlockButton",
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -UI.BlockButtonOffset.X, 1, -UI.BlockButtonOffset.Y),
-		Size = UDim2.fromOffset(UI.BlockButtonSize, UI.BlockButtonSize),
-		Text = UI.BlockText,
-		Visible = false,
-		Parent = gui,
-	})
+	local blockButton = touchButton("BlockButton", UI.BlockButtonSize, UI.BlockButtonOffset, UI.BlockText)
 	blockButton.InputBegan:Connect(function(input)
 		if input.UserInputType ~= Enum.UserInputType.Touch and input.UserInputType ~= Enum.UserInputType.MouseButton1 then
 			return
@@ -190,10 +168,9 @@ function CombatInput.new(gui, context)
 
 	local function refresh()
 		local touch = Ui.inputMode() == "Touch"
-		attackButton.Visible = touch
-		heavyButton.Visible = touch
-		blockButton.Visible = touch
-		weaveButton.Visible = touch
+		for _, button in buttons do
+			button.Visible = touch
+		end
 	end
 	UserInputService.LastInputTypeChanged:Connect(refresh)
 	refresh()
@@ -202,7 +179,8 @@ function CombatInput.new(gui, context)
 		AttackButton = attackButton,
 		HeavyButton = heavyButton,
 		BlockButton = blockButton,
-		WeaveButton = weaveButton,
+		DodgeButton = dodgeButton,
+		GrabButton = grabButton,
 		ReleaseBlock = releaseBlock,
 	}
 end

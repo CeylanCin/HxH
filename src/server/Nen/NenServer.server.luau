@@ -20,7 +20,12 @@ local NenEntities = require(Nen.NenEntities)
 local Persistence = require(Nen.Persistence)
 local CombatService = require(Nen.CombatService)
 local CombatState = require(Nen.CombatState)
-local MeleeService = require(Nen.MeleeService)
+local ActionService = require(Nen.ActionService)
+local HitResolver = require(Nen.HitResolver)
+local StaminaService = require(Nen.StaminaService)
+local CombatClock = require(Nen.CombatClock)
+local TestRunner = require(Nen.TestRunner)
+local FrameData = require(ReplicatedStorage.Nen.FrameData)
 local MovementService = require(Nen.MovementService)
 local GuardService = require(Nen.GuardService)
 local TestArena = require(Nen.TestArena)
@@ -124,7 +129,11 @@ MeditationService.Init(Nen.Exercises)
 AwakeningService.Init()
 RenPressure.Init()
 GuardService.Init()
-MeleeService.Init()
+StaminaService.Init()
+ActionService.Init()
+for _, problem in FrameData.Validate() do
+	warn("[Nen] CombatMoves: " .. problem) -- a broken move table is a bug, never a silent one
+end
 TestArena.Init() -- development fixtures near spawn (Studio only by default)
 
 -- Combat reads technique effects; a validated hit interrupts fragile activations and any
@@ -172,8 +181,8 @@ Net.On("Ready", function(player)
 	end
 end)
 
-local function sendCombatRejected(player, op, reason)
-	Net.Send(player, "CombatRejected", { Op = op, Reason = reason })
+local function sendCombatRejected(player, op, reason, seq)
+	Net.Send(player, "CombatRejected", { Op = op, Reason = reason, Seq = if type(seq) == "number" then seq else nil })
 end
 
 -- Meditation starts only from combat Idle.
@@ -251,44 +260,53 @@ Net.On("AdminSetMastery", function(player, payload)
 	NenProfiles.SetMastery(player, payload.Id, value)
 end, Config.Net.Limits.AdminSetMastery)
 
--- Combat intents: { Op = "M1" }, { Op = "M2" }, { Op = "Weave" } and { Op = "Block", Active = boolean }
--- (hold-to-block: true on press, false on release). The client never sends a target, position, timing
--- or damage; the weave window is timed from the server's receipt of the press. Unknown ops and
--- malformed payloads (Block without a boolean Active) are dropped; extra fields are ignored. A Block
--- release is always accepted, even while meditating. Every op shares one rate limit (their own
--- bucket, so Technique requests are never starved).
-local COMBAT_OPS = {
-	M1 = function(player)
-		return MeleeService.RequestM1(player)
-	end,
-	M2 = function(player)
-		return MeleeService.RequestM2(player)
-	end,
-	Weave = function(player)
-		return MeleeService.RequestWeave(player)
-	end,
-	Block = function(player, payload)
-		return MeleeService.SetBlock(player, payload.Active)
-	end,
-}
+-- Combat intents: { Op = "Light" | "Heavy" | "Grab" | "Dodge", Seq, Dir? } and
+-- { Op = "Block", Seq, Active = boolean } (hold-to-block: true on press, false on release). Seq is the
+-- client's press counter: it must increase, and it comes back in rejections and in the public
+-- CombatActionSeq attribute so the client can match its prediction. The client never sends a
+-- target, position, timing or damage; everything is timed from the server's receipt of the press.
+-- ActionService.HandleRequest checks every field; malformed payloads are dropped without an answer.
+-- A Block release is always accepted, even while meditating. Every op shares one rate limit (its
+-- own bucket, so Technique requests are never starved).
 Net.On("Combat", function(player, payload)
 	if type(payload) ~= "table" then
 		return
 	end
-	local op = payload.Op
-	local request = type(op) == "string" and COMBAT_OPS[op]
-	if not request or (op == "Block" and type(payload.Active) ~= "boolean") then
+	local releasing = payload.Op == "Block" and payload.Active == false
+	if MeditationService.IsActive(player) and not releasing then
+		if type(payload.Op) == "string" then
+			sendCombatRejected(player, payload.Op, "Meditating", payload.Seq)
+		end
 		return
 	end
-	local releasing = op == "Block" and payload.Active == false
-	if MeditationService.IsActive(player) and not releasing then
-		return sendCombatRejected(player, op, "Meditating")
-	end
-	local ok, reason = request(player, payload)
-	if not ok then
-		sendCombatRejected(player, op, reason)
+	local ok, reason, op, seq = ActionService.HandleRequest(player, payload)
+	if not ok and op and seq then -- malformed requests get no answer
+		sendCombatRejected(player, op, reason, seq)
 	end
 end, Config.Net.Limits.Combat)
+
+-- A buffered press that never started (the buffer ran out, or the rules finally refused it).
+ActionService.Rejected:Connect(function(entity, slot, seq, reason)
+	local player = EntityUtil.GetPlayer(entity)
+	if player then
+		sendCombatRejected(player, slot, reason, seq)
+	end
+end)
+
+-- Public combat events (presentation only): who hit whom with what and how it ended. Entities are
+-- sent as their character models; a fighter whose character is gone is simply left out.
+HitResolver.Event:Connect(function(kind, event)
+	Net.Broadcast("CombatEvent", {
+		Kind = kind,
+		Attacker = EntityUtil.GetCharacter(event.Attacker),
+		Target = EntityUtil.GetCharacter(event.Target),
+		Move = event.Move,
+		Advantage = event.Advantage,
+		Combo = event.Combo,
+		Launch = event.Launch,
+		Killed = event.Killed,
+	})
+end)
 
 -- Player lifecycle ----------------------------------------------------------------------------
 
@@ -316,7 +334,13 @@ if RunService:IsStudio() then
 		NenEntities = NenEntities,
 		CombatService = CombatService,
 		CombatState = CombatState,
-		MeleeService = MeleeService,
+		ActionService = ActionService,
+		HitResolver = HitResolver,
+		StaminaService = StaminaService,
+		CombatClock = CombatClock,
+		Tests = TestRunner,
+		-- Frame-data dump (skill frame-data-tuning): Dump(moveName), DumpAll(), Validate().
+		Combat = { Dump = FrameData.Dump, DumpAll = FrameData.DumpAll, Validate = FrameData.Validate },
 		MovementService = MovementService,
 		GuardService = GuardService,
 		RenPressure = RenPressure,

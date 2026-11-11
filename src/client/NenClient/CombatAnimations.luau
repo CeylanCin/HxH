@@ -12,8 +12,8 @@
 	scale: GetRigScale measures a character's legs and Get returns the matching variant (one
 	KeyframeSequence per scale bucket, built on first use and shared by every rig of that size).
 
-	Durations always come from Config.Combat (GetAttackDuration, GetStunDuration); nothing here
-	changes gameplay.
+	Durations always come from the move table (GetAttackDuration) or from the server's published
+	stun length; nothing here changes gameplay.
 
 	Live servers: KeyframeSequenceProvider ids are temporary and only usable in Studio (Roblox
 	docs), so registering a placeholder may fail outside Studio. A failed registration leaves that
@@ -71,44 +71,41 @@ local function register(sequence, hasUploaded)
 	return nil
 end
 
-local moves = {} -- [move name] = Config.Combat.M1 step
-for step, spec in COMBAT.M1 do
-	moves["M1_" .. step] = spec
-end
+local MOVES = COMBAT.Moves
+local FPS = COMBAT.FramesPerSecond
 
-moves.M2 = COMBAT.M2 -- the heavy attack has the same Startup / Active / Recovery / HitStun fields
+-- Phase lengths (seconds) of each attack slot, from the move that uses it (the shortest one when
+-- several do: Light2 and the dash strike share M1_2). Placeholders are built with these
+-- proportions; every track is then stretched to the running move's own length.
+local slotTiming = {} -- [slot] = { Startup, Active, Recovery, Total }
+for _, move in MOVES do
+	if move.Kind ~= "Dodge" then
+		local total = move.Startup + move.Active + move.Recovery
+		local known = slotTiming[move.Anim]
+		if not known or total < known.Total then
+			slotTiming[move.Anim] = { Startup = move.Startup / FPS, Active = move.Active / FPS, Recovery = move.Recovery / FPS, Total = total }
+		end
+	end
+end
 
 local slots = {} -- [slot] = { Animation?, Placeholder?, Procedural = bool, NominalLength, Variants = { [scale] = Animation | false } }
 local knownIds = {} -- every AnimationId a slot may play, to recognise replicated combat tracks
 
--- Seconds an attack slot (move name) or a stun caused by that move lasts, from Config.Combat.
-function CombatAnimations.GetAttackDuration(move)
-	local spec = moves[move]
-	return spec and spec.Startup + spec.Active + spec.Recovery
+-- The animation slot of a move, and the seconds the move lasts (Config.Combat.Moves).
+function CombatAnimations.GetSlot(moveName)
+	local move = MOVES[moveName]
+	return move and move.Anim
 end
 
-function CombatAnimations.GetStunDuration(move)
-	local spec = moves[move]
-	return spec and spec.HitStun
+function CombatAnimations.GetAttackDuration(moveName)
+	local move = MOVES[moveName]
+	return move and (move.Startup + move.Active + move.Recovery) / FPS
 end
 
--- A counter attack (started from WeaveCounter) shortens only the Startup (Config.Combat.Weave). Returns
--- its total duration, its real Startup and the Startup's share of the full-length animation, so the
--- animator can play that part faster and keep the impact on the moment the server starts detecting hits.
-function CombatAnimations.GetCounterTiming(move)
-	local spec = moves[move]
-	if not spec then
-		return nil
-	end
-	local startup = spec.Startup * COMBAT.Weave.CounterStartupMultiplier
-	return startup + spec.Active + spec.Recovery, startup, spec.Startup / (spec.Startup + spec.Active + spec.Recovery)
-end
-
--- The side ("Right" / "Left") of a weave entered at server time `since`. Only a visual choice (the weave
--- negates the hit whichever way the character slips); deriving it from the replicated entry time makes
--- every client show the same side without any new replication.
-function CombatAnimations.GetWeaveSide(since)
-	return if math.floor((since or 0) * 1000) % 2 == 0 then "Right" else "Left"
+-- Seconds of a move's Startup (trail and telegraph timing).
+function CombatAnimations.GetStartup(moveName)
+	local move = MOVES[moveName]
+	return move and move.Startup / FPS
 end
 
 local function mirrorName(name)
@@ -167,7 +164,8 @@ local function phaseWindow(move, phase)
 	elseif phase == "Loop" then
 		return 0, ANIM.LoopSlotNominalSeconds
 	end
-	local spec = moves[move]
+	local spec = slotTiming[move]
+	assert(spec, "slot " .. tostring(move) .. " has attack phases but no move uses it")
 	if phase == "Startup" then
 		return 0, spec.Startup
 	elseif phase == "Active" then

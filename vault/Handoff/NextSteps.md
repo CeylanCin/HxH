@@ -1,7 +1,7 @@
 ---
 status: living
 area: Handoff
-updated: 2026-11-10
+updated: 2026-11-11
 ---
 # Next steps (handoff)
 
@@ -9,40 +9,93 @@ Rewritten after every milestone. If a session is cut off, start here. Map: [[00_
 
 ## Where we are
 - **Brief:** the owner's 2026-11-10 brief (vault, then combat v2, then Nen on top). [[DecisionLog]] D-001.
-- **Phase 0 (vault): done.** Vault created, eight docs migrated, six skills, CLAUDE.md rewritten.
-- **Phase 1 (combat v2): starting.** Design note first ([[CombatDesign]]), then slice A.
-- **Phase 2 (Nen on v2): not started.**
+- **Phase 0 (vault): done.**
+- **Phase 1 (combat v2): slices A and B are built, tested and merged into `main`.** Slice C
+  (training room, overlay, movement guard, real poses for the new moves) is next.
+- **Phase 2 (Nen on v2): not started.** The existing Nen side (Ten, Zetsu, Ren, output steps,
+  presence, pressure, awakening) runs unchanged on the new combat and its suites pass.
 
-## Done in this brief
-| Milestone | State | Commit |
-|---|---|---|
-| Checkpoint of the pending aura / animation work | Committed | `3405eb1` |
-| Phase 0: vault, skills, sync tooling | Done | (this commit) |
+## What exists now (details: [[CombatDesign]], [[FrameData]], [[Netcode]], [[TestSuites]])
+| Piece | State |
+|---|---|
+| Move table (`CombatMoves`), frame maths (`FrameData`), shared rules (`CombatRules`), hitbox maths (`HitGeometry`) | **Tested-pass** (FrameDataSuite 114/114) |
+| Server runner (`ActionService`): buffer, cancels, links, feints, hit-stop on the timeline | **Tested-pass** (StringSuite 37/37, CancelSuite 43/43) |
+| Light string L1 to L5, Heavy, Grab, Dash strike, Dodge (4 directions) | **Tested-pass** on the server |
+| Block, guard meter, Parry, perfect dodge, throw protection, stamina | **Tested-pass** (DefenceSuite 69/69) |
+| Hit detection with lag compensation (`PositionHistory`, `HitResolver`) | **Tested-pass** (HitDetectionSuite 44/44) |
+| Request validation, sequence numbers, state invariants under a random fight | **Tested-pass** (HardeningSuite 45/45) |
+| Client prediction (`CombatPredictor`), new inputs, animator, effects, stamina bar | **Tested-pass through the debug hook** (see TestSuites "Client checks"); **Untested by a human hand** |
+| Nen suites on v2 | NenRegression 10/10, RenOutput Main 30/30, Pressure 6/6, AuraPresence Npc 17/17, Player 7/7; Matrix **Untested** |
+| `tools/studio/push.py`: push, verify, play, run suites from the command line | Works (used for everything above) |
 
-## State of the game right now
-- The Studio place MYGAMEE matched `src/` byte for byte at the start of this brief
-  (49 scripts, digest `736626401`). Combat v1 is still what runs.
-- v1 suite counts (last run 2026-10-28, not re-run today): NenRegression 10/10, Suite 34/34,
-  BlockSuite 28/28, M2Suite 35/35, WeaveSuite 40/40, RenOutput Main 30/30 / Matrix 16/16 /
-  Pressure 6/6, AuraPresence Npc 17/17 / Player 7/7.
+The Studio place MYGAMEE matches `main` (81 instances, checked by `push.py --check`). **It is not
+saved: save the place (and publish when you want it live).**
 
-## Next
-1. Write [[CombatDesign]] (design, frame data, feel targets, netcode budget).
-2. Slice A: move data + shared rules, server runner on the manual clock, Light string, block,
-   parry, dodge, client prediction; suites; commit.
-3. Slice B: heavy + feint, grab, stamina, combo scaling, lag compensation, hardening; commit.
-4. Slice C: juice, training room, overlay, frame-data dump; commit; feel checklist.
+## Next, in order
+1. **Slice C (Phase 1 polish and tooling):**
+   - `MovementGuard` (speed sanity: the last hardening item; design in [[CombatDesign]] section 12,
+     values already in `Config.Combat.MovementGuard`) with its suite.
+   - Training room: replace `TestArena`'s two fixed dummies by a dummy with modes Idle / Block /
+     Parry / Attack / Dodge (`DummyBrain`), `/dummy <mode>` and `/framedata <move>` chat commands.
+   - Overlay (F3): hitboxes, own frame meter, last advantage, buffer, input-to-animation
+     (`CombatPredictor.GetDebug()` already returns all of it); training panel (F4).
+   - Real poses for `Grab`, `DodgeF`, `DodgeB` and a `Parry` deflect (today they are built from
+     existing poses), then the animation export pipeline for every slot whose timing changed.
+   - A suite check for the forced-awakening rule (unblocked Ren Heavy only) and for the Net rate limit.
+2. **Phase 2:** write [[NenSystem]], then Ken, Ko, the visibility system, aura capacity, Hatsu
+   framework. Nen techniques become moves in `CombatMoves` (costs through `AuraService`).
+
+## Feel checklist for the owner (play in Studio, tell me what feels off)
+Stand in front of the **Training dummy** (immortal, at x 9, z -16) and the **Attacker dummy** (it
+only attacks when you are within 14 studs). Keys are physical: **Q is the key labelled A on AZERTY.**
+1. **Light string** (left click x5): does each click answer instantly? Does the rhythm feel
+   connected, or is there a dead beat between hits? (`Cancel.Hit.From` per Light.)
+2. **Hit weight:** freeze on hit (3 f lights, 5 f Light4 / Light5, 7 f Heavy), sparks, shake.
+   Too soft, too long? (`HitStop` per move, `Weight`.)
+3. **Whiff a string** (attack the air): it should feel clearly slower than on hit. Too punishing?
+4. **Heavy (C):** is the 22-frame windup readable on the Attacker dummy's side and satisfying on
+   yours? Does Light x4 then C connect reliably (the confirm route)?
+5. **Block (hold F)** against the Attacker dummy: does the guard come up the instant you press?
+   Is the guard bar draining at a fair pace?
+6. **Parry (tap F just before the hit lands):** is the 8-frame window fair? Is the flash and the
+   attacker's stagger clear enough to know you got it? (`Config.Combat.Parry`.)
+7. **Dodge (Q + direction, Q alone = backstep):** distance (11 studs), speed, the vulnerable end.
+   Dodge through the Attacker dummy's hit: do you notice the perfect-dodge effect and the refund?
+8. **Grab (E)** on the blocking... there is no blocking dummy yet (slice C): try it on the
+   Training dummy. Is the reach (4.5 studs) and the 14-frame startup right?
+9. **Feint:** press C then F within the first quarter second. Does it feel like a real bait?
+10. **Stamina bar** (yellow): does it tell you why a dodge or a Heavy did not come out? Do costs
+    feel right (dodge 22, Heavy 14, grab 12, light 4)?
+Also say if anything looks wrong in the **new placeholder animations** (Grab, forward dodge,
+backstep): they reuse old poses on purpose and will be redone.
 
 ## Needs the owner
-- **Open the vault:** in Obsidian, "Open folder as vault" and pick `HxH/vault`. Start at `00_Index`.
-- **Rojo (optional but recommended):** it is not installed. With Rojo + its Studio plugin, syncing
-  is automatic. Until then the agent pastes scripts through MCP; you can sync yourself with
-  `python tools/studio/serve.py` and the loader at the top of `tools/studio/sync.luau`.
-- **Revoke the old Open Cloud key** that was pasted in chat on 2026-10-25 (P4), if not done yet.
-- Carried over, still open: Ren look V4 review, Ren output tuning (0d), texture upload (Q7).
-  Details in [[ProjectStatusArchive]] section 6. The aura looks are not touched by this brief.
+- **Save the place** in Studio (Ctrl+S), publish when you want it live.
+- **Animations in the published game:** the 88 uploaded ids still play, but they were exported
+  with v1 timings (the impact is up to 3 frames early on the Heavy) and the three new slots have no
+  uploaded version (nothing plays for Grab and forward / back dodge outside Studio). Running the
+  export pipeline uploads assets under the group: say "run the animation pipeline" when the frame
+  data has settled. `tools/animation/export_rbxmx.py` must first be taught the new move table (it
+  still reads `Config.Combat.M1 / M2`, which no longer exist).
+- **Sounds:** hits, blocks and the parry clash still use Roblox built-ins pitched per event. Send
+  sound ids if you have some you like.
+- **Rojo** is still not installed. It is no longer blocking: `python tools/studio/push.py` pushes
+  and verifies the repo through Studio's own MCP server.
+- **Revoke the old Open Cloud key** pasted in chat on 2026-10-25 (P4), if not done yet.
+- **Decisions I took as defaults** (overturn any of them): the weave became Dodge + Parry (D-006),
+  the Heavy no longer breaks a guard in one hit and Grab does (D-007), stamina is the resource
+  (D-008), no jumping out of a move, the attacker dummy only fights within 14 studs.
+- Carried over, untouched by this brief: Ren look V4 review, Ren output tuning (0d), texture
+  upload (Q7): [[ProjectStatusArchive]] section 6.
 
-## Known bugs and limits (carried over; combat ones will be re-evaluated in v2)
-See [[ProjectStatusArchive]] section 4. The ones v2 is meant to remove: C2 (no real buffer),
-C3 (no lag compensation), A2 / G1 (attacker of a hit not replicated), W2 (weave at ping),
-C5 / C6 (flaky timer-based suites).
+## Known bugs and limits
+- **Uploaded animations lag the new timings** (see above). In Studio too, because an uploaded id
+  wins over the placeholder.
+- The attacker of a hit is now replicated (`CombatEvent`), but hit sparks still pick the nearest
+  attacker (v1 heuristic A2); only the hit-stop uses the event.
+- No defensive latency grace (by design, [[Netcode]]): at high ping a parry is a read.
+- `Players.RespawnTime` and the owner's profile were restored after the tests; the profile is
+  `AWAKENING_TRAINING` in this place (a fresh DataStore: MYGAMEE is the group copy).
+- v1 list for everything else: [[ProjectStatusArchive]] section 4. Fixed by v2: C2 (real buffer),
+  C3 (lag compensation), C5 / C6 (flaky suites), W2 is now a documented budget, C1 (the finisher
+  is a real launcher).
