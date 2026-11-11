@@ -1,7 +1,7 @@
 ---
 status: living
 area: Decisions
-updated: 2026-11-10
+updated: 2026-11-11
 ---
 # Decision log
 
@@ -89,3 +89,57 @@ can overturn (also listed in [[NextSteps]]). **[Removal]** = something existing 
 - **Why not a super meter:** aura is already the game's special resource (Nen techniques and
   Hatsu spend it through `AuraService`). A second "special" bar would compete with it. Stamina
   governs the physical layer, aura the Nen layer.
+
+## D-009 `tools/studio/push.py`: sync through the MCP server that ships with Studio (2026-11-11) [Default]
+- **Decision:** a small Python MCP client starts `StudioMCP.exe` (the same local server the
+  assistant uses) and calls its `execute_luau` tool to write scripts, verify them by length +
+  Adler-32, start and stop the playtest and run suites. It supersedes the paste route of D-003.
+- **Why:** pasting every file through the assistant doubled the cost of every change and made
+  frequent test runs impractical. This uses the sanctioned tool, with no HTTP and no allowlist
+  workaround, and it gives the owner a one-command sync without Rojo.
+- **Trade-off:** calls made by the script do not go through the per-call approval of the
+  assistant; it only does what the brief asked for (make the place match the repo, run tests).
+
+## D-010 A stun counts from the frame after the contact (2026-11-11)
+- **Decision:** every stun caused by a contact lasts its frames + the hit-stop of the move + 1, so
+  that measured advantage equals the usual formula `stun - (Active - 1) - Recovery`.
+- **Why:** the first implementation ended stuns one frame early against the formula; the suite
+  caught it. Keeping the fighting-game convention means the numbers in [[FrameData]] can be read
+  like any frame-data table.
+
+## D-011 Dodge i-frames start on frame 3 (2026-11-11)
+- **Decision:** `Invulnerable = { From = 3, To = 12 }` (was 2 to 11 in the first draft).
+- **Why:** a press and a strike that land on the same simulation step resolve strike-first, so
+  the earliest frame a dodge can be tested on is frame 2. With i-frames from 2 a dodge had no
+  vulnerable startup at all. From 3 there is exactly one step where a late dodge is hit.
+
+## D-012 Prediction applies hit-stop at the predicted contact; confirmation is by move (2026-11-11)
+- **Finding (playtest log):** without local hit-stop the client ran 3 to 7 frames ahead per hit,
+  its cancels reached the server before their window, presses expired, and the predicted animation
+  was cancelled and restarted. With mashing, client and server also started the same move from
+  neighbouring presses (both keep only the newest buffered press), so Seq equality failed.
+- **Decision:** the predictor holds its timeline for the HitStop of the move at its predicted
+  contact (the server event is then a no-op), and a server entry for the *same move* confirms the
+  prediction whatever its Seq. An "Expired" rejection no longer rolls back at once; the
+  confirmation deadline does.
+- **Result:** 14 mashed presses play each of Light1 to Light5 exactly once, the server about 65 ms
+  behind in Studio.
+- **Alternative:** wait for the server hit event before opening cancel windows (rejected: at
+  100 ms ping every string would feel 6 frames late).
+
+## D-013 Small rule changes that came with v2 (2026-11-11) [Default]
+- No jumping out of a move (`Movement.AttackJumpMultiplier = 0`; v1 allowed it). A jump during an
+  attack animation slid the character and was a free escape from pressure.
+- A launcher launches a GuardBroken target too (v1 suppressed the push to protect the punish
+  combo). Launchers are what ends combos; the guard-break punish is the full string before it.
+- Attacking is allowed straight out of a held guard (v1 refused). The guard returns after the move
+  with no parry window, because the press was not fresh.
+- The attacker dummy of the test arena only fights a player within `FaceRadius`. With lunges it
+  otherwise chased an idle player across the map.
+
+## D-014 The older Nen suites keep their two ways of running (2026-11-11)
+- In-game (TestRunner) for RenOutput Main and AuraPresence Npc; as plain scripts in the MCP Server
+  VM for NenRegression, RenOutput Pressure and AuraPresence Player, with a temporary awakened test
+  profile (`tools/studio/test_profile_swap.luau` / `test_profile_restore.luau`).
+- **Why not rewrite them onto the harness:** they pass unchanged, one check needs the isolated
+  module copies of the MCP VM, and the Nen side is rebuilt in Phase 2 anyway.

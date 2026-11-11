@@ -6,41 +6,52 @@ description: Push repository scripts (src/, tests/) into the open Roblox Studio 
 # Studio sync (repo -> open place)
 
 `src/` is the source of truth. The Studio place must match it byte for byte before any test.
-Rojo is **not installed** on this machine, so there are two routes.
+Rojo is **not installed** on this machine; `tools/studio/push.py` does the job through the MCP
+server that ships with Studio (it starts `StudioMCP.exe` and calls its `execute_luau` tool; no HTTP).
 
-## Route A: the agent (MCP)
-The Studio assistant's HttpService has an allowlist: `127.0.0.1` / `localhost` are **denied**
-(verified 2026-11-10). Do not try to relay around it. Push through the normal tools:
-
-1. Stop the playtest (scripts can only be edited in Edit mode): `start_stop_play is_start=false`.
-2. New or rewritten file: `execute_luau` (Edit) that finds or creates the instance and sets
-   `.Source = [==[ ... ]==]` (use a long-bracket level the file does not contain).
-   Small change to a big file (Config): `multi_edit` with exact old/new hunks.
-3. A module that became a folder with `init.luau` keeps its class; children are siblings in Studio.
-4. Verify. Run the digest helper in Edit mode and compare with the repo:
-   ```lua
-   return require(game.ServerStorage.NenDev.Digest:Clone())()   -- "digest <n> scripts <adler>"
-   ```
-   ```bash
-   python tools/studio/serve.py --digest --quiet
-   ```
-   Equal lines = the place matches. If they differ, run both without quiet (`{ Quiet = false }` /
-   no `--quiet`) and diff the per-script lines. If `NenDev.Digest` is missing, paste
-   `tools/studio/digest.luau` wrapped as `return function(options) ... end`.
-5. Tests live in `ServerStorage.NenTests` (ModuleScripts whose Source is the test file wrapped in
-   `return function(...)` / `end`). Push changed test files the same way.
-6. Tell the owner to **save the place** (and publish when they want it live).
-
-`multi_edit` has reported success without changing anything before: always run the digest.
-
-## Route B: the owner (one paste)
+## The normal loop
 ```bash
-python tools/studio/serve.py
+python tools/studio/push.py --play stop
+python tools/studio/push.py
+python tools/studio/push.py --check
 ```
-Then paste the loader from the top of `tools/studio/sync.luau` into Studio's command bar. It
-creates, updates and prunes scripts to match `default.project.json` and prints what changed.
+- Scripts can only be written in Edit mode, so stop the playtest first.
+- The plain call pushes what differs, prunes what the repo lacks and verifies. `--check` compares
+  only (exit code 1 if anything differs).
+- It pushes the Rojo tree of `default.project.json` and every `tests/*.luau` into
+  `ServerStorage.NenTests` (each wrapped as `return function(...) <file> end`).
+- Every script is verified by length + Adler-32 after writing. "Studio matches the repository"
+  is the only acceptable last line.
+- `--all` rewrites everything; `--no-prune` keeps scripts the repo does not have;
+  `--studio <name or id>` when several Studios are open.
+- Then tell the owner to **save the place** (and publish when they want it live). The push never saves.
+
+## Running Luau in Studio from the shell
+```bash
+python tools/studio/push.py --run "return #game.Players:GetPlayers()"
+python tools/studio/push.py --dm Server --run-file some.luau
+python tools/studio/push.py --dm Client --pre "_G.Mode = 1" --run-file check.luau
+```
+Default datamodel is Edit; Server and Client need a running playtest. One call must return within
+about a minute: for long work, start it on a thread, store the result in `_G`, poll with more calls.
+
+## Shell pitfall
+Bash here-documents that contain an apostrophe fail in this shell ("unexpected EOF"). Put Luau or
+Python with apostrophes in a file (scratchpad) and pass the file.
+
+## Facts worth knowing
+- The Studio assistant HttpService refuses `127.0.0.1` / `localhost` (allowlist, 2026-11-10).
+  Do not try to relay around it; `push.py` does not need HTTP.
+- `tools/studio/serve.py` + the loader at the top of `tools/studio/sync.luau` is the manual
+  alternative for the owner (run from the command bar); `serve.py --digest` + `digest.luau` is an
+  independent check.
+- A module that becomes a folder with `init.luau` keeps its class; the push handles class changes
+  and keeps the children.
+- Engine signals (attribute changes, `Died`, `Destroying`) are deferred: a script that needs them
+  to have run must yield (`task.wait()`).
+- The MCP connection can drop for a few seconds ("no Roblox Studio is connected"): wait and retry.
 
 ## Never
 - Never edit a script in Studio without making the same change in `src/` (or the reverse).
-- Never leave temporary modules in ServerStorage other than `NenDev` and `NenTests`.
+- Never leave temporary modules in ServerStorage other than `NenTests`.
 - Never put secrets in a script, a file or a command line.

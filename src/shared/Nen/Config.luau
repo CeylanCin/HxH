@@ -510,26 +510,15 @@ Config.Combat.Animations = {
 	-- time plus the player's network round trip is stopped.
 	PredictionConfirmSeconds = 0.3,
 	StunVariants = { "HitStun_A", "HitStun_B" }, -- alternate on consecutive light hits
-	HeavyStunSlot = "HitStun_Heavy",
-	HeavyStunMoves = { M1_4 = true, M1_5 = true, M2 = true }, -- moves whose hit plays the heavy reaction (an M2 on a broken guard)
-	-- KnockedBack (M2 victim, Config.Combat.M2.HitStun long): launched backwards, then a brace on bent knees.
+	HeavyStunSlot = "HitStun_Heavy", -- hits of a move whose Reaction is "Heavy" (CombatMoves)
+	StaggerSlot = "Staggered", -- the attacker whose strike was parried
+	-- Hit-stop: a frozen track runs at this speed (0 would release the pose on some rigs).
+	HitStopSpeedScale = 0.02,
+	-- KnockedBack (a launched target): launched backwards, then a brace on bent knees.
 	KnockedBackSlot = "KnockedBack",
-	-- Weave (combat phase 4 animations). Weaving plays the side's Slot for Config.Combat.Weave.WindowSeconds,
-	-- WeaveRecovery plays its MissSlot for MissRecoverySeconds and Staggered (the weaved attacker) plays
-	-- StaggerSlot for AttackerStaggerSeconds. Counter attacks reuse the M1 and M2 slots (see below).
-	Weave = {
-		-- Slot plays for WindowSeconds and ends on the evaded pose; HoldSlot (looping) then keeps it while the
-		-- state lasts; MissSlot (WeaveRecovery) starts from the same pose. The side (Right / Left) is picked per
-		-- weave from the entry time, so every client agrees; it has no gameplay meaning.
-		Right = { Slot = "Weave", HoldSlot = "WeaveHold", MissSlot = "WeaveMiss" },
-		Left = { Slot = "WeaveL", HoldSlot = "WeaveHoldL", MissSlot = "WeaveMissL" },
-		StaggerSlot = "Staggered",
-		HoldLeadSeconds = 0.04, -- the hold starts this long before the slot ends (equal poses, so no seam)
-		RecoverSeconds = 0.25, -- the hold fades out this long when the state ends
-		CounterBlendSeconds = 0.06, -- a counter blends in from the held pose over this long (capped by its Startup)
-	},
 	-- Block (combat phase 2). BlockHold (the guard, upper body) loops while Blocking; BlockHit plays
-	-- for Config.Combat.Block.BlockStunSeconds and GuardBroken for GuardBrokenSeconds. The crouched
+	-- for the blocked move's BlockStun and GuardBroken for Block.GuardBrokenFrames (the server publishes
+	-- each stun's length in frames, Replication.DurationAttribute). The crouched
 	-- legs are their own looping slot (StanceSlot) played under them while Blocking or BlockStun,
 	-- only while the character stands still, so walking while blocking keeps the walking legs.
 	Block = {
@@ -608,6 +597,31 @@ Config.Combat.Animations = {
 			{ Phase = "Recovery", At = 0.6, Pose = "M2Heave" },
 			{ Phase = "Recovery", At = 0.82, Pose = "Settle" },
 			{ Phase = "Recovery", At = 1, Pose = "Guard" },
+		} } },
+		-- Combat v2 placeholders built from existing poses (no new pose work yet; see NextSteps).
+		-- Grab: coil, then both the body and the lead arm reach in; slow recovery.
+		Grab = { AnimationId = "", Striker = "RightHand", Procedural = { Keys = {
+			{ Phase = "Startup", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "Out" },
+			{ Phase = "Startup", At = 0.75, Pose = "BodyWindup", Ease = "Cubic", Direction = "In" },
+			{ Phase = "Active", At = 0, Pose = "BodyImpact", Ease = "Cubic", Direction = "Out" },
+			{ Phase = "Active", At = 1, Pose = "BodyFollow" },
+			{ Phase = "Recovery", At = 0.4, Pose = "BodyRecoil" },
+			{ Phase = "Recovery", At = 0.8, Pose = "Settle" },
+			{ Phase = "Recovery", At = 1, Pose = "Guard" },
+		} } },
+		-- Forward dodge: a low coil forward. Backstep: a dip back onto the rear leg. (Side dodges use
+		-- the Weave / WeaveL slips.) The travel itself is movement, not animation.
+		DodgeF = { AnimationId = "", Procedural = { Keys = {
+			{ Phase = "Stun", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "In" },
+			{ Phase = "Stun", At = 0.35, Pose = "JabWindup" },
+			{ Phase = "Stun", At = 0.7, Pose = "Settle" },
+			{ Phase = "Stun", At = 1, Pose = "Guard" },
+		} } },
+		DodgeB = { AnimationId = "", Procedural = { Keys = {
+			{ Phase = "Stun", At = 0, Pose = "Guard", Ease = "Cubic", Direction = "In" },
+			{ Phase = "Stun", At = 0.35, Pose = "CrossWindup" },
+			{ Phase = "Stun", At = 0.7, Pose = "Settle" },
+			{ Phase = "Stun", At = 1, Pose = "Guard" },
 		} } },
 		-- Knocked back by an M2: launched, body arched, arms thrown out, legs trailing; lands braced.
 		KnockedBack = { AnimationId = "", AnimationIds = { ["0.90"] = "rbxassetid://101011376447860", ["1.00"] = "rbxassetid://109429357193031", ["1.15"] = "rbxassetid://75406576155594", ["1.35"] = "rbxassetid://107239767034359" }, Procedural = { Keys = {
@@ -1191,18 +1205,22 @@ Config.Input = {
 	-- Keyboard/gamepad wheel mode is a player setting (Config.Ui.Settings.Defaults.WheelMode):
 	-- "Hold": hold the wheel key, aim, release to use. "Toggle": press to open, then click/confirm.
 	TouchWheelMode = "Toggle", -- touch always opens with the on-screen button
-	-- Combat defaults (decision m-11). Mouse values are Enum.UserInputType names. Every Keyboard key
-	-- here is reserved so a technique can never take it. M1, M2, Block and Weave are wired; M2 is also
-	-- right click, but only while the mouse is locked (LockedMouse, m-7: unlocked right click rotates
-	-- the camera). Touch: the Heavy and Weave buttons (Config.Ui.Combat).
+	-- Combat defaults (combat v2). Mouse values are Enum.UserInputType names. Every Keyboard key
+	-- here is reserved so a technique can never take it. Heavy is also right click, but only while
+	-- the mouse is locked (LockedMouse, m-7: unlocked right click rotates the camera).
 	Combat = {
-		M1 = { Mouse = "MouseButton1", Gamepad = "ButtonR2" },
-		M2 = { Keyboard = "C", Gamepad = "ButtonR1", LockedMouse = "MouseButton2" },
-		-- Hold to block. Touch: a hold button (Config.Ui.Combat.BlockButton*).
+		Light = { Mouse = "MouseButton1", Gamepad = "ButtonR2" },
+		Heavy = { Keyboard = "C", Gamepad = "ButtonR1", LockedMouse = "MouseButton2" },
+		-- Hold to block, tap in time to parry. Touch: a hold button (Config.Ui.Combat.BlockButton*).
 		Block = { Keyboard = "F", Gamepad = "ButtonL2", Touch = "HoldButton" },
-		-- Q is the physical key labelled "A" on AZERTY. Touch: a tap button (Config.Ui.Combat.WeaveButton*).
-		Weave = { Keyboard = "Q", Gamepad = "ButtonB" },
+		-- Q is the physical key labelled "A" on AZERTY. With a movement direction: dodge that way;
+		-- without: backstep.
+		Dodge = { Keyboard = "Q", Gamepad = "ButtonB" },
+		Grab = { Keyboard = "E", Gamepad = "ButtonX" },
 	},
+	-- Development tools (Studio and admins only; the server decides who is an admin).
+	DevOverlay = { Keyboard = "F3" },
+	TrainingPanel = { Keyboard = "F4" },
 	-- Rebindable per session like technique keys (Nen menu, under the technique). They only act
 	-- while the technique is Activating or Active (gamepad: Active only). X and V sit either side
 	-- of C on QWERTY and AZERTY alike: left lowers, right raises, like the D-pad.
@@ -1216,7 +1234,7 @@ Config.Input = {
 		"W", "A", "S", "D", "Space", "Up", "Down", "Left", "Right", "I", "O",
 		"Tab", "Escape", "Return", "KeypadEnter", "Slash", "Backquote", "Backspace",
 		"LeftShift", "RightShift", "LeftControl", "RightControl", "LeftAlt", "RightAlt",
-		"LeftSuper", "RightSuper", "F2", "F9", "F10", "F11", "F12", "Unknown", -- F2: the admin panel
+		"LeftSuper", "RightSuper", "F2", "F3", "F4", "F9", "F10", "F11", "F12", "Unknown", -- F2: admin panel, F3 / F4: dev tools
 	},
 }
 
@@ -1233,7 +1251,7 @@ Config.Ui = {
 		-- Bars grow with their maximum, like long-trained characters in soulslikes.
 		Health = { Height = 18, BaseWidth = 190, WidthPerPoint = 1.5, MaxWidth = 520 },
 		Aura = { Height = 14, BaseWidth = 170, WidthPerPoint = 1.5, MaxWidth = 500 },
-		Stamina = { Height = 14, PlaceholderWidth = 320 }, -- no stamina system yet: visual only
+		Stamina = { Height = 14, Width = 320, LowFraction = 0.22 }, -- below LowFraction the bar pulses (no heavy tools left)
 	},
 	Hotbar = {
 		SlotMaxSize = 68,
@@ -1346,9 +1364,12 @@ Config.Ui = {
 		HeavyButtonSize = 64, -- touch M2 button, above the Attack button
 		HeavyButtonOffset = Vector2.new(105, 96),
 		HeavyText = "Heavy",
-		WeaveButtonSize = 64, -- touch weave button, above the Block button
-		WeaveButtonOffset = Vector2.new(177, 96),
-		WeaveText = "Weave",
+		DodgeButtonSize = 64, -- touch dodge button, above the Block button
+		DodgeButtonOffset = Vector2.new(177, 96),
+		DodgeText = "Dodge",
+		GrabButtonSize = 64, -- touch grab button, left of the Block button
+		GrabButtonOffset = Vector2.new(249, 24),
+		GrabText = "Grab",
 		-- Guard bar (owner decision 2026-10-24): one thin bar beside every combat character, seen by
 		-- everyone, shown only while its guard is below full, fading out shortly after it is full
 		-- again (Config.Combat.Block.BarHoldAfterFullSeconds). Driven by the public NenGuard attribute.
@@ -1491,6 +1512,8 @@ Config.Ui = {
 		-- Hit-stop: both fighters' animations nearly freeze at contact (SpeedScale), then catch up so
 		-- they still end on their Config time. Heavy hits freeze a little longer.
 		HitStop = { AttackerSeconds = 0.07, TargetSeconds = 0.07, HeavyExtraSeconds = 0.04, SpeedScale = 0.02 },
+		-- Parry: the block spark scaled up (CombatFx.onParried), a higher clash and a shake for both.
+		Parry = { FlashScale = 3, SparkScale = 3, RingScale = 2.2, SoundPitchScale = 1.6, SoundResetSeconds = 0.4, ShakeDegrees = 1.2 },
 		-- Camera shake for the local player: a decaying wobble; heavy hits also punch the field of view.
 		CameraShake = { AttackerDegrees = 0.7, TargetDegrees = 1.6, HeavyMultiplier = 1.8, Seconds = 0.2,
 			Frequency = 42, HeavyFovKick = 4 },
@@ -2522,8 +2545,7 @@ Config.Ui = {
 			KnockedBack = "Not while knocked back.",
 			Blocking = "Not while blocking.",
 			GuardBroken = "Your guard is broken.",
-			Weaving = "Not while weaving.",
-			WeaveRecovery = "Not while recovering from a weave.",
+			NoStamina = "Not enough stamina.",
 			Staggered = "Not while staggered.",
 			Meditating = "Not while meditating.",
 		},

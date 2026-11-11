@@ -1,7 +1,7 @@
 --[[
 	Permanent test fixtures near spawn (development only, Config.Development.TestArena):
-	- an attacker dummy that keeps pressing M1 through MeleeService (the normal chain, buffer and
-	  cooldown rules apply) and turns toward the nearest player within FaceRadius;
+	- an attacker dummy that keeps pressing Light through ActionService (the normal string, buffer
+	  and stamina rules apply) at the nearest player within FaceRadius, and stands still otherwise;
 	- an immortal training dummy that stands still and takes hits normally (stun, effects, guard),
 	  but its health is put back to full right after every hit;
 	- a pad that heals the touching player to full health and a pad that refills their aura.
@@ -134,7 +134,11 @@ local function tick()
 	end
 	local root = attacker:FindFirstChild("HumanoidRootPart")
 	local target = root and nearestPlayerRoot(root.Position)
-	if target and CombatState.Get(attacker) ~= "HitStun" then
+	-- It only fights a player who is close: a dummy that chases across the map teaches nothing.
+	if not target then
+		return
+	end
+	if CombatState.Get(attacker) == "Idle" then
 		root.CFrame = CFrame.lookAt(root.Position, Vector3.new(target.Position.X, root.Position.Y, target.Position.Z))
 	end
 	ActionService.Press(attacker, "Light")

@@ -5,9 +5,10 @@
 
 	Input (defaults in Config.Input): Meditate M / gamepad Y, technique wheel G / L1, menu N /
 	d-pad up, technique keys from Bindings (session-only, defaults Config.Techniques[id].Key),
-	M1 left click / R2, M2 C / R1 (right click while the mouse is locked) and hold-to-block F / L2
-	(CombatInput), Ren output +/- V / X, d-pad Right / Left while Ren is Active (OutputControl,
-	rebindable). Touch uses the on-screen buttons and slots. Every combat character gets a guard bar (GuardBar)
+	Light left click / R2, Heavy C / R1 (right click while the mouse is locked), hold-to-block
+	F / L2 (tap in time = parry), Dodge Q / B, Grab E / X (CombatInput -> CombatPredictor, which
+	predicts the own move and sends the intent), Ren output +/- V / X, d-pad Right / Left while
+	Ren is Active (OutputControl, rebindable). Touch uses the on-screen buttons and slots. Every combat character gets a guard bar (GuardBar)
 	and, while it shows Ten, an aura (AuraFx).
 
 	Presentation modules (animations, hit effects, guard bars, auras) are started through `present`, so an
@@ -34,6 +35,7 @@ local TechniqueWheel = require(script.TechniqueWheel)
 local Menu = require(script.Menu)
 local PressureFx = require(script.PressureFx)
 local CombatInput = require(script.CombatInput)
+local CombatPredictor = require(script.CombatPredictor)
 local CombatAnimator = require(script.CombatAnimator)
 local CombatFx = require(script.CombatFx)
 local GuardBar = require(script.GuardBar)
@@ -164,13 +166,12 @@ end
 -- Combat input stays silent over the wheel, the menu, key capture, meditation and death.
 -- Every combat character is animated locally from the public combat attributes.
 present("CombatAnimator", CombatAnimator.new)
+CombatPredictor.Init({ Request = request })
 CombatInput.new(gui, {
-	Request = request,
+	Predictor = CombatPredictor,
 	CanAct = function()
 		return canOpenOverlays() and not wheel.IsOpen() and not menu.IsOpen() and not Bindings.IsCapturing()
 	end,
-	OnM1 = CombatAnimator.PredictM1,
-	OnM2 = CombatAnimator.PredictM2,
 })
 present("CombatFx", CombatFx.new, CombatAnimator)
 present("GuardBar", GuardBar.new)
@@ -264,11 +265,15 @@ ClientState.Changed:Connect(function(kind, payload)
 			notify(rejectionText(payload), "Info")
 		end
 	elseif kind == "CombatRejected" then
-		if payload.Op == "M1" or payload.Op == "M2" then
-			CombatAnimator.CancelPrediction(payload.Op) -- rejected M1 and M2 presses stay silent (spam)
-		elseif payload.Op ~= "Block" and payload.Op ~= "Weave" then -- rejected block and weave presses are silent too (spam; the guard simply stays down)
+		-- Rejected combat presses are silent (spam); the predictor rolls its prediction back. Only a
+		-- refused meditation is explained.
+		CombatPredictor.OnRejected(payload)
+		if payload.Op == "Meditate" then
 			notify(rejectionText(payload), "Info")
 		end
+	elseif kind == "CombatEvent" then
+		CombatPredictor.OnEvent(payload)
+		present("CombatFx event", CombatFx.OnEvent, payload, CombatAnimator)
 	elseif kind == "Profile" or kind == "Session" or kind == "Techniques" then
 		if kind == "Session" and ClientState.Session then
 			closeOverlays()
@@ -338,6 +343,18 @@ RunService.Heartbeat:Connect(function()
 		request("StopMeditation")
 	end
 end)
+
+-- Studio-only test access to the live client modules (a BindableFunction under this script; it
+-- never exists in live games). Tests and the agent press slots through the real predictor.
+if RunService:IsStudio() then
+	local services = { CombatPredictor = CombatPredictor, CombatAnimator = CombatAnimator }
+	local hook = Instance.new("BindableFunction")
+	hook.Name = "NenClientDebug"
+	hook.OnInvoke = function(service, method, ...)
+		return services[service][method](...)
+	end
+	hook.Parent = script
+end
 
 refreshControls()
 Remotes.Sync.OnClientEvent:Connect(ClientState.Apply)

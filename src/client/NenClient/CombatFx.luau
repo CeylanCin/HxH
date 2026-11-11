@@ -37,9 +37,10 @@ local Config = require(ReplicatedStorage:WaitForChild("Nen"):WaitForChild("Confi
 
 local COMBAT = Config.Combat
 local REPLICATION = COMBAT.Replication
-local HEAVY_MOVES = COMBAT.Animations.HeavyStunMoves
+local MOVES = COMBAT.Moves
+local FPS = COMBAT.FramesPerSecond
 local SLOTS = COMBAT.Animations.Slots
-local M2_MOVE = "M2" -- the move name the server publishes for the heavy attack
+local M2_MOVE = "Heavy" -- the move that uses the strongest impact set (UI.M2Impact)
 local UI = Config.Ui.Combat
 local IMPACT = UI.Impact
 local BLOCK_FX = UI.BlockImpact
@@ -614,18 +615,21 @@ end
 
 -- startup: the real Startup when it is shorter than the move's (a counter attack).
 local function onAttackStarted(character, move, _duration, startup)
-	local slot = SLOTS[move]
+	local data = MOVES[move]
+	local striker = data and data.Striker
+	if not striker then
+		return -- a dodge has no striking limb
+	end
 	local m2 = move == M2_MOVE
-	local spec = if m2 then COMBAT.M2 else COMBAT.M1[tonumber(string.match(move, "^M1_(%d+)$") or 0)]
 	local settings = if m2 then M2_FX.Trail else TRAIL
-	local trail = slot and slot.Striker and spec and trailFor(character, slot.Striker, settings, if m2 then "M2" else "M1")
+	local trail = trailFor(character, striker, settings, if m2 then "M2" else "M1")
 	if not trail then
 		return
 	end
-	startup = startup or spec.Startup
-	pulse(trail, startup * settings.StartFraction, startup + spec.Active + settings.TailSeconds)
-	if m2 then
-		local cue = cueFor(character, slot.Striker)
+	startup = startup or data.Startup / FPS
+	pulse(trail, startup * settings.StartFraction, startup + data.Active / FPS + settings.TailSeconds)
+	if m2 or data.Kind == "Grab" then -- slow moves are telegraphed: a spark cue gathers on the limb
+		local cue = cueFor(character, striker)
 		if cue then
 			pulse(cue, startup * M2_FX.Windup.StartFraction, startup)
 		end
@@ -669,7 +673,8 @@ local function onHit(character, animator)
 		return
 	end
 	local move = character:GetAttribute(REPLICATION.MoveAttribute)
-	local tier = if move == M2_MOVE then "M2" elseif HEAVY_MOVES[move] then "Heavy" else "Light"
+	local data = MOVES[move]
+	local tier = if move == M2_MOVE then "M2" elseif data and (data.Fx == "Heavy" or data.Reaction == "Heavy") then "Heavy" else "Light"
 	local heavy = tier ~= "Light"
 	local attacker = findAttacker(character, position)
 	local attackerPosition = attacker and chest(attacker)
@@ -682,13 +687,11 @@ local function onHit(character, animator)
 	end
 	burst(impact, direction, character, tier)
 	local m2 = tier == "M2"
-	if animator then
-		local extra = if heavy then HIT_STOP.HeavyExtraSeconds else 0
-		if attacker then
-			animator.HitStop(attacker, if m2 then M2_FX.HitStop.AttackerSeconds else HIT_STOP.AttackerSeconds + extra)
-		end
-		-- Deferred: the target's stun animation starts from the same attribute change.
-		task.defer(animator.HitStop, character, if m2 then M2_FX.HitStop.TargetSeconds else HIT_STOP.TargetSeconds + extra)
+	if animator and data then
+		-- The target freezes for the move's hit-stop (its published stun length already includes it).
+		-- Deferred: the stun animation starts from the same attribute change. The attacker's hit-stop
+		-- comes with the combat event (OnEvent), which names the attacker.
+		task.defer(animator.HitStop, character, data.HitStop / FPS, false)
 	end
 	local own = player.Character
 	local multiplier = if heavy then SHAKE.HeavyMultiplier else 1
@@ -745,6 +748,31 @@ local function onBlocked(character)
 	playSound(block.Sound)
 end
 
+-- A parry: the block spark, brighter and bigger, a wide ring, a sharp clash and a shake for both
+-- fighters. Clearly more than a block, clearly not a hit.
+local function onParried(character, attacker)
+	local position, direction = contact(character, BLOCK_FX.OffsetStuds)
+	if not position then
+		return
+	end
+	local parry = UI.Parry
+	local block = pool.Block
+	block.Part.CFrame = CFrame.lookAt(position, position + direction)
+	block.Flash:Emit(BLOCK_FX.Flash.Count * parry.FlashScale)
+	block.Sparks:Emit(BLOCK_FX.Sparks.Count * parry.SparkScale)
+	playRing(block.Ring, BLOCK_FX.Ring, BLOCK_FX.Ring.EndRadius * parry.RingScale)
+	local previousSpeed = block.Sound.PlaybackSpeed
+	block.Sound.PlaybackSpeed = previousSpeed * parry.SoundPitchScale
+	playSound(block.Sound)
+	task.delay(parry.SoundResetSeconds, function()
+		block.Sound.PlaybackSpeed = previousSpeed
+	end)
+	local own = player.Character
+	if own and (character == own or attacker == own) then
+		startShake(parry.ShakeDegrees, 0)
+	end
+end
+
 -- A guard break: a strong red burst, red shards and ring, camera shake.
 local function onGuardBreak(character)
 	local position, direction, attacker = contact(character, IMPACT.ImpactOffsetStuds)
@@ -766,9 +794,9 @@ local function onGuardBreak(character)
 	end
 end
 
--- A weave succeeded (the defender entered WeaveCounter): speed lines and an afterimage ribbon at the
--- defender, a swish, and for the local defender a subtle camera shift toward the slip (its right).
--- A weave that dodged nothing shows none of this, only the WeaveMiss animation.
+-- A perfect dodge (the i-frames avoided a strike): speed lines and an afterimage ribbon at the
+-- defender, a swish, and for the local defender a subtle camera shift toward the dodge side.
+-- A dodge that avoided nothing shows none of this. (These were the v1 weave effects.)
 local function onWeaved(character, animator)
 	local position = chest(character)
 	local root = character:FindFirstChild("HumanoidRootPart")
@@ -776,7 +804,7 @@ local function onWeaved(character, animator)
 		return
 	end
 	-- Toward the slip side: the character's right or left, as picked for this weave by the controller.
-	local right = root.CFrame.RightVector * (if animator and animator.GetWeaveSign then animator.GetWeaveSign(character) else 1)
+	local right = root.CFrame.RightVector * (if character:GetAttribute(REPLICATION.MoveAttribute) == COMBAT.Dodge.Variants.Left then -1 else 1)
 	local weave = pool.Weave
 	local lines = WEAVE_FX.SpeedLines
 	-- The lines leave the slip side and fly back across the body, along the line of the slip.
@@ -808,8 +836,8 @@ end
 -- The attacker's blow was weaved (Staggered): a whiff streak on the striking limb, flying on along the line of
 -- the strike past the weaver (the nearest weaving character, else the way the attacker faces).
 local function onWhiff(character)
-	local slot = SLOTS[character:GetAttribute(REPLICATION.MoveAttribute)]
-	local limb = slot and slot.Striker and character:FindFirstChild(slot.Striker)
+	local data = MOVES[character:GetAttribute(REPLICATION.MoveAttribute)]
+	local limb = data and data.Striker and character:FindFirstChild(data.Striker)
 	if not limb then
 		return
 	end
@@ -818,7 +846,7 @@ local function onWhiff(character)
 	local bestDistance = COMBAT.MaxHitDistance
 	for _, other in CollectionService:GetTagged(REPLICATION.Tag) do
 		local state = other:GetAttribute(REPLICATION.StateAttribute)
-		if other ~= character and (state == "Weaving" or state == "WeaveCounter") then
+		if other ~= character and state == "Blocking" then -- the fighter who parried
 			local target = chest(other)
 			local distance = target and (target - position).Magnitude
 			if distance and distance <= bestDistance and distance > 0 then
@@ -865,8 +893,6 @@ function CombatFx.new(animator)
 				onBlocked(character)
 			elseif state == "GuardBroken" then
 				onGuardBreak(character)
-			elseif state == "WeaveCounter" then
-				onWeaved(character, animator)
 			elseif state == "Staggered" then
 				onWhiff(character)
 			end
@@ -889,6 +915,30 @@ function CombatFx.new(animator)
 	end
 	if animator and animator.AttackCancelled then
 		animator.AttackCancelled:Connect(stopAttackFx)
+	end
+end
+
+-- A public combat event from the server ({ Kind, Attacker, Target, Move, ... }; characters).
+-- Contact effects on the target come from its state entry (above); the event adds what only it
+-- knows: who the attacker was (its hit-stop), parries and perfect dodges (no state change on the
+-- defender), and kills (the target never enters a stun).
+function CombatFx.OnEvent(event, animator)
+	if type(event) ~= "table" or typeof(event.Target) ~= "Instance" then
+		return
+	end
+	local data = MOVES[event.Move]
+	local kind = event.Kind
+	-- The local fighter's own hit-stop belongs to CombatPredictor (applied at the predicted contact).
+	if (kind == "Hit" or kind == "Block" or kind == "GuardBreak") and data and animator and typeof(event.Attacker) == "Instance"
+		and event.Attacker ~= player.Character then
+		animator.HitStop(event.Attacker, data.HitStop / FPS, true)
+	end
+	if kind == "Parry" then
+		onParried(event.Target, event.Attacker)
+	elseif kind == "PerfectDodge" then
+		onWeaved(event.Target, animator)
+	elseif kind == "Hit" and event.Killed then
+		onHit(event.Target, nil)
 	end
 end
 

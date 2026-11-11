@@ -88,7 +88,9 @@ function TestRunner.RunAll()
 		for _, entry in manifest do
 			local report = runSuite(entry.Suite, entry.Globals)
 			results[entry.Label or entry.Suite] = report
-			table.insert(reports, (string.match(report, "SUMMARY[^\n]*") or ("SUMMARY " .. entry.Suite .. " ?")) .. (if entry.Label then "  (" .. entry.Label .. ")" else ""))
+			-- The older Nen suites end with "<name>: N passed, M failed" instead of a SUMMARY line.
+			local summary = string.match(report, "SUMMARY[^\n]*") or string.match(report, "[^\n]*%d+ passed, %d+ failed")
+			table.insert(reports, (summary or ("SUMMARY " .. entry.Suite .. " ?")) .. (if entry.Label then "  (" .. entry.Label .. ")" else ""))
 			for line in string.gmatch(report, "FAIL[^\n]*") do
 				table.insert(reports, "  " .. line)
 			end

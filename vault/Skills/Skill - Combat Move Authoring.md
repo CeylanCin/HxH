@@ -1,7 +1,7 @@
 ---
 status: living
 area: Skills
-updated: 2026-11-10
+updated: 2026-11-11
 source: .claude/skills/combat-move-authoring/SKILL.md
 ---
 > [!info] Mirror of the project skill `combat-move-authoring` (the SKILL.md file is the source of truth; regenerate with `python tools/vault/mirror_skills.py`). Map of content: [[00_Index]].

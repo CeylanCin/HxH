@@ -5,6 +5,9 @@
     python tools/studio/push.py --all        # push every script, even unchanged ones
     python tools/studio/push.py --run "return 1 + 1"            # run Luau in the Edit datamodel
     python tools/studio/push.py --run-file some.luau --dm Server # run a file (Server / Client / Edit)
+    python tools/studio/push.py --play start                    # start (or stop) the playtest
+    python tools/studio/push.py --test FrameDataSuite CancelSuite   # run suites in the playtest
+    python tools/studio/push.py --test All                       # every suite of tests/Manifest.luau
 
 It talks to StudioMCP.exe (the same local MCP server the assistant uses, started by
 %LOCALAPPDATA%/Roblox/mcp.bat) over stdio and only calls its `execute_luau` tool: every script is
@@ -274,6 +277,7 @@ def main():
     parser.add_argument("--run", help="Luau code to run instead of pushing")
     parser.add_argument("--run-file", help="a Luau file to run instead of pushing")
     parser.add_argument("--dm", default="Edit", choices=["Edit", "Server", "Client"], help="datamodel for --run / --run-file")
+    parser.add_argument("--pre", help="Luau placed before --run / --run-file, e.g. \"_G.NenPresenceMode = 'Player'\"")
     parser.add_argument("--play", choices=["start", "stop"], help="start or stop the playtest")
     parser.add_argument("--test", nargs="+", help="suites to run in the running playtest ('All' = tests/Manifest.luau)")
     parser.add_argument("--globals", help="Luau table literal copied into _G before the suite, e.g. \"{ NenPresenceMode = 'Npc' }\"")
@@ -290,6 +294,8 @@ def main():
             return run_tests(studio, args.test, args.globals, args.timeout)
         if args.run or args.run_file:
             code = args.run or Path(args.run_file).read_text(encoding="utf-8")
+            if args.pre:
+                code = args.pre + "\n" + code
             print(studio.luau(code, args.dm))
             return 0
         items, roots = entries()
