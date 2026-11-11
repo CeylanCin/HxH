@@ -166,11 +166,12 @@ local function dodge(anim, intoFree, nextMoves)
 	return {
 		Kind = "Dodge", Slot = "Dodge",
 		Startup = 0, Active = 0, Recovery = 22,
-		Invulnerable = { From = 2, To = 11 },
+		-- A dodge pressed on the frame a strike lands is too late: frames 1 and 2 can be hit.
+		Invulnerable = { From = 3, To = 12 },
 		Travel = { From = 1, To = 14, Distance = 11 },
 		WalkScale = 0,
 		Cancel = {
-			Perfect = { From = 12, To = 22, Into = { "Light", "Heavy", "Grab" } },
+			Perfect = { From = 13, To = 22, Into = { "Light", "Heavy", "Grab" } },
 			Free = intoFree,
 		},
 		Next = nextMoves,

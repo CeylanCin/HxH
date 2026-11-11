@@ -48,7 +48,7 @@ and hit-confirm windows are longer in real time.
 |---|---|---|---|
 | **Block** | hold Block (F) | stops strikes from the front, costs guard meter | grab, guard break when the meter empties, attacks from behind |
 | **Parry** | tap Block within 8 f before the hit | no damage, no guard cost, attacker staggered (free punish) | grab, feints (a whiffed parry has a 36 f re-arm lockout) |
-| **Dodge** | Dodge (Q) + direction | 10 i-frames, repositions; a dodge that avoids a hit refunds stamina and can be cancelled into a counter | costs 22 stamina; 11 vulnerable recovery frames; delayed attacks |
+| **Dodge** | Dodge (Q) + direction | 10 i-frames (frames 3 to 12), repositions; a dodge that avoids a hit refunds stamina and can be cancelled into a counter | costs 22 stamina; 2 vulnerable frames at the start and 10 at the end; delayed attacks |
 
 ### The triangle
 Strike beats grab. Grab beats block and parry. Block and parry beat strike. Dodge beats all
@@ -96,7 +96,7 @@ three on timing but costs the resource and is punishable when read.
 | Heavy | 22 / 4 / 26 | 52 | 10 | 38 | launch 44 | 18 | 7 | launch | -11 | feint in frames 1 to 14, hits 2 targets |
 | Grab | 14 / 2 / 26 | 42 | 4 | crush | 46 (GuardBroken) | n/a | 5 | +33 | n/a | unblockable, unparryable; recovery 12 on hit |
 | Dash strike | 7 / 3 / 18 | 28 | 4 | 14 | 22 | 13 | 4 | +2 | -7 | from a forward dodge, lunge 5; punishable |
-| Dodge | i-frames 2 to 11 | 22 | | | | | | | | travels 11 studs; perfect dodge: cancel from frame 12 |
+| Dodge | i-frames 3 to 12 | 22 | | | | | | | | travels 11 studs; perfect dodge: cancel from frame 13 |
 
 Parry: window 8 f from the moment the guard rises on a fresh press; re-arm 36 f.
 Parried attacker: Staggered 30 f (Lights), 34 f (Dash strike), 40 f (Light5), 50 f (Heavy).

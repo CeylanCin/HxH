@@ -98,12 +98,14 @@ function StaminaService.Gain(entity, amount)
 	publish(entity, record)
 end
 
--- Test and training tool: sets the value directly (clamped).
+-- Test and training tool: sets the value directly (clamped) and restarts the regeneration delay.
 function StaminaService.Set(entity, value)
 	local record = records[entity]
 	if record then
-		settle(record, CombatClock.Now())
+		local now = CombatClock.Now()
+		settle(record, now)
 		record.Value = math.clamp(value, 0, STAMINA.Max)
+		record.RegenFrom = now + STAMINA.RegenDelaySeconds
 		publish(entity, record)
 	end
 end
