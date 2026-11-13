@@ -1,7 +1,7 @@
 ---
 status: living
 area: VFX and Animation
-updated: 2026-10-31
+updated: 2026-11-13
 migrated: 2026-11-10
 source: AURA_VFX_DESIGN.md
 ---
@@ -15,6 +15,35 @@ Status (2026-10-30): **Ten is built** (public state + look; owner decisions Q1�
 Scope: the aura look of **Ten**, the aura look of **Ren** (it follows the 4 output steps and Ren mastery), and the semi-invisibility of **Zetsu**. Ken, Gyo, In, En, Shu, Ko and Ryu are out of scope; §b.4 shows where they plug in later.
 
 Builds on: [[NenTrainingDesign]] §g (the refinement value, the public tiers, the first budget; this file refines it and says where it differs), [[TechnicalDecisions]] §4.7 (lifecycle), §4.18 (Ren output), §5.6 (Nen colour), [[AnimationGuide]] §5 (no full-body glow).
+
+---
+
+## M) Mesh style (owner references 2026-11-12, built 2026-11-13): the current baseline
+
+**This section wins over section S for every new aura look.** Decision and reasons: [[DecisionLog]] D-018.
+
+- **What it is:** auras are 3D geometry generated on the client (`AuraMesh`), drawn unlit (Neon) in
+  the one aura colour, near white. No particle, texture, Highlight or upload. Switch:
+  `Config.Ui.Aura.Style` (`"Mesh"`, or `"Particles"` for the looks of section S).
+- **Two shapes to build every technique from:**
+  - **Crown** (Ren): thin closed spikes (root point, belly, tip) in a bowl around the feet, flat
+    ones along the ground and steep ones behind the body, each main spike with a tuft of shorter
+    ones. Lengths in body heights. One mesh shared by every character.
+  - **Hull** (Ten): the rounded box of a body part, slightly inflated, faces turned inside out, so
+    only the strip beyond the silhouette shows; an outer shell is pushed out by noise that climbs.
+    One hull per body part, one around the head and its hair, one per layered-clothing accessory.
+- **Motion:** vertices move in steps (`FrameHz`), like drawn animation. Ren hides Ten (as before).
+- **Tuning:** only `Config.Ui.Aura.Mesh`. Sizes that worked on the owner avatar (about 7 studs
+  tall): crown half-width about 1.3 body heights, rim 0.04 to 0.09 studs plus wisps up to 0.4.
+- **Engine facts (tested 2026-11-13):** a client holds about 8 growable EditableMeshes but about
+  100 fixed-size ones (700 vertices each); a fixed-size copy keeps vertex ids and its vertices can
+  move; destroying an EditableMesh blanks its MeshPart; a MeshPart keeps the mesh origin (no
+  recentring) and scales by `Size`; a zero-area triangle across the bounds keeps `MeshSize` fixed
+  while vertices move; `SetPosition` costs about 0.1 microseconds; avatars here use
+  `AnimationConstraint` joints; Studio renders nothing (captures time out) while minimized.
+- **New technique look:** add a table next to `Ten` / `Ren` in `Config.Ui.Aura.Mesh` and draw it
+  with a crown (bursts, flares) or hulls (anything hugging the body, e.g. Ken thicker, Ko on the
+  arm parts only).
 
 ---
 

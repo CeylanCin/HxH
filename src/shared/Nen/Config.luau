@@ -1659,7 +1659,7 @@ Config.Ui = {
 			Frequency = 42, HeavyFovKick = 4 },
 	},
 	--[[
-		Aura look (AuraFx, client presentation only; AURA_VFX_DESIGN.md §c, §f). Drawn from the public
+		Aura look, particle style (AuraFxParticles; the mesh style is the Mesh table below; AURA_VFX_DESIGN.md §c, §f). Drawn from the public
 		Config.Presence.ActiveAttribute; only Ten is drawn so far. Owner, 2026-10-28 (second round): the
 		look must match the reference almost exactly, the earlier no-Highlight rule is lifted, and no
 		particle may stay in the air or trail: every layer is locked to the body. Every look value is
@@ -1703,6 +1703,85 @@ Config.Ui = {
 			{ MaxDistance = 40, SkinRate = 1, Leak = true, Flicker = true, Rim = true, Ten = true, Ren = true, RenRate = 1 },
 			{ MaxDistance = 100, SkinRate = 0.5, Leak = false, Flicker = false, Rim = true, Ten = true, Ren = true, RenRate = 0.6 },
 			{ MaxDistance = 150, SkinRate = 0, Leak = false, Flicker = false, Rim = false, Ten = false, Ren = true, RenRate = 0.3 }, -- Ren flames only
+		},
+		-- Which renderer draws auras: "Mesh" (owner references 2026-11-12, the baseline: AuraFx + AuraMesh,
+		-- the Mesh table below) or "Particles" (every earlier look: AuraFxParticles, the Textures and Layers
+		-- tables below, kept until the owner approves the mesh style).
+		Style = "Mesh",
+		--[[
+			Mesh style. Auras are 3D geometry generated on the client (EditableMesh): no texture, no particle,
+			no upload. Drawn unlit in the one aura colour.
+			- Ten (owner reference: a thin white rim hugging the body, small wisps on it): an inside-out hull
+			  around each body part. Lengths in studs. Transparency, Amp and Rise hold one value per public tier.
+			- Ren (owner reference: a wide bowl of sharp white spikes bursting out around the character): a
+			  crown of spikes. Lengths in body heights (feet to head top), angles in degrees.
+		]]
+		Mesh = {
+			Material = "Neon", -- the only unlit material: flat white in any lighting
+			ColorShift = { SaturationScale = 0.1, ValueOffset = 0.1 }, -- DefaultColor pushed to near white (references)
+			BuildRetrySeconds = 0.5, -- a character not streamed in yet (no joints) is tried again this often
+			-- The engine keeps a small memory budget for these meshes: a character that showed no aura for this
+			-- long gives its meshes back (they are built again in a few frames the next time).
+			EvictSeconds = 10,
+			Ten = {
+				Parts = { -- R15 (owner, 2026-10-28)
+					"Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm",
+					"RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg",
+					"RightFoot",
+				},
+				-- Accessories carrying one of these are wrapped with the head in one hull (hair, hats).
+				HeadAccessoryAttachments = { "HairAttachment", "HatAttachment", "FaceFrontAttachment", "FaceCenterAttachment" },
+				AccessoryWaitSeconds = 5, -- an accessory added later: wait this long for its Handle
+				Cell = 0.22, -- hull grid size: smaller = finer wisps, more vertices
+				StaticCell = 0.6, -- grid size of a shell that never moves (Amp = 0)
+				MaxReach = 1.7, -- the furthest a wisp can go, in Amp units (fixes the mesh bounds; about Gain x 0.6 x the largest tier Amp)
+				Round = 0.12, -- corner radius of a body part's hull
+				HeadRound = 1.0, -- corner radius of the head's hull (capped by its smallest half size)
+				HeadScale = 0.9, -- the head's hull is the box around the head and its hair, times this
+				ClothingScale = 0.92, -- a layered-clothing hull is its handle's box times this
+				ClothingRound = 0.35,
+				-- Shells, inner to outer. Margin: distance outside the surface (the rim's width). Amp: how far its
+				-- wisps reach beyond that (0 = a smooth shell). Two shells overlap into a soft falloff.
+				Layers = {
+					{ Margin = 0.04, Amp = 0 },
+					{ Margin = 0.09, Amp = 0.24 },
+				},
+				SeamPad = 0.1, -- a hull vertex this close to (or inside) another body part is hidden
+				SeamInset = 0.04, -- how far inside its own part a hidden vertex sits
+				-- The wisps: a noise field over the hull, climbing. Reach = max(0, noise - Threshold) x Gain x Amp,
+				-- along normal x Out + up x Up. Stretch < 1 makes them taller than wide.
+				Noise = { Frequency = 2.4, Stretch = 0.6, Threshold = 0.05, Gain = 2.2, Out = 0.75, Up = 0.65 },
+				FrameHz = 14, -- the wisps move in steps (drawn-animation feel), this many per second
+				FadeInSeconds = 0.3,
+				FadeOutSeconds = 0.35,
+				Transparency = { 0.45, 0.45, 0.45 },
+				Amp = { 1.25, 1, 0.8 }, -- a beginner's rim is more ragged, a master's calmer
+				Rise = { 1.5, 1.1, 0.8 }, -- noise units per second
+			},
+			Ren = {
+				Seed = 11, -- the crown's shape (every character draws the same mesh, turned differently)
+				Main = 72, -- main spikes all around
+				Subs = { 2, 4 }, -- shorter spikes sharing each main spike's root (the serrated edge)
+				Elevation = { 4, 68 }, -- from flat on the ground to steep
+				Length = { 0.55, 1.45 }, -- of the flattest and of the steepest spike
+				LengthJitter = { 0.8, 1.1 },
+				Width = { 0.08, 0.15 }, -- at the belly
+				Belly = { 0.25, 0.4 }, -- where along its length a spike is widest
+				BaseRadius = { 0.24, 0.38 }, -- root distance from the body's axis
+				BaseHeight = { 0.02, 0.14 }, -- root height above the feet
+				SubSpread = 0.12, -- radians a tuft spike leans away from its main spike
+				SubLength = { 0.5, 0.9 }, -- of the main spike's
+				SubWidth = { 0.35, 0.7 },
+				-- Each spike's length changes by ±Length and it leans by ±Sway (radians, about), on smooth noise
+				-- at Hz, drawn in FrameHz steps per second.
+				Flicker = { Hz = 2.4, Length = 0.22, Sway = 0.07 },
+				FrameHz = 18,
+				Transparency = 0.55,
+				FadeInSeconds = 0.3, -- Ren becomes Active: the crown bursts out
+				FadeOutSeconds = 0.3,
+				GrowFrom = 0.3, -- size at the start of the fade-in, as a fraction of the full size
+				OutputScale = { 0.55, 0.7, 0.85, 1 }, -- crown size at each Ren output step
+			},
 		},
 		-- Id: the uploaded asset ("" until uploaded). StudioPreview: a copy of the PNG in Studio's own
 		-- content folder (content/textures/nen/), visible in Studio only, so the look can be tuned before

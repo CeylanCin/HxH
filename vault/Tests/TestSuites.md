@@ -30,7 +30,7 @@ Combat total: **374 checks** in six suites, all on the manual clock except the f
 section, which waits about 2 s for Ren to activate. With the abilities in the table FrameDataSuite is 132, so the
 six combat suites are **392**. NenCombatSuite adds 51 and HatsuSuite 64 (they wait about 15 s and 8 s:
 technique activation and the silence timer are real time). In-game total with RenOutput Main and
-AuraPresence Npc: **554**, all green in one `--test All` run on 2026-11-11.
+AuraPresence Npc: **554**, all green in one `--test All` run on 2026-11-11 and again on 2026-11-13 (mesh aura style).
 Output during the runs: no server error or warning; one unrelated client error fixed before the run
 (the v1 client reading removed Config keys).
 
