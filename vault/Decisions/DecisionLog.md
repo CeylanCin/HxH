@@ -189,3 +189,29 @@ can overturn (also listed in [[NextSteps]]). **[Removal]** = something existing 
   duration, through a generic activation gate on `TechniqueService`.
 - **Removed nothing.** One ability per type; a character uses its own type's ability, or another
   one equipped for the session at its affinity (`HatsuService.Equip`, server API only so far).
+
+## D-018 Auras are generated 3D meshes; the particle looks are kept behind a switch (2026-11-13)
+- **Context:** the owner sent two references on 2026-11-12 (Ren: a wide bowl of sharp white spikes
+  around the character; Ten: a thin white rim hugging the body) and asked for them to be the
+  baseline of every technique, good from every angle, with no Roblox base effects.
+- **Choice:** `Config.Ui.Aura.Style = "Mesh"`. `AuraMesh` generates geometry on the client with
+  EditableMesh from `Config.Ui.Aura.Mesh`; `AuraFx` draws it unlit (Neon) in the one aura colour.
+  Ren is a crown of thin closed spikes welded to the root; Ten is an inside-out hull per body part
+  (only the strip beyond the silhouette shows), with a noise field climbing it.
+- **Why not particles or billboards:** a camera-facing picture cannot look right from above and
+  below, and every earlier particle look was rejected or left pending. **Why not Blender meshes:**
+  they need an upload (owner rule: ask first) and could not be animated per vertex; the generated
+  mesh needs no asset at all. Blender was therefore not used.
+- **Engine limit found:** a client may hold only a handful of growable EditableMeshes (8 here),
+  but about a hundred fixed-size ones of 700 vertices. So each mesh is built in a scratch mesh and
+  sealed into a fixed-size copy (ids are kept, vertices can still move), builds run one at a time,
+  every character shares one Ren crown mesh (turned and scaled per character), and a character
+  that showed no aura for `EvictSeconds` gives its hull meshes back.
+- **Rest pose:** avatars in this place are jointed by `AnimationConstraint`, not `Motor6D`; the
+  hulls read either.
+- **Removed nothing.** The old module is `AuraFxParticles` (renamed from `AuraFx`, unchanged) and
+  its Config (`Textures`, `Layers`) stays; `Style = "Particles"` brings it back. Delete both once
+  the owner approves the mesh style.
+- **Open risk:** EditableMesh in a published place needs the Mesh / Image API permission in Game
+  Settings (my recollection of the docs, not checked); **the published game is Untested**. If it
+  cannot be enabled, the same shapes must be baked to uploaded meshes.
