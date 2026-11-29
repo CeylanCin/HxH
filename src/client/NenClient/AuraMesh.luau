@@ -1,17 +1,15 @@
 --[[
-	Aura meshes (client presentation only). Builds the two shapes every aura look is made of, as
-	EditableMeshes generated from Config.Ui.Aura.Mesh, and animates their vertices:
+	Aura meshes (client presentation only). Builds Ten's shape as EditableMeshes generated from
+	Config.Ui.Aura.Mesh, and animates their vertices (Ren's 3D spike crown was removed on 2026-11-29:
+	Ren is a picture now, AuraFx):
 
-	- Crown (Ren): a bowl of thin 3D spikes bursting out around the feet. Each spike is a closed
-	  three-sided shape (a root point, a belly, a tip), so it reads as a sharp blade from every camera
-	  angle, top and bottom included. Main spikes carry a tuft of shorter ones (the serrated edge).
 	- Hull (Ten): the body part's box, rounded and slightly inflated, with its faces turned inside out.
 	  Only the far half of an inside-out shape is drawn and the body hides all of it except the strip
 	  beyond the silhouette: a thin rim that hugs the body from every angle. An outer layer is pushed
 	  out by a noise field that scrolls upward: small wisps climbing the rim.
 
 	No texture, no particle, no Roblox effect: only geometry, drawn unlit (the caller picks the material).
-	Lengths of a crown are in body heights; lengths of a hull are in studs.
+	Lengths of a hull are in studs.
 ]]
 
 local AssetService = game:GetService("AssetService")
@@ -19,8 +17,6 @@ local AssetService = game:GetService("AssetService")
 local AuraMesh = {}
 
 local AXES = { Vector3.xAxis, Vector3.yAxis, Vector3.zAxis }
-local TUFT_SEED_STEP = 0.15 -- noise distance between the spikes of one tuft (they move together, not alike)
-local SWAY_SEED = 31.7 -- separates a spike's sway noise from its length noise
 
 local warned = false
 local busy = false
@@ -94,99 +90,6 @@ function AuraMesh.Part(mesh, name)
 	part.CastShadow = false
 	part.Transparency = 1
 	return part
-end
-
-local function between(rng, pair)
-	return rng:NextNumber(pair[1], pair[2])
-end
-
--- Crown ------------------------------------------------------------------------------------------
-
--- A crown for a character one stud tall (yields; call between Lock and Unlock): a MeshPart of it is
--- scaled by the character's height, so every character shares this one mesh. Returns { Mesh, Spikes,
--- Centre } or nil; Centre is where the mesh origin sits above the feet (the vertices are centred on their
--- bounds, so the part scales and is culled around its middle).
-function AuraMesh.NewCrown(spec, seed)
-	local mesh = newScratch()
-	if not mesh then
-		return nil
-	end
-	local height = 1
-	local rng = Random.new(seed)
-	local spikes = {}
-	local low, high = Vector3.one * math.huge, -Vector3.one * math.huge
-	local reach = 1 + spec.Flicker.Length -- the longest a spike gets
-	for index = 1, spec.Main do
-		local azimuth = (index + rng:NextNumber(-0.4, 0.4)) / spec.Main * math.pi * 2
-		local steep = (index * 0.6180339887) % 1 -- golden-ratio sequence: flat and steep spikes alternate all around, no gaps
-		local elevation = math.rad(spec.Elevation[1] + (spec.Elevation[2] - spec.Elevation[1]) * steep)
-		local length = (spec.Length[1] + (spec.Length[2] - spec.Length[1]) * steep) * between(rng, spec.LengthJitter)
-		local width = between(rng, spec.Width)
-		local tuftSeed = rng:NextNumber(0, 1000)
-		for sub = 0, rng:NextInteger(spec.Subs[1], spec.Subs[2]) do
-			local main = sub == 0
-			local a = azimuth + (if main then 0 else rng:NextNumber(-spec.SubSpread, spec.SubSpread))
-			local e = elevation + (if main then 0 else rng:NextNumber(-spec.SubSpread, spec.SubSpread))
-			local radial = Vector3.new(math.cos(a), 0, math.sin(a))
-			local dir = (radial * math.cos(e) + Vector3.yAxis * math.sin(e)).Unit
-			local u = dir:Cross(Vector3.yAxis).Unit
-			local v = dir:Cross(u).Unit
-			local spikeWidth = (if main then width else width * between(rng, spec.SubWidth)) * height
-			local roll = rng:NextNumber(0, math.pi * 2)
-			local offsets = {}
-			for corner = 0, 2 do
-				local angle = roll + corner * math.pi * 2 / 3
-				offsets[corner + 1] = (u * math.cos(angle) + v * math.sin(angle)) * (spikeWidth / 2)
-			end
-			local spike = {
-				Base = (radial * between(rng, spec.BaseRadius) + Vector3.yAxis * between(rng, spec.BaseHeight)) * height,
-				Dir = dir,
-				U = u,
-				Length = (if main then length else length * between(rng, spec.SubLength)) * height,
-				Belly = between(rng, spec.Belly),
-				Offsets = offsets,
-				Seed = tuftSeed + sub * TUFT_SEED_STEP,
-			}
-			local tip = spike.Base + dir * (spike.Length * reach)
-			low, high = low:Min(spike.Base):Min(tip), high:Max(spike.Base):Max(tip)
-			table.insert(spikes, spike)
-		end
-	end
-	local centre = (low + high) / 2
-	pin(mesh, low - centre, high - centre)
-	for _, spike in spikes do
-		spike.Base -= centre
-		local mid = spike.Base + spike.Dir * (spike.Length * spike.Belly)
-		spike.Tip = mesh:AddVertex(spike.Base + spike.Dir * spike.Length)
-		local root = mesh:AddVertex(spike.Base)
-		spike.Ring = {}
-		for corner = 1, 3 do
-			spike.Ring[corner] = mesh:AddVertex(mid + spike.Offsets[corner])
-		end
-		for corner = 1, 3 do
-			local nextCorner = corner % 3 + 1
-			mesh:AddTriangle(spike.Ring[corner], spike.Ring[nextCorner], spike.Tip)
-			mesh:AddTriangle(spike.Ring[nextCorner], spike.Ring[corner], root)
-		end
-	end
-	mesh = seal(mesh)
-	return mesh and { Mesh = mesh, Spikes = spikes, Centre = centre, Spec = spec }
-end
-
--- Moves every spike to its shape at time `now`: its length and its lean follow smooth noise.
-function AuraMesh.StepCrown(crown, now)
-	local flicker = crown.Spec.Flicker
-	local mesh = crown.Mesh
-	local phase = now * flicker.Hz
-	for _, spike in crown.Spikes do
-		local length = spike.Length * (1 + flicker.Length * 2 * math.noise(phase, spike.Seed))
-		local dir = (spike.Dir + spike.U * (flicker.Sway * 2 * math.noise(phase, spike.Seed + SWAY_SEED))).Unit
-		local mid = spike.Base + dir * (length * spike.Belly)
-		mesh:SetPosition(spike.Tip, spike.Base + dir * length)
-		for corner = 1, 3 do
-			mesh:SetPosition(spike.Ring[corner], mid + spike.Offsets[corner])
-		end
-	end
 end
 
 -- Hull -------------------------------------------------------------------------------------------

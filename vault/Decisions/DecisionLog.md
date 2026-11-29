@@ -215,3 +215,22 @@ can overturn (also listed in [[NextSteps]]). **[Removal]** = something existing 
 - **Open risk:** EditableMesh in a published place needs the Mesh / Image API permission in Game
   Settings (my recollection of the docs, not checked); **the published game is Untested**. If it
   cannot be enabled, the same shapes must be baked to uploaded meshes.
+
+## D-019 Ren is a looping picture behind the body; the 3D spike crown is removed (2026-11-29)
+- **Context:** the owner reviewed D-018: Ten and Ren "don't even look even slightly the same" as the
+  references, and described Ren as "multiple pictures that change every second or half second ...
+  similar to a gif".
+- **Choice:** Ren draws one camera-facing picture (a `BillboardGui` with an `ImageLabel`) behind the
+  body, cycling 8 frames of a white spike burst at `FrameRate` 8. Frames are our own drawing
+  (`art/vfx/aura_ren_burst`, headless Blender), not cut from the reference. Config:
+  `Config.Ui.Aura.Pictures.Ren`.
+- **Why a BillboardGui, not a particle:** each frame is its own full-size image (1024 px; a 4x4
+  flipbook gives 256 px frames, blurry at this size), no 20 s particle lifetime to work around, and
+  its camera-space `StudsOffset` keeps it behind the body from every angle (tested from behind,
+  above, low front). `Brightness` 3 because 1 reads grey.
+- **Frame rate:** the owner said every second or half second; 8 per second was chosen because 1 to 2
+  reads as a slideshow. It is one number to change. [Default]
+- **Removed:** the Ren crown (`AuraMesh.NewCrown`, `StepCrown`, the shared crown mesh) and
+  `Config.Ui.Aura.Mesh.Ren`: replaced, no other user.
+- **Not done:** the frames are not uploaded (owner asked first, Q7), so the published game shows no
+  Ren yet. Ten is unchanged (mesh rim) until the owner says how it should be made.
