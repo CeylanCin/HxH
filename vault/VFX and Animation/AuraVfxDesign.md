@@ -24,13 +24,14 @@ Builds on: [[NenTrainingDesign]] §g (the refinement value, the public tiers, th
 same") and described Ren as "multiple pictures that change every second or half second, like a gif".**
 Decision: [[DecisionLog]] D-019.
 - **What it is:** one camera-facing picture (`BillboardGui` + `ImageLabel`, `AlwaysOnTop` off) behind
-  the body, showing 8 frames in turn (`FrameRate` 8). Each frame is a 1024 px PNG drawn by
-  `art/vfx/aura_ren_burst/aura_ren_burst.py` (headless Blender + numpy): a white burst of wide blades
-  out of the waist, tallest up-left and up-right, flatter to the sides, a grey back layer for the
-  shading, a dense core behind the body. Each blade moves on a seamless loop between frames.
+  the body, showing the cells of one sheet in turn (`ImageRectOffset`, `FrameRate` 12). Ren uses the
+  round-10 flame sheet (`art/vfx/aura_ren_flame`, section S.1): the owner sent it back on 2026-11-29,
+  "it has to look like flames, similar to this" (D-020). A spike-burst set of frames tried first the
+  same day was rejected and removed.
 - **Placement:** `StudsOffset` is in camera space, so `Z = -Depth x height` keeps the picture behind
-  the body from every angle; with less depth (1.2 studs) the legs vanished behind it when seen from
-  above. `Brightness` 3 (1 reads grey). Size, burst height and frame rate: `Config.Ui.Aura.Pictures.Ren`.
+  the body from every angle. A wide picture needs depth (legs vanish behind it from above with
+  1.2 studs); a tight outline needs little (0.3 body heights) plus the size correction
+  (camera distance + depth) / camera distance, or it shrinks inside the body. `Brightness` 2 (1 reads grey). Size, burst height and frame rate: `Config.Ui.Aura.Pictures.Ren`.
 - **To make another technique this way:** copy the generator, change its shape tables, add a
   `Pictures` entry, and give it a picture in `AuraFx` like Ren's.
 - **Preview in Studio:** the PNGs go into Studio's `content/textures/nen/` (wiped by Studio updates);

@@ -1761,34 +1761,28 @@ Config.Ui = {
 		--[[
 			Picture style (owner brief 2026-11-29: Ren is "multiple pictures that change every second or half
 			second, like a gif"). One camera-facing picture behind the body shows the frames in turn. Frames are
-			drawn by art/vfx/aura_ren_burst (headless Blender), white, tinted with the aura colour.
+			drawn in Blender (art/vfx), white, tinted with the aura colour.
 			Id: the uploaded image ("" until uploaded, owner asked first). StudioPreview: a copy in Studio's
 			content folder (content/textures/nen/, wiped when Studio updates: copy the PNGs again), drawn in
 			Studio only. A frame with neither is left out; the published game draws no Ren until uploaded.
 		]]
 		Pictures = {
 			Ren = {
-				Frames = {
-					{ Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_burst_1.png" },
-					{ Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_burst_2.png" },
-					{ Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_burst_3.png" },
-					{ Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_burst_4.png" },
-					{ Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_burst_5.png" },
-					{ Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_burst_6.png" },
-					{ Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_burst_7.png" },
-					{ Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_burst_8.png" },
-				},
-				FrameRate = 8, -- frames per second (owner: "every second or half second"; 8 reads as moving flames)
-				Size = 2.7, -- side of the square picture, in body heights
-				Origin = 0.32, -- the burst's centre, in body heights above the feet
-				Centre = 0.21, -- the picture's centre above the burst's centre, as a share of its side (generator CENTRE_Y / SPAN)
-				Depth = 0.55, -- body heights the picture sits behind the character, toward the far side from the camera
-				Brightness = 3, -- 1 reads grey; the reference is bright white
+				-- The round-10 flame (art/vfx/aura_ren_flame, owner-approved 2026-10-30; owner 2026-11-29: "it has to
+				-- look like flames, similar to this"): a flame-shaped outline tight to the body, white at the edge,
+				-- clear inside. One 1024 px sheet of 16 cells; each cell is one frame.
+				Sheet = { Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_flame_4x4.png", Columns = 4, CellPixels = 256, Frames = 16 },
+				FrameRate = 12, -- frames per second (round 10 played 20; owner 2026-11-29: "like a gif")
+				Size = 1.6, -- side of the square picture, in body heights (the generator's SPAN)
+				Origin = -0.05, -- the picture's bottom edge, in body heights above the feet (a little below: seen from above, the far edge rises)
+				Centre = 0.47, -- the picture's centre above Origin, as a share of its side (generator CENTRE_Y / SPAN)
+				Depth = 0.3, -- body heights the picture sits behind the character, away from the camera (size is corrected for it)
+				Brightness = 2, -- 1 reads grey
 				Transparency = 0,
-				FadeInSeconds = 0.3, -- Ren becomes Active: the picture grows out
+				FadeInSeconds = 0.3, -- Ren becomes Active: the flame grows out
 				FadeOutSeconds = 0.3,
-				GrowFrom = 0.3, -- size at the start of the fade-in, as a fraction of the full size
-				OutputScale = { 0.55, 0.7, 0.85, 1 }, -- picture size at each Ren output step
+				GrowFrom = 0.35, -- size at the start of the fade-in, as a fraction of the full size
+				OutputScale = { 0.72, 0.8, 0.9, 1 }, -- picture size at each Ren output step (round 5 values)
 			},
 		},
 		-- Id: the uploaded asset ("" until uploaded). StudioPreview: a copy of the PNG in Studio's own

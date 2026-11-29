@@ -234,3 +234,16 @@ can overturn (also listed in [[NextSteps]]). **[Removal]** = something existing 
   `Config.Ui.Aura.Mesh.Ren`: replaced, no other user.
 - **Not done:** the frames are not uploaded (owner asked first, Q7), so the published game shows no
   Ren yet. Ten is unchanged (mesh rim) until the owner says how it should be made.
+
+## D-020 Ren's picture shows the round-10 flame; the spike-burst frames are removed (2026-11-29)
+- **Context:** the owner rejected the spike burst of D-019 ("your ren is wrong, it has to look like
+  flames, similar to this") and sent `aura_ren_flame_4x4.png`, our own round-10 flame sheet (identical
+  md5), approved on 2026-10-30.
+- **Choice:** Ren's picture (D-019) shows that sheet unchanged: one image, 16 cells of 256 px, one cell
+  per frame (`ImageRectOffset`), at `FrameRate` 12. `Config.Ui.Aura.Pictures.Ren.Sheet` replaces
+  the per-frame `Frames` list. A single sheet also means one upload instead of 8.
+- **Size and depth:** the flame is an outline tight to the body, so the picture sits only 0.3 body
+  heights behind and its size is grown by (camera distance + depth) / camera distance each pass, or
+  the outline would shrink inside the body at close range.
+- **Frame rate 12** sits between round 10 (20) and the gif-like brief (every 0.5 to 1 s). [Default]
+- **Removed:** `art/vfx/aura_ren_burst` (generator and frames): rejected, no user.

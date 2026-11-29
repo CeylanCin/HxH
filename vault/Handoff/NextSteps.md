@@ -34,7 +34,7 @@ Rewritten after every milestone. If a session is cut off, start here. Map: [[00_
 | Forced awakening on v2 (unblocked Ren Heavy only) | **Tested-pass** (DefenceSuite 77/77) |
 | **Hatsu framework** (`HatsuService`): six types on a hexagon with affinity, abilities as moves that cost aura (`Hatsu = { Type, Aura }`), on-hit effects (pull, silence, aura steal, stamina drain), the `Hatsu` input slot (B), the saved `NenType`, one ability per type: Rock, Shock palm, Aura bullet, Chain, Needle, Thief's hand | **Tested-pass** (HatsuSuite 64/64; a real client press checked with a test profile) |
 | **Ken** (K) and **Ko** (H): `Config.Techniques` entries on the shared lifecycle; limb context in `GetModifiers`; `GuardDamageMultiplier`; armed-state fields `MaxActiveSeconds`, `EndsAfterContacts`, `ContactLimbs` | **Tested-pass** (NenCombatSuite 51/51; slots and a real Ko request checked with a test profile) |
-| **Ren look, picture style** (`AuraFx`, `Config.Ui.Aura.Pictures.Ren`, frames from `art/vfx/aura_ren_burst`; [[DecisionLog]] D-019): 8 frames of a white spike burst behind the body, swapped 8 times a second | **Tested-pass in Studio** on the owner avatar: screenshots from behind, above and low front; 12 frame changes in 1.5 s; output 25% shrinks it; on/off. **Untested:** other players' view, several characters, the published game (frames **not uploaded**) |
+| **Ren look, picture style** (`AuraFx`, `Config.Ui.Aura.Pictures.Ren`; [[DecisionLog]] D-019, D-020): the round-10 flame sheet (`art/vfx/aura_ren_flame`, 16 frames) on one picture behind the body, 12 frames a second | **Tested-pass in Studio** on the owner avatar: screenshots from front, behind and above; all 16 cells cycle (24 changes in 2 s). **Untested:** other players' view, several characters, the published game (sheet **not uploaded**) |
 | **Ten look, mesh rim** (`AuraMesh`, `Config.Ui.Aura.Mesh.Ten`; D-018) | **Rejected by the owner on 2026-11-29** ("doesn't look the same"); still drawn until the owner says how Ten should be made |
 | `tools/studio/push.py`: push, verify, play, run suites from the command line | Works (used for everything above) |
 
@@ -42,9 +42,9 @@ The Studio place MYGAMEE matches `main` (89 instances, checked by `push.py --che
 saved: save the place (and publish when you want it live).**
 
 ## Next, in order
-0. **Aura looks (owner):** review the new Ren (R) against the reference; tune in
-   `Config.Ui.Aura.Pictures.Ren` (size, height, frame rate, brightness) or regenerate the frames
-   (`art/vfx/aura_ren_burst/aura_ren_burst.py`, shape tables at the top). **Ten must be redone**: the
+0. **Aura looks (owner):** review the flame Ren (R); tune in `Config.Ui.Aura.Pictures.Ren` (size,
+   height, frame rate, brightness) or regenerate the sheet (`art/vfx/aura_ren_flame/aura_ren_flame.py`,
+   `CORE` / `TONGUES` tables). Known: from low front angles the flame's bottom edge can sit at the shins. **Ten must be redone**: the
    owner rejected the mesh rim; ask whether Ten should also be pictures. Once both are approved: upload
    the frames (ask first), delete `AuraFxParticles` and the old `Textures` / `Layers` Config, and
    build Ken, Ko and Hatsu looks the same way.
@@ -107,7 +107,7 @@ backstep): they reuse old poses on purpose and will be redone.
 - **Review the new Ren, and say how Ten should look** (see "Next" item 0).
 - **Studio preview textures live in Studio's install folder** (`content/textures/nen/`) and Studio
   updates wipe it (it happened on 2026-11-29). If Ren is invisible in Studio, copy
-  `art/vfx/aura_ren_burst/aura_ren_burst_*.png` there again.
+  `art/vfx/aura_ren_flame/aura_ren_flame_4x4.png` there again.
 - **Published game and auras:** the mesh auras use EditableMesh. Before publishing, check Game
   Settings > Security for the Mesh / Image API permission (it may need an ID-verified owner) and
   tell me if auras do not show in a live server.

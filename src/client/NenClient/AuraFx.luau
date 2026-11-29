@@ -9,9 +9,9 @@
 	- Ten: an inside-out hull around every body part (and one around the head and its hair), welded to the
 	  part, so it follows every animation. It shows as a thin rim around the silhouette, with small wisps
 	  climbing it.
-	- Ren (owner brief 2026-11-29: "multiple pictures that change every second or half second, like a
-	  gif"): a camera-facing picture of a white spike burst behind the body (Config.Ui.Aura.Pictures.Ren),
-	  showing its frames in turn (art/vfx/aura_ren_burst). Its size follows the
+	- Ren (owner 2026-11-29: "multiple pictures that change ... like a gif", and "it has to look like
+	  flames", pointing at the round-10 flame sheet): a camera-facing picture behind the body
+	  (Config.Ui.Aura.Pictures.Ren) showing the cells of the flame sheet in turn (art/vfx/aura_ren_flame). Its size follows the
 	  character's height and the published output (Config.Presence.OutputAttribute), tweened over
 	  OutputBlendSeconds because the server publishes the output only when its ramp ends. While Ren is
 	  drawn, Ten's rim fades out and comes back when Ren ends while Ten stays on. Outside Studio a frame is
@@ -58,14 +58,14 @@ local EPSILON = 0.004 -- transparency and scale changes smaller than this are no
 
 local player = Players.LocalPlayer
 
--- Ren's frames: the uploaded image, else (Studio only) the local preview copy. Frames with neither are
--- left out; with none, Ren is not drawn.
-local FRAMES = {}
-for _, frame in REN.Frames do
-	local image = if frame.Id ~= "" then frame.Id elseif RunService:IsStudio() then frame.StudioPreview else ""
-	if image ~= "" then
-		table.insert(FRAMES, image)
-	end
+-- Ren's frame sheet: the uploaded image, else (Studio only) the local preview copy; "" = Ren is not drawn.
+-- Frames are the sheet's cells, left to right then top to bottom.
+local SHEET = REN.Sheet
+local SHEET_IMAGE = if SHEET.Id ~= "" then SHEET.Id elseif RunService:IsStudio() then SHEET.StudioPreview else ""
+
+local function cellOffset(frame)
+	local index = frame - 1
+	return Vector2.new(index % SHEET.Columns, index // SHEET.Columns) * SHEET.CellPixels
 end
 
 local AuraFx = {}
@@ -353,7 +353,7 @@ function Controller:buildMeshes()
 		part.Parent = box.Part
 	end
 
-	if #FRAMES > 0 then
+	if SHEET_IMAGE ~= "" then
 		self:buildPicture(root, low.Y, high.Y - low.Y)
 	end
 	return true
@@ -376,11 +376,14 @@ function Controller:buildPicture(root, feet, height)
 	image.Size = UDim2.fromScale(1, 1)
 	image.ImageColor3 = auraColor()
 	image.ImageTransparency = 1
-	image.Image = FRAMES[1]
+	image.Image = SHEET_IMAGE
+	image.ImageRectSize = Vector2.one * SHEET.CellPixels
+	image.ImageRectOffset = cellOffset(1)
 	image.Parent = gui
 	gui.Parent = root
 	-- Characters do not all show the same frame at once.
-	self.Picture = { Gui = gui, Image = image, Feet = feet, Height = height, Frame = 1, Shift = math.random(0, #FRAMES - 1) }
+	self.Picture = { Gui = gui, Image = image, Root = root, Feet = feet, Height = height, Frame = 1,
+		Shift = math.random(0, SHEET.Frames - 1) }
 end
 
 -- Hair can arrive after the body (avatar loading): the head's hull is rebuilt around it.
@@ -486,18 +489,24 @@ function Controller:step(now, dt, lod)
 			if math.abs(picture.Image.ImageTransparency - transparency) > EPSILON then
 				picture.Image.ImageTransparency = transparency
 			end
-			-- Side of the square picture in studs, and its centre above the root (the burst origin sits
-			-- Origin body heights above the feet; the picture's centre is Centre of its side above that).
+			-- Side of the square picture in studs, and its centre above the root (the picture's bottom edge
+			-- sits Origin body heights above the feet; its centre is Centre of its side above that). Size and
+			-- height are as seen at the character's distance: the picture sits Depth further from the camera,
+			-- so it is grown by the ratio of the two distances (a tight outline would shrink inside the body).
+			local depth = REN.Depth * picture.Height
+			local camera = workspace.CurrentCamera
+			local distance = if camera then math.max((camera.CFrame.Position - picture.Root.Position).Magnitude, 1) else depth
+			local perspective = (distance + depth) / distance
 			local side = picture.Height * REN.Size * at(REN.OutputScale, self.Output.Value, STEPS) * lerp(REN.GrowFrom, 1, renPresence)
-			if math.abs(side - (picture.Scale or 0)) > EPSILON then
-				picture.Scale = side
-				picture.Gui.Size = UDim2.fromScale(side, side)
-				picture.Gui.StudsOffsetWorldSpace = Vector3.new(0, picture.Feet + REN.Origin * picture.Height + REN.Centre * side, 0)
+			if math.abs(side * perspective - (picture.Scale or 0)) > EPSILON * 10 then
+				picture.Scale = side * perspective
+				picture.Gui.Size = UDim2.fromScale(side * perspective, side * perspective)
+				picture.Gui.StudsOffsetWorldSpace = Vector3.new(0, picture.Feet + (REN.Origin * picture.Height + REN.Centre * side) * perspective, 0)
 			end
-			local frame = (math.floor(now * REN.FrameRate) + picture.Shift) % #FRAMES + 1
+			local frame = (math.floor(now * REN.FrameRate) + picture.Shift) % SHEET.Frames + 1
 			if frame ~= picture.Frame then
 				picture.Frame = frame
-				picture.Image.Image = FRAMES[frame]
+				picture.Image.ImageRectOffset = cellOffset(frame)
 			end
 		end
 	end
@@ -609,9 +618,9 @@ end
 local costTotal, costPasses = 0, 0
 
 function AuraFx.new()
-	if #FRAMES > 0 then
+	if SHEET_IMAGE ~= "" then
 		task.spawn(function()
-			ContentProvider:PreloadAsync(FRAMES) -- no blank frame the first time each one shows
+			ContentProvider:PreloadAsync({ SHEET_IMAGE }) -- no blank picture the first time Ren shows
 		end)
 	end
 	CollectionService:GetInstanceAddedSignal(TAG):Connect(add)
