@@ -9,11 +9,13 @@
 	- Ten: an inside-out hull around every body part (and one around the head and its hair), welded to the
 	  part, so it follows every animation. It shows as a thin rim around the silhouette, with small wisps
 	  climbing it.
-	- Ren: a crown of spikes bursting out around the feet, welded to the root (one mesh shared by every
-	  character, turned and scaled per character). Its size follows the
+	- Ren (owner brief 2026-11-29: "multiple pictures that change every second or half second, like a
+	  gif"): a camera-facing picture of a white spike burst behind the body (Config.Ui.Aura.Pictures.Ren),
+	  showing its frames in turn (art/vfx/aura_ren_burst). Its size follows the
 	  character's height and the published output (Config.Presence.OutputAttribute), tweened over
 	  OutputBlendSeconds because the server publishes the output only when its ramp ends. While Ren is
-	  drawn, Ten's rim fades out and comes back when Ren ends while Ten stays on.
+	  drawn, Ten's rim fades out and comes back when Ren ends while Ten stays on. Outside Studio a frame is
+	drawn only once it is uploaded (Id); until then the published game shows no Ren.
 	One controller per combat character (tag Config.Combat.Replication.Tag), like GuardBar. The meshes are
 	built the first time the character shows an aura and freed after EvictSeconds without one (the engine's
 	mesh memory budget is small): activations only change transparency, size and vertices.
@@ -27,6 +29,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -46,7 +49,7 @@ local AURA = Config.Ui.Aura
 local CAPS = AURA.Caps
 local MESH = AURA.Mesh
 local TEN = MESH.Ten
-local REN = MESH.Ren
+local REN = AURA.Pictures.Ren
 local STEPS = Config.Techniques.Ren.Output.Steps
 local TAG = Config.Combat.Replication.Tag
 local TEN_NAME = "NenAuraTen"
@@ -54,6 +57,16 @@ local REN_NAME = "NenAuraRen"
 local EPSILON = 0.004 -- transparency and scale changes smaller than this are not written
 
 local player = Players.LocalPlayer
+
+-- Ren's frames: the uploaded image, else (Studio only) the local preview copy. Frames with neither are
+-- left out; with none, Ren is not drawn.
+local FRAMES = {}
+for _, frame in REN.Frames do
+	local image = if frame.Id ~= "" then frame.Id elseif RunService:IsStudio() then frame.StudioPreview else ""
+	if image ~= "" then
+		table.insert(FRAMES, image)
+	end
+end
 
 local AuraFx = {}
 
@@ -231,7 +244,7 @@ function Controller.new(character)
 		NextBuild = 0, -- os.clock() before which build() does nothing
 		Dead = false,
 		Hulls = {}, -- { { Part, Hull, Seed } }
-		Crown = nil, -- { Part, Weld, Unit (size for a character one stud tall), Centre, Height, Feet, Spin, Scale? }
+		Picture = nil, -- Ren: { Gui, Image, Feet, Height, Frame, Shift, Scale? }
 		TenActive = false,
 		RenActive = false,
 		R = newBlend(0), -- drawn Ten refinement
@@ -244,20 +257,6 @@ function Controller.new(character)
 		HiddenSince = 0,
 		Connections = {},
 	}, Controller)
-end
-
--- The one Ren crown mesh every character's crown part draws (built on first use; yields). nil until then.
-local sharedCrown = nil
-
-local function crownMesh()
-	if not sharedCrown then
-		AuraMesh.Lock()
-		if not sharedCrown then
-			sharedCrown = AuraMesh.NewCrown(REN, REN.Seed)
-		end
-		AuraMesh.Unlock()
-	end
-	return sharedCrown
 end
 
 -- Builds every mesh (yields: on its own thread). A character that dies or leaves meanwhile is skipped;
@@ -354,26 +353,34 @@ function Controller:buildMeshes()
 		part.Parent = box.Part
 	end
 
-	local crown = crownMesh()
-	local part = crown and AuraMesh.Part(crown.Mesh, REN_NAME)
-	if not part or self.Dead or not root.Parent then
-		if part then
-			part:Destroy()
-		end
-		return false
+	if #FRAMES > 0 then
+		self:buildPicture(root, low.Y, high.Y - low.Y)
 	end
-	part.Material = Enum.Material[MESH.Material]
-	part.Color = color
-	local height = high.Y - low.Y
-	-- Each character's crown is turned differently, so two Ren users side by side do not look alike.
-	local spin = CFrame.Angles(0, math.random() * math.pi * 2, 0)
-	local unit = part.Size
-	local joint = weld(root, part, CFrame.new(0, low.Y, 0) * spin * CFrame.new(crown.Centre * height))
-	part.Size = unit * height
-	part.CFrame = root.CFrame * joint.C0
-	part.Parent = root
-	self.Crown = { Part = part, Weld = joint, Unit = unit, Centre = crown.Centre, Height = height, Feet = low.Y, Spin = spin }
 	return true
+end
+
+-- Ren's picture: a camera-facing image behind the body (BillboardGui; its camera-space offset pushes it
+-- behind the character from any angle, top and bottom included), showing one frame at a time.
+function Controller:buildPicture(root, feet, height)
+	local gui = Instance.new("BillboardGui")
+	gui.Name = REN_NAME
+	gui.Adornee = root
+	gui.AlwaysOnTop = false -- the body in front hides it
+	gui.LightInfluence = 0
+	gui.Brightness = REN.Brightness
+	gui.ResetOnSpawn = false
+	gui.Enabled = false
+	gui.StudsOffset = Vector3.new(0, 0, -REN.Depth * height)
+	local image = Instance.new("ImageLabel")
+	image.BackgroundTransparency = 1
+	image.Size = UDim2.fromScale(1, 1)
+	image.ImageColor3 = auraColor()
+	image.ImageTransparency = 1
+	image.Image = FRAMES[1]
+	image.Parent = gui
+	gui.Parent = root
+	-- Characters do not all show the same frame at once.
+	self.Picture = { Gui = gui, Image = image, Feet = feet, Height = height, Frame = 1, Shift = math.random(0, #FRAMES - 1) }
 end
 
 -- Hair can arrive after the body (avatar loading): the head's hull is rebuilt around it.
@@ -423,12 +430,12 @@ function Controller:hide(now)
 	for _, entry in self.Hulls do
 		entry.Part.Transparency = 1
 	end
-	if self.Crown then
-		self.Crown.Part.Transparency = 1
+	if self.Picture then
+		self.Picture.Gui.Enabled = false
 	end
 end
 
--- One pass. lod is the distance band (nil: not drawn). Returns true when its Ren crown is drawn and animated.
+-- One pass. lod is the distance band (nil: not drawn).
 function Controller:step(now, dt, lod)
 	advance(self.R, now, AURA.BlendSeconds)
 	advance(self.Output, now, AURA.OutputBlendSeconds)
@@ -452,7 +459,7 @@ function Controller:step(now, dt, lod)
 	self.Hidden = false
 	local band = self.Lod
 
-	-- Ten's rim gives way to Ren's crown while Ren is drawn (owner, 2026-10-29: no Ten part in Ren).
+	-- Ten's rim gives way to Ren's picture while Ren is drawn (owner, 2026-10-29: no Ten part in Ren).
 	local r = self.R.Value
 	local presence = self.Presence * (1 - self.RenPresence)
 	local transparency = 1 - (1 - at(TEN.Transparency, r)) * presence
@@ -470,25 +477,30 @@ function Controller:step(now, dt, lod)
 		end
 	end
 
-	local crown = self.Crown
-	if crown then
+	local picture = self.Picture
+	if picture then
 		local renPresence = self.RenPresence
-		local renTransparency = 1 - (1 - REN.Transparency) * renPresence
-		if math.abs(crown.Part.Transparency - renTransparency) > EPSILON then
-			crown.Part.Transparency = renTransparency
-		end
+		picture.Gui.Enabled = renPresence > 0
 		if renPresence > 0 then
-			local scale = crown.Height * at(REN.OutputScale, self.Output.Value, STEPS) * lerp(REN.GrowFrom, 1, renPresence)
-			if math.abs(scale - (crown.Scale or 0)) > EPSILON then
-				crown.Scale = scale
-				crown.Part.Size = crown.Unit * scale
-				-- The mesh is centred on its bounds: scaling it around the feet moves its centre.
-				crown.Weld.C0 = CFrame.new(0, crown.Feet, 0) * crown.Spin * CFrame.new(crown.Centre * scale)
+			local transparency = 1 - (1 - REN.Transparency) * renPresence
+			if math.abs(picture.Image.ImageTransparency - transparency) > EPSILON then
+				picture.Image.ImageTransparency = transparency
 			end
-			return band.Flicker -- a crown is drawn: the pass animates the shared mesh once
+			-- Side of the square picture in studs, and its centre above the root (the burst origin sits
+			-- Origin body heights above the feet; the picture's centre is Centre of its side above that).
+			local side = picture.Height * REN.Size * at(REN.OutputScale, self.Output.Value, STEPS) * lerp(REN.GrowFrom, 1, renPresence)
+			if math.abs(side - (picture.Scale or 0)) > EPSILON then
+				picture.Scale = side
+				picture.Gui.Size = UDim2.fromScale(side, side)
+				picture.Gui.StudsOffsetWorldSpace = Vector3.new(0, picture.Feet + REN.Origin * picture.Height + REN.Centre * side, 0)
+			end
+			local frame = (math.floor(now * REN.FrameRate) + picture.Shift) % #FRAMES + 1
+			if frame ~= picture.Frame then
+				picture.Frame = frame
+				picture.Image.Image = FRAMES[frame]
+			end
 		end
 	end
-	return false
 end
 
 -- Destroys the meshes; the controller can build again.
@@ -500,9 +512,9 @@ function Controller:clear()
 		entry.Hull.Mesh:Destroy()
 	end
 	self.Hulls = {}
-	if self.Crown then
-		self.Crown.Part:Destroy() -- the crown mesh itself is shared
-		self.Crown = nil
+	if self.Picture then
+		self.Picture.Gui:Destroy()
+		self.Picture = nil
 	end
 	self.Built = false
 	self.Hidden = true
@@ -562,8 +574,6 @@ local function add(character)
 	controller:readAttribute()
 end
 
-local crownFrame = 0 -- the last animation frame of the shared crown
-
 local function pass(now, dt)
 	local camera = workspace.CurrentCamera
 	if not camera then
@@ -587,24 +597,23 @@ local function pass(now, dt)
 	table.sort(list, function(a, b)
 		return a.Distance < b.Distance
 	end)
-	local crownDrawn = false
 	for rank, controller in list do
 		local lod = nil
 		if allowed and rank <= CAPS.MaxCharacters and not (hideOwn and controller.Character == player.Character) then
 			lod = lodFor(controller.Distance)
 		end
-		crownDrawn = controller:step(now, dt, lod) or crownDrawn
-	end
-	local frame = math.floor(now * REN.FrameHz)
-	if crownDrawn and sharedCrown and frame ~= crownFrame then
-		crownFrame = frame
-		AuraMesh.StepCrown(sharedCrown, frame / REN.FrameHz)
+		controller:step(now, dt, lod)
 	end
 end
 
 local costTotal, costPasses = 0, 0
 
 function AuraFx.new()
+	if #FRAMES > 0 then
+		task.spawn(function()
+			ContentProvider:PreloadAsync(FRAMES) -- no blank frame the first time each one shows
+		end)
+	end
 	CollectionService:GetInstanceAddedSignal(TAG):Connect(add)
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(remove)
 	for _, character in CollectionService:GetTagged(TAG) do

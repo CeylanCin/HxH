@@ -1,7 +1,7 @@
 ---
 status: living
 area: VFX and Animation
-updated: 2026-11-13
+updated: 2026-11-29
 migrated: 2026-11-10
 source: AURA_VFX_DESIGN.md
 ---
@@ -18,9 +18,28 @@ Builds on: [[NenTrainingDesign]] §g (the refinement value, the public tiers, th
 
 ---
 
-## M) Mesh style (owner references 2026-11-12, built 2026-11-13): the current baseline
+## P) Picture style (owner brief 2026-11-29): Ren as it is now
 
-**This section wins over section S for every new aura look.** Decision and reasons: [[DecisionLog]] D-018.
+**The owner rejected the mesh style of section M on 2026-11-29 ("they don't even look slightly the
+same") and described Ren as "multiple pictures that change every second or half second, like a gif".**
+Decision: [[DecisionLog]] D-019.
+- **What it is:** one camera-facing picture (`BillboardGui` + `ImageLabel`, `AlwaysOnTop` off) behind
+  the body, showing 8 frames in turn (`FrameRate` 8). Each frame is a 1024 px PNG drawn by
+  `art/vfx/aura_ren_burst/aura_ren_burst.py` (headless Blender + numpy): a white burst of wide blades
+  out of the waist, tallest up-left and up-right, flatter to the sides, a grey back layer for the
+  shading, a dense core behind the body. Each blade moves on a seamless loop between frames.
+- **Placement:** `StudsOffset` is in camera space, so `Z = -Depth x height` keeps the picture behind
+  the body from every angle; with less depth (1.2 studs) the legs vanished behind it when seen from
+  above. `Brightness` 3 (1 reads grey). Size, burst height and frame rate: `Config.Ui.Aura.Pictures.Ren`.
+- **To make another technique this way:** copy the generator, change its shape tables, add a
+  `Pictures` entry, and give it a picture in `AuraFx` like Ren's.
+- **Preview in Studio:** the PNGs go into Studio's `content/textures/nen/` (wiped by Studio updates);
+  the published game needs the frames uploaded (ask the owner first).
+
+## M) Mesh style (owner references 2026-11-12, built 2026-11-13): rejected 2026-11-29
+
+**Rejected by the owner (section P). Ren's crown is removed; Ten's hull is still drawn until Ten is
+redone.** Decision and reasons: [[DecisionLog]] D-018.
 
 - **What it is:** auras are 3D geometry generated on the client (`AuraMesh`), drawn unlit (Neon) in
   the one aura colour, near white. No particle, texture, Highlight or upload. Switch:

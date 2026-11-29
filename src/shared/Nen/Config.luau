@@ -1713,8 +1713,7 @@ Config.Ui = {
 			no upload. Drawn unlit in the one aura colour.
 			- Ten (owner reference: a thin white rim hugging the body, small wisps on it): an inside-out hull
 			  around each body part. Lengths in studs. Transparency, Amp and Rise hold one value per public tier.
-			- Ren (owner reference: a wide bowl of sharp white spikes bursting out around the character): a
-			  crown of spikes. Lengths in body heights (feet to head top), angles in degrees.
+			- Ren is no longer a mesh (2026-11-29): see Pictures below.
 		]]
 		Mesh = {
 			Material = "Neon", -- the only unlit material: flat white in any lighting
@@ -1758,29 +1757,38 @@ Config.Ui = {
 				Amp = { 1.25, 1, 0.8 }, -- a beginner's rim is more ragged, a master's calmer
 				Rise = { 1.5, 1.1, 0.8 }, -- noise units per second
 			},
+		},
+		--[[
+			Picture style (owner brief 2026-11-29: Ren is "multiple pictures that change every second or half
+			second, like a gif"). One camera-facing picture behind the body shows the frames in turn. Frames are
+			drawn by art/vfx/aura_ren_burst (headless Blender), white, tinted with the aura colour.
+			Id: the uploaded image ("" until uploaded, owner asked first). StudioPreview: a copy in Studio's
+			content folder (content/textures/nen/, wiped when Studio updates: copy the PNGs again), drawn in
+			Studio only. A frame with neither is left out; the published game draws no Ren until uploaded.
+		]]
+		Pictures = {
 			Ren = {
-				Seed = 11, -- the crown's shape (every character draws the same mesh, turned differently)
-				Main = 72, -- main spikes all around
-				Subs = { 2, 4 }, -- shorter spikes sharing each main spike's root (the serrated edge)
-				Elevation = { 4, 68 }, -- from flat on the ground to steep
-				Length = { 0.55, 1.45 }, -- of the flattest and of the steepest spike
-				LengthJitter = { 0.8, 1.1 },
-				Width = { 0.08, 0.15 }, -- at the belly
-				Belly = { 0.25, 0.4 }, -- where along its length a spike is widest
-				BaseRadius = { 0.24, 0.38 }, -- root distance from the body's axis
-				BaseHeight = { 0.02, 0.14 }, -- root height above the feet
-				SubSpread = 0.12, -- radians a tuft spike leans away from its main spike
-				SubLength = { 0.5, 0.9 }, -- of the main spike's
-				SubWidth = { 0.35, 0.7 },
-				-- Each spike's length changes by ±Length and it leans by ±Sway (radians, about), on smooth noise
-				-- at Hz, drawn in FrameHz steps per second.
-				Flicker = { Hz = 2.4, Length = 0.22, Sway = 0.07 },
-				FrameHz = 18,
-				Transparency = 0.55,
-				FadeInSeconds = 0.3, -- Ren becomes Active: the crown bursts out
+				Frames = {
+					{ Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_burst_1.png" },
+					{ Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_burst_2.png" },
+					{ Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_burst_3.png" },
+					{ Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_burst_4.png" },
+					{ Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_burst_5.png" },
+					{ Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_burst_6.png" },
+					{ Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_burst_7.png" },
+					{ Id = "", StudioPreview = "rbxasset://textures/nen/aura_ren_burst_8.png" },
+				},
+				FrameRate = 8, -- frames per second (owner: "every second or half second"; 8 reads as moving flames)
+				Size = 2.7, -- side of the square picture, in body heights
+				Origin = 0.32, -- the burst's centre, in body heights above the feet
+				Centre = 0.21, -- the picture's centre above the burst's centre, as a share of its side (generator CENTRE_Y / SPAN)
+				Depth = 0.55, -- body heights the picture sits behind the character, toward the far side from the camera
+				Brightness = 3, -- 1 reads grey; the reference is bright white
+				Transparency = 0,
+				FadeInSeconds = 0.3, -- Ren becomes Active: the picture grows out
 				FadeOutSeconds = 0.3,
 				GrowFrom = 0.3, -- size at the start of the fade-in, as a fraction of the full size
-				OutputScale = { 0.55, 0.7, 0.85, 1 }, -- crown size at each Ren output step
+				OutputScale = { 0.55, 0.7, 0.85, 1 }, -- picture size at each Ren output step
 			},
 		},
 		-- Id: the uploaded asset ("" until uploaded). StudioPreview: a copy of the PNG in Studio's own
