@@ -264,3 +264,15 @@ can overturn (also listed in [[NextSteps]]). **[Removal]** = something existing 
 - **Removed:** `AuraMesh.luau` and `Config.Ui.Aura.Mesh` (Ten's rejected hull, D-018): no other user.
   `Config.Ui.Aura.Style` is now "Pictures" (or "Particles").
 - **Not done:** the sheet is not uploaded (owner asked first), so the published game shows no Ten yet.
+
+## D-022 The owner approved Ten and Ren; the particle renderer is removed (2026-11-29)
+- **Context:** the owner, after playing both looks: "Both look right".
+- **Choice:** the picture style (section P of the aura note) is the approved aura baseline: Ten = glow
+  pictures per body part (D-021), Ren = the round-10 flame sheet on one picture (D-020). Later
+  techniques (Ken, Ko, Gyo, Hatsu) are made the same way.
+- **Removed:** `AuraFxParticles.luau` (every particle look: Ten smoke and shell, Ren rounds 1-12 and
+  V2-V4) and its Config: `Style`, `Textures`, `Layers`, `ColorCore`, `ColorEdge`, the top-level
+  `FadeInSeconds` / `FadeOutSeconds`, the particle caps and the particle fields of `Lod` (about 920
+  lines). `Lod` keeps two bands (100 studs: both looks; 150: Ren only). It all stays in git history.
+- **Not removed:** the older texture generators and references under `art/vfx/` (source material).
+- **Still open:** uploading the two sheets for the published game (owner asked first).

@@ -18,7 +18,10 @@ Builds on: [[NenTrainingDesign]] §g (the refinement value, the public tiers, th
 
 ---
 
-## P) Picture style (owner brief 2026-11-29): Ren as it is now
+## P) Picture style (owner brief 2026-11-29; **Ten and Ren approved the same day**, D-022): the baseline
+
+**Every new aura look starts here.** The particle renderer of sections S and a-h was removed on
+2026-11-29 (git history keeps it); those sections stay as background only.
 
 **The owner rejected the mesh style of section M on 2026-11-29 ("they don't even look slightly the
 same") and described Ren as "multiple pictures that change every second or half second, like a gif".**

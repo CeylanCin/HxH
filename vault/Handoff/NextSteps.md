@@ -34,20 +34,19 @@ Rewritten after every milestone. If a session is cut off, start here. Map: [[00_
 | Forced awakening on v2 (unblocked Ren Heavy only) | **Tested-pass** (DefenceSuite 77/77) |
 | **Hatsu framework** (`HatsuService`): six types on a hexagon with affinity, abilities as moves that cost aura (`Hatsu = { Type, Aura }`), on-hit effects (pull, silence, aura steal, stamina drain), the `Hatsu` input slot (B), the saved `NenType`, one ability per type: Rock, Shock palm, Aura bullet, Chain, Needle, Thief's hand | **Tested-pass** (HatsuSuite 64/64; a real client press checked with a test profile) |
 | **Ken** (K) and **Ko** (H): `Config.Techniques` entries on the shared lifecycle; limb context in `GetModifiers`; `GuardDamageMultiplier`; armed-state fields `MaxActiveSeconds`, `EndsAfterContacts`, `ContactLimbs` | **Tested-pass** (NenCombatSuite 51/51; slots and a real Ko request checked with a test profile) |
-| **Ren look, picture style** (`AuraFx`, `Config.Ui.Aura.Pictures.Ren`; [[DecisionLog]] D-019, D-020): the round-10 flame sheet (`art/vfx/aura_ren_flame`, 16 frames) on one picture behind the body, 12 frames a second | **Tested-pass in Studio** on the owner avatar: screenshots from front, behind and above; all 16 cells cycle (24 changes in 2 s). **Untested:** other players' view, several characters, the published game (sheet **not uploaded**) |
-| **Ten look, picture style** (`AuraFx`, `Config.Ui.Aura.Pictures.Ten`, sheet `art/vfx/aura_ten_glow`; [[DecisionLog]] D-021): round glow pictures behind every body part, hair and hat, sized each pass to the part's width on screen | **Tested-pass in Studio** on the owner avatar: screenshots from front, side, close and behind-above; 27 pictures shown; Ren hides it, it comes back; master tier 8 frames/s; pass under 0.1 ms. **Untested:** in a fight (moving limbs), other players' view, the published game (sheet **not uploaded**) |
+| **Ren look, picture style** (**owner-approved 2026-11-29**) (`AuraFx`, `Config.Ui.Aura.Pictures.Ren`; [[DecisionLog]] D-019, D-020): the round-10 flame sheet (`art/vfx/aura_ren_flame`, 16 frames) on one picture behind the body, 12 frames a second | **Tested-pass in Studio** on the owner avatar: screenshots from front, behind and above; all 16 cells cycle (24 changes in 2 s). **Untested:** other players' view, several characters, the published game (sheet **not uploaded**) |
+| **Ten look, picture style** (**owner-approved 2026-11-29**) (`AuraFx`, `Config.Ui.Aura.Pictures.Ten`, sheet `art/vfx/aura_ten_glow`; [[DecisionLog]] D-021): round glow pictures behind every body part, hair and hat, sized each pass to the part's width on screen | **Tested-pass in Studio** on the owner avatar: screenshots from front, side, close and behind-above; 27 pictures shown; Ren hides it, it comes back; master tier 8 frames/s; pass under 0.1 ms. **Untested:** in a fight (moving limbs), other players' view, the published game (sheet **not uploaded**) |
 | `tools/studio/push.py`: push, verify, play, run suites from the command line | Works (used for everything above) |
 
 The Studio place MYGAMEE matches `main` (89 instances, checked by `push.py --check`, 2026-11-13). **It is not
 saved: save the place (and publish when you want it live).**
 
 ## Next, in order
-0. **Aura looks (owner):** review the flame Ren (R); tune in `Config.Ui.Aura.Pictures.Ren` (size,
-   height, frame rate, brightness) or regenerate the sheet (`art/vfx/aura_ren_flame/aura_ren_flame.py`,
-   `CORE` / `TONGUES` tables). Known: from low front angles the flame's bottom edge can sit at the shins. Review the new Ten (T) against the anime;
-   tune in `Config.Ui.Aura.Pictures.Ten` (Margin, FrameRate, Brightness) or the sheet
-   (`art/vfx/aura_ten_glow/aura_ten_glow.py`). Once both are approved: upload the two sheets (ask first), delete `AuraFxParticles` and the old `Textures` / `Layers` Config, and
-   build Ken, Ko and Hatsu looks the same way.
+0. **Aura looks: approved by the owner on 2026-11-29** ("Both look right"; [[DecisionLog]] D-022).
+   Left: upload `aura_ten_glow_4x4.png` and `aura_ren_flame_4x4.png` for the published game (**ask the
+   owner first**, Q7) and put the ids in `Config.Ui.Aura.Pictures.<Ten|Ren>.Sheet.Id`. Then build Ken,
+   Ko and the Hatsu looks the same way (vault aura note, section P). Known: from low front angles Ren's
+   bottom edge can sit at the shins.
 1. **Rest of Phase 1 (presentation, after the owner's feel pass):**
    - Tune frame data from the feel checklist below ([[Skill - Frame Data Tuning]]).
    - Real poses for `Grab`, `DodgeF`, `DodgeB` and a `Parry` deflect (today they are built from
@@ -104,7 +103,8 @@ Also say if anything looks wrong in the **new placeholder animations** (Grab, fo
 backstep): they reuse old poses on purpose and will be redone.
 
 ## Needs the owner
-- **Review the new Ren and Ten** (see "Next" item 0).
+- **Allow the upload of the two aura sheets** (see "Next" item 0): until then the published game
+  shows no aura.
 - **Studio preview textures live in Studio's install folder** (`content/textures/nen/`) and Studio
   updates wipe it (it happened on 2026-11-29). If Ren is invisible in Studio, copy
   `art/vfx/aura_ren_flame/aura_ren_flame_4x4.png` and `art/vfx/aura_ten_glow/aura_ten_glow_4x4.png`

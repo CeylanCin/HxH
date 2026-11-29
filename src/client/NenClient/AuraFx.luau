@@ -21,8 +21,8 @@
 	camera distance. Outside Studio a sheet is drawn only once uploaded (Id); until then nothing shows.
 
 	One controller per combat character (tag Config.Combat.Replication.Tag), like GuardBar. Its pictures
-	are built the first time the character shows an aura and kept for its life.
-	Config.Ui.Aura.Style = "Particles" draws the older particle looks instead (AuraFxParticles).
+	are built the first time the character shows an aura and kept for its life. Approved by the owner on
+	2026-11-29 (both looks); the earlier particle and mesh renderers were removed then (git history).
 
 	Rules (owner decisions 2026-10-28): only NEN_AWAKENED viewers see auras (VisibleTo), the owner sees
 	their own at the same public tier, the nearest Caps.MaxCharacters characters, distance bands from Lod.
@@ -37,10 +37,6 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Nen")
 local Config = require(Shared:WaitForChild("Config"))
-
-if Config.Ui.Aura.Style == "Particles" then
-	return require(script.Parent.AuraFxParticles)
-end
 
 local AwakeningStates = require(Shared:WaitForChild("AwakeningStates"))
 local ClientState = require(script.Parent.ClientState)
