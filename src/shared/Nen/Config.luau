@@ -1704,69 +1704,48 @@ Config.Ui = {
 			{ MaxDistance = 100, SkinRate = 0.5, Leak = false, Flicker = false, Rim = true, Ten = true, Ren = true, RenRate = 0.6 },
 			{ MaxDistance = 150, SkinRate = 0, Leak = false, Flicker = false, Rim = false, Ten = false, Ren = true, RenRate = 0.3 }, -- Ren flames only
 		},
-		-- Which renderer draws auras: "Mesh" (owner references 2026-11-12, the baseline: AuraFx + AuraMesh,
-		-- the Mesh table below) or "Particles" (every earlier look: AuraFxParticles, the Textures and Layers
-		-- tables below, kept until the owner approves the mesh style).
-		Style = "Mesh",
+		-- Which renderer draws auras: "Pictures" (owner 2026-11-29: auras are pictures that change like a gif;
+		-- AuraFx, the Pictures table below) or "Particles" (every earlier particle look: AuraFxParticles, the
+		-- Textures and Layers tables below, kept until the owner approves the pictures).
+		Style = "Pictures",
 		--[[
-			Mesh style. Auras are 3D geometry generated on the client (EditableMesh): no texture, no particle,
-			no upload. Drawn unlit in the one aura colour.
-			- Ten (owner reference: a thin white rim hugging the body, small wisps on it): an inside-out hull
-			  around each body part. Lengths in studs. Transparency, Amp and Rise hold one value per public tier.
-			- Ren is no longer a mesh (2026-11-29): see Pictures below.
+			Picture style (owner 2026-11-29: "multiple pictures that change every second or half second, like a
+			gif"). Camera-facing pictures show the cells of one sheet in turn. Sheets are drawn in Blender
+			(art/vfx), white, tinted with the aura colour.
+			Sheet.Id: the uploaded image ("" until uploaded, owner asked first). Sheet.StudioPreview: a copy in
+			Studio's content folder (content/textures/nen/, wiped when Studio updates: copy the PNGs again),
+			drawn in Studio only. The published game draws nothing for a sheet until it is uploaded.
 		]]
-		Mesh = {
-			Material = "Neon", -- the only unlit material: flat white in any lighting
+		Pictures = {
 			ColorShift = { SaturationScale = 0.1, ValueOffset = 0.1 }, -- DefaultColor pushed to near white (references)
-			BuildRetrySeconds = 0.5, -- a character not streamed in yet (no joints) is tried again this often
-			-- The engine keeps a small memory budget for these meshes: a character that showed no aura for this
-			-- long gives its meshes back (they are built again in a few frames the next time).
-			EvictSeconds = 10,
 			Ten = {
+				-- Owner 2026-11-29: "make it look really similar to the anime". A calm see-through glow hugging the
+				-- body, its edge waving, wisps rising like steam (art/vfx/aura_ten_glow). Round glow pictures sit
+				-- behind every part below (and every hair or hat), sized each pass from the part's width as seen by
+				-- the camera, so together they outline the silhouette in any pose.
+				Sheet = { Id = "", StudioPreview = "rbxasset://textures/nen/aura_ten_glow_4x4.png", Columns = 4, CellPixels = 256, Frames = 16 },
 				Parts = { -- R15 (owner, 2026-10-28)
 					"Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm",
 					"RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg",
 					"RightFoot",
 				},
-				-- Accessories carrying one of these are wrapped with the head in one hull (hair, hats).
+				-- Accessories carrying one of these get pictures too (hair, hats).
 				HeadAccessoryAttachments = { "HairAttachment", "HatAttachment", "FaceFrontAttachment", "FaceCenterAttachment" },
 				AccessoryWaitSeconds = 5, -- an accessory added later: wait this long for its Handle
-				Cell = 0.22, -- hull grid size: smaller = finer wisps, more vertices
-				StaticCell = 0.6, -- grid size of a shell that never moves (Amp = 0)
-				MaxReach = 1.7, -- the furthest a wisp can go, in Amp units (fixes the mesh bounds; about Gain x 0.6 x the largest tier Amp)
-				Round = 0.12, -- corner radius of a body part's hull
-				HeadRound = 1.0, -- corner radius of the head's hull (capped by its smallest half size)
-				HeadScale = 0.9, -- the head's hull is the box around the head and its hair, times this
-				ClothingScale = 0.92, -- a layered-clothing hull is its handle's box times this
-				ClothingRound = 0.35,
-				-- Shells, inner to outer. Margin: distance outside the surface (the rim's width). Amp: how far its
-				-- wisps reach beyond that (0 = a smooth shell). Two shells overlap into a soft falloff.
-				Layers = {
-					{ Margin = 0.04, Amp = 0 },
-					{ Margin = 0.09, Amp = 0.24 },
-				},
-				SeamPad = 0.1, -- a hull vertex this close to (or inside) another body part is hidden
-				SeamInset = 0.04, -- how far inside its own part a hidden vertex sits
-				-- The wisps: a noise field over the hull, climbing. Reach = max(0, noise - Threshold) x Gain x Amp,
-				-- along normal x Out + up x Up. Stretch < 1 makes them taller than wide.
-				Noise = { Frequency = 2.4, Stretch = 0.6, Threshold = 0.05, Gain = 2.2, Out = 0.75, Up = 0.65 },
-				FrameHz = 14, -- the wisps move in steps (drawn-animation feel), this many per second
+				AccessoryScale = 0.65, -- a hair or hat glow is sized from its box times this (the mesh rarely fills it)
+				Core = 0.62, -- where the soft edge starts, as a share of a picture's radius (generator CORE)
+				-- Studs between the part's edge and the start of the soft edge, per public tier: a beginner's glow
+				-- is looser, a master's tight.
+				Margin = { 0.1, 0.08, 0.06 },
+				FrameRate = { 12, 10, 8 }, -- frames per second per tier: a master's glow is calmer
+				Spacing = 1.2, -- pictures along a part, at most this many half widths apart
+				MaxPerPart = 4,
+				DepthPad = 0.12, -- studs a picture sits behind its part's far side
+				Brightness = 2.2, -- 1 reads grey
+				Transparency = 0.1,
 				FadeInSeconds = 0.3,
 				FadeOutSeconds = 0.35,
-				Transparency = { 0.45, 0.45, 0.45 },
-				Amp = { 1.25, 1, 0.8 }, -- a beginner's rim is more ragged, a master's calmer
-				Rise = { 1.5, 1.1, 0.8 }, -- noise units per second
 			},
-		},
-		--[[
-			Picture style (owner brief 2026-11-29: Ren is "multiple pictures that change every second or half
-			second, like a gif"). One camera-facing picture behind the body shows the frames in turn. Frames are
-			drawn in Blender (art/vfx), white, tinted with the aura colour.
-			Id: the uploaded image ("" until uploaded, owner asked first). StudioPreview: a copy in Studio's
-			content folder (content/textures/nen/, wiped when Studio updates: copy the PNGs again), drawn in
-			Studio only. A frame with neither is left out; the published game draws no Ren until uploaded.
-		]]
-		Pictures = {
 			Ren = {
 				-- The round-10 flame (art/vfx/aura_ren_flame, owner-approved 2026-10-30; owner 2026-11-29: "it has to
 				-- look like flames, similar to this"): a flame-shaped outline tight to the body, white at the edge,

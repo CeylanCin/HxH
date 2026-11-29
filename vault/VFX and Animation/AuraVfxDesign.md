@@ -32,6 +32,11 @@ Decision: [[DecisionLog]] D-019.
   the body from every angle. A wide picture needs depth (legs vanish behind it from above with
   1.2 studs); a tight outline needs little (0.3 body heights) plus the size correction
   (camera distance + depth) / camera distance, or it shrinks inside the body. `Brightness` 2 (1 reads grey). Size, burst height and frame rate: `Config.Ui.Aura.Pictures.Ren`.
+- **Ten** (D-021): round glow pictures (`art/vfx/aura_ten_glow`) behind every body part, hair and hat,
+  1 to 4 per part on attachments along it. Each pass: half width of the part across its on-screen axis
+  (`extent` of the box along that direction), picture radius = (half width + Margin) / Core, spread along
+  the part only as far as its ends stay inside, depth = the part's extent along the view + DepthPad.
+  Their union outlines the silhouette in any pose; the body hides the middle.
 - **To make another technique this way:** copy the generator, change its shape tables, add a
   `Pictures` entry, and give it a picture in `AuraFx` like Ren's.
 - **Preview in Studio:** the PNGs go into Studio's `content/textures/nen/` (wiped by Studio updates);
@@ -39,8 +44,7 @@ Decision: [[DecisionLog]] D-019.
 
 ## M) Mesh style (owner references 2026-11-12, built 2026-11-13): rejected 2026-11-29
 
-**Rejected by the owner (section P). Ren's crown is removed; Ten's hull is still drawn until Ten is
-redone.** Decision and reasons: [[DecisionLog]] D-018.
+**Rejected by the owner (section P). Both shapes and `AuraMesh` are removed (D-019, D-021).** Decision and reasons: [[DecisionLog]] D-018.
 
 - **What it is:** auras are 3D geometry generated on the client (`AuraMesh`), drawn unlit (Neon) in
   the one aura colour, near white. No particle, texture, Highlight or upload. Switch:

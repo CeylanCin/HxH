@@ -247,3 +247,20 @@ can overturn (also listed in [[NextSteps]]). **[Removal]** = something existing 
   the outline would shrink inside the body at close range.
 - **Frame rate 12** sits between round 10 (20) and the gif-like brief (every 0.5 to 1 s). [Default]
 - **Removed:** `art/vfx/aura_ren_burst` (generator and frames): rejected, no user.
+
+## D-021 Ten is pictures too: round glow pictures behind every body part; the mesh code is removed (2026-11-29)
+- **Context:** the owner: "you can try pictures for ten as well but make it look really similar to the
+  anime". Anime Ten: a calm, see-through layer of aura hugging the body, its edge waving, soft wisps
+  rising like steam. The owner's screenshot of 2026-11-12 shows the same: a thin soft white glow.
+- **Choice:** one sheet (`art/vfx/aura_ten_glow`, 16 frames of a round glow patch: even core, waving
+  soft edge, wisps swelling and rising at the top). Every body part, hair and hat carries 1 to 4 of
+  these pictures behind it, on attachments along the part. Each pass sizes them from the part's half
+  width as the camera sees it, so their core just passes the part's edge; the body hides the middle and
+  together they outline the silhouette. Margin and frame rate per tier (looser and livelier for a beginner).
+- **Why not one body-shaped picture like Ren's:** Ten stays on during fights; a fixed outline would not
+  follow the arms and legs. Round pictures need no rotation and their union follows any pose.
+- **Hair and hats** are sized from 0.65 of their box (the mesh rarely fills it; full size made a big
+  pulsing bubble around the head close up).
+- **Removed:** `AuraMesh.luau` and `Config.Ui.Aura.Mesh` (Ten's rejected hull, D-018): no other user.
+  `Config.Ui.Aura.Style` is now "Pictures" (or "Particles").
+- **Not done:** the sheet is not uploaded (owner asked first), so the published game shows no Ten yet.

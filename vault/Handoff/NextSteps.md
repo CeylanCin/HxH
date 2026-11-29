@@ -35,7 +35,7 @@ Rewritten after every milestone. If a session is cut off, start here. Map: [[00_
 | **Hatsu framework** (`HatsuService`): six types on a hexagon with affinity, abilities as moves that cost aura (`Hatsu = { Type, Aura }`), on-hit effects (pull, silence, aura steal, stamina drain), the `Hatsu` input slot (B), the saved `NenType`, one ability per type: Rock, Shock palm, Aura bullet, Chain, Needle, Thief's hand | **Tested-pass** (HatsuSuite 64/64; a real client press checked with a test profile) |
 | **Ken** (K) and **Ko** (H): `Config.Techniques` entries on the shared lifecycle; limb context in `GetModifiers`; `GuardDamageMultiplier`; armed-state fields `MaxActiveSeconds`, `EndsAfterContacts`, `ContactLimbs` | **Tested-pass** (NenCombatSuite 51/51; slots and a real Ko request checked with a test profile) |
 | **Ren look, picture style** (`AuraFx`, `Config.Ui.Aura.Pictures.Ren`; [[DecisionLog]] D-019, D-020): the round-10 flame sheet (`art/vfx/aura_ren_flame`, 16 frames) on one picture behind the body, 12 frames a second | **Tested-pass in Studio** on the owner avatar: screenshots from front, behind and above; all 16 cells cycle (24 changes in 2 s). **Untested:** other players' view, several characters, the published game (sheet **not uploaded**) |
-| **Ten look, mesh rim** (`AuraMesh`, `Config.Ui.Aura.Mesh.Ten`; D-018) | **Rejected by the owner on 2026-11-29** ("doesn't look the same"); still drawn until the owner says how Ten should be made |
+| **Ten look, picture style** (`AuraFx`, `Config.Ui.Aura.Pictures.Ten`, sheet `art/vfx/aura_ten_glow`; [[DecisionLog]] D-021): round glow pictures behind every body part, hair and hat, sized each pass to the part's width on screen | **Tested-pass in Studio** on the owner avatar: screenshots from front, side, close and behind-above; 27 pictures shown; Ren hides it, it comes back; master tier 8 frames/s; pass under 0.1 ms. **Untested:** in a fight (moving limbs), other players' view, the published game (sheet **not uploaded**) |
 | `tools/studio/push.py`: push, verify, play, run suites from the command line | Works (used for everything above) |
 
 The Studio place MYGAMEE matches `main` (89 instances, checked by `push.py --check`, 2026-11-13). **It is not
@@ -44,9 +44,9 @@ saved: save the place (and publish when you want it live).**
 ## Next, in order
 0. **Aura looks (owner):** review the flame Ren (R); tune in `Config.Ui.Aura.Pictures.Ren` (size,
    height, frame rate, brightness) or regenerate the sheet (`art/vfx/aura_ren_flame/aura_ren_flame.py`,
-   `CORE` / `TONGUES` tables). Known: from low front angles the flame's bottom edge can sit at the shins. **Ten must be redone**: the
-   owner rejected the mesh rim; ask whether Ten should also be pictures. Once both are approved: upload
-   the frames (ask first), delete `AuraFxParticles` and the old `Textures` / `Layers` Config, and
+   `CORE` / `TONGUES` tables). Known: from low front angles the flame's bottom edge can sit at the shins. Review the new Ten (T) against the anime;
+   tune in `Config.Ui.Aura.Pictures.Ten` (Margin, FrameRate, Brightness) or the sheet
+   (`art/vfx/aura_ten_glow/aura_ten_glow.py`). Once both are approved: upload the two sheets (ask first), delete `AuraFxParticles` and the old `Textures` / `Layers` Config, and
    build Ken, Ko and Hatsu looks the same way.
 1. **Rest of Phase 1 (presentation, after the owner's feel pass):**
    - Tune frame data from the feel checklist below ([[Skill - Frame Data Tuning]]).
@@ -104,10 +104,11 @@ Also say if anything looks wrong in the **new placeholder animations** (Grab, fo
 backstep): they reuse old poses on purpose and will be redone.
 
 ## Needs the owner
-- **Review the new Ren, and say how Ten should look** (see "Next" item 0).
+- **Review the new Ren and Ten** (see "Next" item 0).
 - **Studio preview textures live in Studio's install folder** (`content/textures/nen/`) and Studio
   updates wipe it (it happened on 2026-11-29). If Ren is invisible in Studio, copy
-  `art/vfx/aura_ren_flame/aura_ren_flame_4x4.png` there again.
+  `art/vfx/aura_ren_flame/aura_ren_flame_4x4.png` and `art/vfx/aura_ten_glow/aura_ten_glow_4x4.png`
+  there again.
 - **Published game and auras:** the mesh auras use EditableMesh. Before publishing, check Game
   Settings > Security for the Mesh / Image API permission (it may need an ID-verified owner) and
   tell me if auras do not show in a live server.
@@ -135,10 +136,9 @@ backstep): they reuse old poses on purpose and will be redone.
   and the texture upload (Q7) are superseded by the mesh style (no textures).
 
 ## Known bugs and limits
-- **Aura hulls are boxes:** the Ten rim follows the box of each body part and one rounded box around
-  the head and hair, not the exact mesh, so big hair gets a loose bubble. Hair meshes cannot be read
-  without asset permissions.
-- **Ren frames are Studio-only** until uploaded: the published game draws no Ren.
+- **Ten follows boxes, not meshes:** each glow is sized from its part's box (hair and hats from 0.65
+  of theirs), so unusual hair or accessories may get a loose or a missing glow.
+- **Aura sheets are Studio-only** until uploaded: the published game draws no Ten or Ren.
 - **Uploaded animations lag the new timings** (see above). In Studio too, because an uploaded id
   wins over the placeholder.
 - The attacker of a hit is now replicated (`CombatEvent`), but hit sparks still pick the nearest
